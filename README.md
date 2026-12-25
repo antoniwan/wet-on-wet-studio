@@ -27,4 +27,4 @@ Open http://localhost:8000. Opening `index.html` as a file does not work, becaus
 
 [MIT](LICENSE). The font Jost has its own license: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
-The privacy, legal and credits pages in `site/` are drafts. Text marked TODO must be filled in before publishing.
+The privacy, legal and credits pages are in `site/`.
