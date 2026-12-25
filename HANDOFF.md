@@ -13,9 +13,9 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - DONE: one painting open in two tabs keeps the strokes of both. If both changed, the second is saved as a separate painting.
 - DONE: interface for phone, touchpad and mouse. Interface and lesson text in simple technical language.
 - DONE: code in layers. The restructure did not change the paint: 33 fingerprints of lesson renders and scripted strokes were identical before and after.
+- DONE: search basics: title, description, canonical address, link preview and icon on every page, structured data, `sitemap.xml` and `robots.txt`. The site has not been registered with Google Search Console or Bing Webmaster Tools.
 - DONE: MIT license, credited to antoniwan (the owner's choice).
 - DONE: privacy, legal and credits pages. Not reviewed by a lawyer. "Wet-on-wet studio" is a working name.
-- DONE: search basics: title, description, canonical address, link preview and icon on every page, structured data, `sitemap.xml` and `robots.txt`. The site has not been registered with Google Search Console or Bing Webmaster Tools.
 - PLANNED, rules not decided: two modes with the same paint behaviour and different consequences, for example no undo.
 - NOT STARTED: the items under "Known weak spots". Ask the owner first.
 

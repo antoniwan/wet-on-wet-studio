@@ -85,16 +85,15 @@ Vercel tells search engines not to index preview deployments, so only the public
 
 ## How to
 
+- **Add a lesson:** write a file like `lessons/dusk.js`, list it in `lessons/index.js`, add a picture in `site/images/`, then run `tests/check.py --accept` once the images look right.
+- **Add a paint:** add it to `PAINTS` in `engine/colour.js`, and give it a place in `ROWS` in `studio/palette.js`.
+- **Change stored data:** raise `VERSION` in `database.js` and extend `upgrade`. Never drop a store before its data has moved. Add a check like `check_upgrade`.
 - **Change the address or the name:** replace it in every file with the commands below, then run `tests/check.py`. It fails if any page, the sitemap or `robots.txt` still differs. Read "Hosting" in `HANDOFF.md` first: saved paintings do not move to a new address.
 
       grep -rlI "wet-on-wet-studio.vercel.app" site tests README.md HANDOFF.md | xargs perl -pi -e 's/wet-on-wet-studio\.vercel\.app/NEW-ADDRESS/g'
       grep -rlI "Wet-on-wet studio" site tests *.md | xargs perl -pi -e 's/Wet-on-wet studio/NEW NAME/g'
 
-- **Add a page:** copy the head of `privacy.html`, change its text and address, and add the page to `sitemap.xml`.
-
-- **Add a lesson:** write a file like `lessons/dusk.js`, list it in `lessons/index.js`, add a picture in `site/images/`, then run `tests/check.py --accept` once the images look right.
-- **Add a paint:** add it to `PAINTS` in `engine/colour.js`, and give it a place in `ROWS` in `studio/palette.js`.
-- **Change stored data:** raise `VERSION` in `database.js` and extend `upgrade`. Never drop a store before its data has moved. Add a check like `check_upgrade`.
+- **Add a page:** copy the head of `privacy.html`, change its text and address, and add the page to `sitemap.xml`. A page that should not appear in search results gets `<meta name="robots" content="noindex">` instead, and stays out of the sitemap.
 
 ## Tests
 

@@ -75,6 +75,7 @@ def check_search_tags():
     local = lambda link: site / (link.removeprefix(ADDRESS) or 'index.html')
     for f in sorted(site.glob('*.html')):
         page, address = f.read_text(), ADDRESS + ('' if f.name == 'index.html' else f.name)
+        if '<meta name="robots" content="noindex">' in page: continue   # hidden from search on purpose, so not in the sitemap either
         def one(pattern):
             found = re.findall(pattern, page); assert len(found) == 1, f'{f.name}: expected one {pattern}, found {len(found)}'
             return found[0]
@@ -89,8 +90,8 @@ def check_search_tags():
         assert og('image').startswith(ADDRESS) and local(og('image')).is_file(), f'{f.name}: the preview picture is missing'
         for icon in ('icon" type="image/png" sizes="192x192', 'apple-touch-icon'): assert (site / one(f'<link rel="{icon}" href="([^"]+)">')).is_file(), f'{f.name}: an icon is missing'
         assert len(re.findall('<h1[ >]', page)) == 1, f'{f.name}: a page needs one h1'
-        assert 'noindex' not in page, f'{f.name}: hidden from search engines'
         listed.append(address)
+    assert ADDRESS in listed, 'the home page is hidden from search engines'
     home = (site / 'index.html').read_text()
     for item in json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', home, re.S)[1])['@graph']:
         assert (item['name'], item['url']) == (NAME, ADDRESS), f"structured data: {item['@type']} has another name or address"
