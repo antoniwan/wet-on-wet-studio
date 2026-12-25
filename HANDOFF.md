@@ -46,7 +46,7 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - There is no zoom, so the script liner is about 1 px wide on a phone.
 
 ## Hosting
-- Vercel hosts the site (project `wet-on-wet-studio`, root directory `site`, no build command). A push to `main` publishes it.
+- Vercel hosts the site at https://wet-on-wet-studio.vercel.app (project `wet-on-wet-studio`, root directory `site`, no build command). A push to `main` publishes it, so run `tests/check.py` before pushing.
 - `site/privacy.html` names Vercel and says there are no analytics. Update it before changing host or turning on Vercel Analytics or Speed Insights.
 - Any static host works. Paintings belong to one address in one browser: they do not move between devices, or from the earlier copy on claude.ai.
 - The claude.ai copy is out of date and stays that way unless the owner asks.

@@ -2,6 +2,8 @@
 
 An oil painting simulator for practising wet-on-wet landscape painting in a browser. Plain HTML, CSS and JavaScript modules: no framework, no build step, no server code.
 
+Use it at https://wet-on-wet-studio.vercel.app
+
 ## Run
 
     python3 -m http.server 8000 --directory site
