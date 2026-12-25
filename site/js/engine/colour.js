@@ -38,6 +38,43 @@ for (let i = 0; i <= LUT_SIZE; i++) LUT[i] = 255 * toSrgb(Math.exp((-i / LUT_SIZ
 export const cssColour = a =>
   'rgb(' + [0, 1, 2].map(i => Math.round(LUT[Math.min(LUT_SIZE, ((a[i] / LUT_MAX) * LUT_SIZE) | 0)])).join(',') + ')';
 
+/** Every paint that a mix can hold, in a fixed order, then one more: paint lifted from the canvas, whose own mix is
+    not recorded. A mix is stored as one share per entry. */
+export const PARTS = [...Object.keys(PAINTS), LIQUID, 'canvas'];
+export const CANVAS_PART = PARTS.length - 1;
+export const LIQUID_PART = PARTS.indexOf(LIQUID);
+
+/** {paintKey: parts} as shares that add up to 1, in the order of PARTS. */
+export function shares(parts) {
+  const out = new Float32Array(PARTS.length);
+  let total = 0;
+  for (const key in parts) total += parts[key];
+  for (const key in parts) out[PARTS.indexOf(key)] = parts[key] / (total || 1);
+  return out;
+}
+
+/** Mean absorbance: how strongly one part of a paint darkens or colours a mix. White is near 0, black near 5. */
+export const strength = absorbance => (absorbance[0] + absorbance[1] + absorbance[2]) / 3;
+
+/** What a mix is made of, largest amount first: [{key, colour, amount, effect}]. Amounts add up to 1. `effect` is each
+    part's share of the light the mix absorbs, so a little of a strong paint can have a large effect.
+    @param colour the mix's own absorbance, from which the colour of the canvas paint in it follows */
+export function describeMix(parts, colour) {
+  let total = 0;
+  for (const v of parts) total += v;
+  if (!(total > 0)) return [];
+  const rest = [...colour],
+    list = [];
+  PARTS.forEach((key, i) => {
+    const amount = parts[i] / total;
+    if (i !== CANVAS_PART) for (let k = 0; k < 3; k++) rest[k] -= ABSORBANCE[key][k] * amount;
+    if (amount > 0.005) list.push({key, amount, colour: i === CANVAS_PART ? rest.map(v => Math.max(0, v / amount)) : ABSORBANCE[key]});
+  });
+  const absorbed = list.reduce((sum, p) => sum + p.amount * strength(p.colour), 0);
+  for (const p of list) p.effect = (p.amount * strength(p.colour)) / (absorbed || 1);
+  return list.sort((a, b) => Math.round((b.amount - a.amount) * 1000)); // equal amounts keep their order
+}
+
 /** Mixes {paintKey: parts} into one absorbance. */
 export function mix(parts) {
   let total = 0;

@@ -1,0 +1,332 @@
+/* The brush in use, its settings and the palette. The grey behind the brush is mid grey, so that both white and dark
+   paint show against it. */
+#hand,
+#set {
+  background: var(--grey);
+}
+#hand {
+  grid-area: hand;
+  border-radius: 0 10px 10px 0;
+  padding: 12px 14px 8px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#held {
+  position: relative;
+}
+#heldn {
+  font-size: 20px;
+}
+#heldt {
+  font-size: 16px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+#facts {
+  font-size: 13px;
+  line-height: 1.3;
+}
+#mix {
+  flex: 1;
+  min-height: 0;
+  align-content: end;
+}
+.mounds {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+}
+.mounds svg {
+  grid-column: 1/-1;
+  width: 100%;
+  height: 54px;
+  display: block;
+  border-bottom: 2px solid #e9e7e2;
+}
+.mounds span {
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.1;
+  padding-top: 3px;
+}
+.mounds b {
+  display: block;
+  font-weight: 600;
+  font-size: 13px;
+}
+.mounds small {
+  font-size: 11px;
+}
+.effect {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 5px;
+}
+.effect small {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.effect div {
+  flex: 1;
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+#care {
+  display: flex;
+  gap: 2px;
+  margin-left: -10px;
+}
+
+#tools {
+  grid-area: tools;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+#tools button {
+  padding: 8px 0 0;
+  overflow: hidden;
+  display: grid;
+  justify-items: center;
+  border-radius: 7px 7px 0 0;
+}
+#tools svg {
+  width: 100%;
+  height: 50px;
+  transform: translateY(-7px);
+  opacity: 0.72;
+}
+#tools button:hover svg {
+  opacity: 1;
+}
+/* the tool in use hangs lower than the others */
+#tools [aria-pressed='true'] {
+  box-shadow: inset 0 -3px var(--on);
+  background: none;
+}
+#tools [aria-pressed='true'] svg {
+  transform: none;
+  opacity: 1;
+}
+#set {
+  grid-area: set;
+  position: relative;
+  border-radius: 10px 0 0 10px;
+  padding: 8px 6px 44px 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+#set > div {
+  display: flex;
+  flex-direction: column;
+}
+#set canvas {
+  flex: 1;
+  height: 0;
+  min-height: 0;
+  width: 100%;
+  touch-action: none;
+  border-radius: 7px;
+}
+#side {
+  cursor: ns-resize;
+}
+#contact {
+  cursor: grab;
+}
+.under {
+  font-size: 14px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  white-space: nowrap;
+}
+.under button {
+  min-height: 30px;
+  padding: 2px 8px;
+  font-size: 14px;
+}
+#partrow {
+  grid-area: set;
+  align-self: end;
+  justify-content: center;
+  z-index: 1;
+}
+#part {
+  display: flex;
+}
+
+#palbox {
+  position: relative;
+  width: min(100cqw, 100cqh * 1.5);
+  aspect-ratio: 3/2;
+  margin: 0 auto;
+  border-radius: 10px;
+  overflow: hidden;
+  container-type: inline-size;
+}
+#names button {
+  position: absolute;
+  transform: translateX(-50%);
+  width: 14%;
+  min-height: 0;
+  height: 13%;
+  padding: 0;
+  border-radius: 3px;
+  color: #1f1f21;
+  font-size: clamp(10.5px, 2.35cqw, 14px);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 3px;
+}
+#names button:hover {
+  background: #0001;
+}
+#names i {
+  display: block;
+  height: 2px;
+  max-width: 70%;
+  background: #1f1f21;
+}
+#reading {
+  position: absolute;
+  left: 12px;
+  right: 116px;
+  bottom: 8px;
+  color: #3c3c40;
+  font-size: 13px;
+  line-height: 1.2;
+  pointer-events: none;
+}
+#scrape {
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  color: #1f1f21;
+  font-size: 13px;
+  min-height: 36px;
+  padding: 4px 10px;
+}
+
+@media (max-width: 940px), (max-height: 520px) {
+  #hand {
+    border-radius: 10px;
+    padding: 4px 4px 4px 0;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    height: 82px;
+  }
+  #toBrush {
+    width: 84px;
+    height: 100%;
+    padding: 0;
+    flex: none;
+  }
+  #mini {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  #held {
+    flex: 0 1 110px;
+  }
+  #heldn {
+    font-size: 15px;
+  }
+  #heldt {
+    font-size: 13px;
+  }
+  #facts,
+  .effect,
+  .mounds span {
+    display: none;
+  }
+  #mix {
+    align-content: center;
+    flex: 1;
+  }
+  .mounds svg {
+    height: 46px;
+    max-width: 170px;
+  }
+  #care {
+    margin: 0;
+    flex: none;
+    flex-direction: column;
+    gap: 0;
+  }
+  #care button {
+    padding: 4px 8px;
+    min-height: 37px;
+  }
+  #pBrush {
+    grid-template: auto minmax(0, 1fr) 44px / minmax(0, 1fr);
+    gap: 4px;
+  }
+  #tools,
+  #set,
+  #partrow {
+    grid-area: auto;
+  }
+  #tools svg {
+    height: 42px;
+  }
+  #tools button {
+    padding-top: 4px;
+  }
+  #set {
+    border-radius: 10px;
+    padding: 4px 8px 0;
+  }
+  #partrow {
+    align-self: auto;
+    justify-content: space-between;
+  }
+}
+/* laptops with a low window */
+@media (min-width: 941px) and (max-height: 820px) {
+  #facts {
+    display: none;
+  }
+}
+/* a palette too small for names: the line below it says what was loaded */
+@container (max-width: 300px) {
+  #names button {
+    font-size: 0;
+    height: 5%;
+  }
+  #reading {
+    font-size: 11px;
+    left: 8px;
+    right: 84px;
+    bottom: 4px;
+  }
+  #scrape {
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+}
+/* small phones, and phones held sideways: the brush settings take the place of the brush summary */
+@media (max-width: 940px) and (max-height: 600px), (max-height: 520px) {
+  #hand {
+    height: 64px;
+  }
+  #care button {
+    min-height: 28px;
+  }
+  .mounds svg {
+    height: 36px;
+  }
+  [data-show='brush'] #hand {
+    display: none;
+  }
+}

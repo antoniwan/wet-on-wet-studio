@@ -1,4 +1,4 @@
-import {absorb, mix, LUT, LUT_MAX, LUT_SIZE} from './colour.js';
+import {absorb, mix, LUT, LUT_MAX, LUT_SIZE, PARTS} from './colour.js';
 import {noise, random} from './random.js';
 
 const grow = (box, x0, y0, x1, y1) =>
@@ -15,6 +15,7 @@ export class Surface {
     this.image = this.ctx.createImageData(width, height);
     this.weave = weave;
     this.grab = 1; // how eagerly a brush loads from here
+    this.parts = null; // what each pixel's paint is mixed from, if recorded: see recordParts
     this.colour = new Float32Array(width * height * 3); // absorbance r, g, b
     this.thick = new Float32Array(width * height);
     this.tooth = new Float32Array(width * height); // cloth bumps: a dry canvas skips over them
@@ -32,6 +33,16 @@ export class Surface {
     this.clear();
   }
 
+  /** Starts recording what the paint is mixed from: one share per entry of PARTS, for every pixel. */
+  recordParts() {
+    this.parts = new Float32Array(this.width * this.height * PARTS.length);
+  }
+
+  /** Where on the surface a point of the picture is. The same place, when seen from straight above. */
+  locate(x, y) {
+    return [x, y];
+  }
+
   /** The colour under the paint. Does not touch the paint. */
   setGround(hex) {
     this.ground = absorb(hex);
@@ -40,6 +51,7 @@ export class Surface {
 
   clear() {
     this.thick.fill(0);
+    this.parts?.fill(0);
     for (let i = 0; i < this.colour.length; i += 3) this.colour.set(this.ground, i);
     this.redrawAll();
   }

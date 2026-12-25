@@ -1,9 +1,14 @@
-import {ABSORBANCE, LIQUID, mix} from './colour.js';
+import {ABSORBANCE, CANVAS_PART, LIQUID_PART, mix, PARTS, shares} from './colour.js';
 import {noise, random} from './random.js';
 import {TOOLS} from './tools.js';
 
+const COUNT = PARTS.length;
 const MAX_LOAD = 1.2,
-  MAX_THICK = 2.2;
+  MAX_THICK = 2.2,
+  LIQUID_THINS = 0.9; // how thin liquid white makes paint, by its share of the mix
+
+const liftedParts = new Float32Array(COUNT), // working space for one bristle, reused to avoid allocation
+  metParts = new Float32Array(COUNT);
 
 /* A brush or knife. Every bristle holds its own colour and load. On contact it drags wet paint along, lifts some,
    then lays some down. */
@@ -18,8 +23,10 @@ export class Brush {
     this.reach = new Float32Array(n); // pressure needed before this bristle touches
     this.uneven = new Float32Array(n); // how much paint this bristle takes
     this.colour = new Float32Array(n * 3); // paint held
+    this.parts = new Float32Array(n * COUNT); // what that paint is mixed from, as shares
     this.load = new Float32Array(n);
     this.dragColour = new Float32Array(n * 3); // canvas paint being dragged
+    this.dragParts = new Float32Array(n * COUNT); // only on a surface that records its mixes
     this.dragThick = new Float32Array(n);
     this.dragging = new Uint8Array(n);
     this.hit = new Uint8Array(n); // which bristles land in this tap, and how far they splay
@@ -83,26 +90,32 @@ export class Brush {
 
   /** Fills a clean brush with a mix, {paintKey: parts}. */
   fill(parts, amount = 1, thin = 0) {
-    const c = mix(parts);
+    const c = mix(parts),
+      held = shares(parts);
     this.dragging.fill(0);
     this.thin = thin;
     for (let i = 0; i < this.load.length; i++) {
       this.load[i] = Math.min(MAX_LOAD, amount * this.uneven[i]);
       this.colour.set(c, i * 3);
+      this.parts.set(held, i * COUNT);
     }
   }
 
   /** One more dip, mixed into what is already there. Liquid white thins the paint. */
   dip(key, amount = 0.3) {
-    const c = ABSORBANCE[key],
-      total = this.level();
-    if (key === LIQUID) this.thin = Math.max(this.thin, (this.thin * total + 0.9 * amount) / (total + amount));
-    else this.thin *= total / (total + amount);
+    this.add({colour: ABSORBANCE[key], parts: shares({[key]: 1})}, amount);
+  }
+
+  /** Mixes in some paint that is already mixed: {colour, parts}. */
+  add({colour: c, parts}, amount) {
+    const total = this.level();
+    this.thin = (this.thin * total + parts[LIQUID_PART] * Math.max(LIQUID_THINS, this.thin) * amount) / (total + amount);
     for (let i = 0; i < this.load.length; i++) {
       const held = this.load[i],
         more = amount * this.uneven[i],
         sum = held + more;
       for (let k = 0; k < 3; k++) this.colour[i * 3 + k] = (this.colour[i * 3 + k] * held + c[k] * more) / sum;
+      for (let k = 0; k < COUNT; k++) this.parts[i * COUNT + k] = (this.parts[i * COUNT + k] * held + parts[k] * more) / sum;
       this.load[i] = Math.min(MAX_LOAD, sum);
     }
   }
@@ -111,6 +124,11 @@ export class Brush {
   prepare(kit) {
     this.wash();
     if (kit.mix) this.fill(kit.mix, kit.amount, kit.thin || 0);
+  }
+
+  /** Paint that a load of 1 holds: thickness added up over px. */
+  get room() {
+    return this.capacity * this.tool.bristles;
   }
 
   /** Average load, 0 to about 1. */
@@ -131,11 +149,20 @@ export class Brush {
     return s > 0.02 * this.load.length ? a.map(v => v / s) : null;
   }
 
+  /** What the paint held is mixed from, as shares in the order of PARTS. */
+  averageParts() {
+    const a = new Float32Array(COUNT),
+      total = this.load.reduce((s, v) => s + v, 0) || 1;
+    for (let i = 0; i < this.load.length; i++) for (let k = 0; k < COUNT; k++) a[k] += (this.parts[i * COUNT + k] * this.load[i]) / total;
+    return a;
+  }
+
   snapshot() {
-    return {colour: this.colour.slice(), load: this.load.slice(), thin: this.thin};
+    return {colour: this.colour.slice(), parts: this.parts.slice(), load: this.load.slice(), thin: this.thin};
   }
   restore(s) {
     this.colour.set(s.colour);
+    this.parts.set(s.parts);
     this.load.set(s.load);
     this.thin = s.thin;
     this.dragging.fill(0);
@@ -157,6 +184,11 @@ export class Brush {
       this.touch(surface, x + vx * (k - 1) * length, y + vy * (k - 1) * length, angle, press * (1 - k * 0.13), part, flicks);
   }
 
+  /** Does this bristle reach the surface? */
+  touches(i, press, part) {
+    return this.reach[i] <= press + 0.08 && (part !== 'corner' || this.u[i] >= (this.tool.width / 2) * 0.3);
+  }
+
   /** One contact with the surface.
       @param part 'full', 'corner' or 'edge'
       @param flicks 0 in a stroke; in a tap, how many contacts share the paint */
@@ -169,7 +201,11 @@ export class Brush {
     const {width: w, height: h, colour: A, thick: H, tooth, breaks} = surface,
       mark = this.mark,
       marks = mark.length;
-    const {thin, capacity, colour: B, dragColour: D} = this;
+    const {thin, capacity, colour: B, dragColour: D, parts: BP, dragParts: DP} = this,
+      SP = surface.parts;
+    let liquidLifted = 0,
+      allLifted = 0,
+      allHeld = 0;
     const dabDeposit = (0.62 * press) / (flicks || 1),
       blend = knife ? 0.12 : flicks ? 0.16 : 0.85 - thin * 0.45;
 
@@ -203,6 +239,9 @@ export class Brush {
         met2 = 0,
         metThick = 0,
         metArea = 0; // wet paint under this bristle
+      const bp = i * COUNT;
+      if (SP) liftedParts.fill(0);
+      if (SP) metParts.fill(0);
 
       for (let k = 0; k < marks; k++) {
         const m = mark[k],
@@ -217,6 +256,9 @@ export class Brush {
           if (load > 0.03 && breaks[p] * 0.55 + this.edge[i] * 0.45 > 0.2 + press * 0.8) continue;
         } else if (thick < 0.07 && tooth[p] > press * 0.8 + thin * 0.5) g *= 0.08;
 
+        let smeared = 0,
+          covered = 0; // shares of this pixel's colour replaced by dragged and by laid paint
+
         // drag wet paint along
         if (thick > 0.004) {
           met0 += A[j] * g * thick;
@@ -224,7 +266,7 @@ export class Brush {
           met2 += A[j + 2] * g * thick;
           metThick += g * thick;
           if (dragging) {
-            const f = smear * g;
+            const f = (smeared = smear * g);
             A[j] += (D[b] - A[j]) * f;
             A[j + 1] += (D[b + 1] - A[j + 1]) * f;
             A[j + 2] += (D[b + 2] - A[j + 2]) * f;
@@ -247,16 +289,30 @@ export class Brush {
         if (load > 0.004) {
           const under = H[p],
             d = deposit * load * g * (knife ? 1 : 1 / (1 + 1.1 * under * (1 - thin))),
-            f = d / (d + under * blend + 1e-6);
+            f = (covered = d / (d + under * blend + 1e-6));
           A[j] += (B[b] - A[j]) * f;
           A[j + 1] += (B[b + 1] - A[j + 1]) * f;
           A[j + 2] += (B[b + 2] - A[j + 2]) * f;
           H[p] = Math.min(MAX_THICK + (under > MAX_THICK ? under - MAX_THICK : 0), under + d);
           laid += d;
         }
+
+        // the same steps for what the paint is mixed from
+        if (SP && (thick > 0.004 || covered))
+          for (let c = 0, o = p * COUNT; c < COUNT; c++, o++) {
+            let share = SP[o];
+            metParts[c] += share * g * thick;
+            if (smeared) share += (DP[bp + c] - share) * smeared;
+            liftedParts[c] += share * q;
+            SP[o] = covered ? share + (BP[bp + c] - share) * covered : share;
+          }
       }
 
       if (metThick > 0) {
+        if (SP) {
+          const f = !dragging ? 1 : flicks ? 0.2 : this.carryRate;
+          for (let c = 0; c < COUNT; c++) DP[bp + c] += (metParts[c] / metThick - DP[bp + c]) * f;
+        }
         met0 /= metThick;
         met1 /= metThick;
         met2 /= metThick;
@@ -281,9 +337,19 @@ export class Brush {
         B[b] = (B[b] * own + lift0) / sum;
         B[b + 1] = (B[b + 1] * own + lift1) / sum;
         B[b + 2] = (B[b + 2] * own + lift2) / sum;
+        if (!SP) {
+          liftedParts.fill(0);
+          liftedParts[CANVAS_PART] = lifted;
+        }
+        for (let c = 0; c < COUNT; c++) BP[bp + c] = (BP[bp + c] * own + liftedParts[c]) / sum;
+        liquidLifted += liftedParts[LIQUID_PART];
+        allLifted += lifted;
       }
+      allHeld += load * capacity;
       this.load[i] = Math.max(0, load + (lifted - laid) / capacity);
     }
+    // liquid white picked up on the palette thins the paint; on the canvas `thin` stays as it was loaded
+    if (SP && allLifted) this.thin = (thin * allHeld + LIQUID_THINS * liquidLifted) / (allHeld + allLifted);
     const reach = T.width / 2 + T.depth / 2 + 14;
     surface.mark(x - reach, y - reach, x + reach, y + reach);
   }

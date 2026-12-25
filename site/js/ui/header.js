@@ -1,6 +1,6 @@
 import {$} from './dom.js';
 
-/* Undo, redo, new canvas and saving a picture. On claude.ai a page may not download by itself, so the host is asked. */
+/* Undo, redo, new canvas, help and saving a picture. On claude.ai a page may not download by itself, so the host is asked. */
 export function header(studio) {
   const {painting, player, course, keeper} = studio;
   let host = null;
@@ -22,6 +22,7 @@ export function header(studio) {
     if ($('dnew').returnValue) studio.newCanvas($('dnew').returnValue);
   };
   $('save').onclick = savePicture;
+  $('help').onclick = () => $('dhelp').showModal();
 
   const history = () => {
     $('undo').disabled = !painting.canUndo || player.playing;

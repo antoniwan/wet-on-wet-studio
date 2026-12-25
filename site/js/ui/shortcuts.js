@@ -1,8 +1,8 @@
-import {TOOL_ORDER} from './tool-panel.js';
+import {TOOL_ORDER} from './brush-panel.js';
 
 const TURN = 10; // degrees per key press
 
-/* Keep in step with "Shortcuts and tips" in index.html. */
+/* Keep in step with the Help dialog in index.html. */
 export function shortcuts(studio) {
   const {hand, player} = studio;
   const turn = by => hand.turn((Math.max(-90, Math.min(90, Math.round(((hand.angle ?? 0) * 180) / Math.PI) + by)) * Math.PI) / 180);
@@ -16,6 +16,7 @@ export function shortcuts(studio) {
 
   addEventListener('keydown', e => {
     if (e.altKey || document.querySelector('dialog[open]')) return;
+    if (e.target.closest?.('input,select')) return;
     const key = e.key.toLowerCase();
     if (e.ctrlKey || e.metaKey) {
       if (key !== 'z' && key !== 'y') return;

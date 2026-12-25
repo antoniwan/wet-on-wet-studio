@@ -12,7 +12,7 @@ export class DemoRunner {
     this.index = 0;
     this.brush = null;
     this.stroke = null;
-    this.at = null; // where the brush is: {x, y, angle, tool, part}
+    this.at = null; // where the brush is: {x, y, angle, tool, part, press}
   }
 
   get done() {
@@ -70,6 +70,6 @@ export class DemoRunner {
     this.index++;
   }
   #show(op, x, y, angle) {
-    this.at = {x, y, angle, tool: this.brush.id, part: op.part || 'full'};
+    this.at = {x, y, angle, tool: this.brush.id, part: op.part || 'full', press: op.press};
   }
 }

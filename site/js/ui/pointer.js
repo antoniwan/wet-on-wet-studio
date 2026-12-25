@@ -19,13 +19,15 @@ export class PointerPainter {
     this.stage = stage;
   }
 
-  /** @param onEnd after a stroke or tap   @param onCancel to take back unfinished paint   @param warn may say something first */
-  attach(element, surface, {onEnd, onCancel = () => {}, warn = () => {}}) {
+  /** @param onTap may handle a tap itself, and then returns true. Gets the place on the surface
+      @param onEnd after a stroke or tap   @param onCancel to take back unfinished paint   @param warn may say something first */
+  attach(element, surface, {onEnd, onTap = () => false, onCancel = () => {}, warn = () => {}}) {
     const at = e => {
       const r = element.getBoundingClientRect();
       return [((e.clientX - r.left) * surface.width) / r.width, ((e.clientY - r.top) * surface.height) / r.height];
     };
-    const point = (x, y) => {
+    const point = e => {
+      const [x, y] = at(e);
       this.stage.pointer = {surface, x, y, angle: this.#stroke?.stroke.angle};
     };
 
@@ -50,7 +52,7 @@ export class PointerPainter {
       }
       warn();
       const {hand} = this.studio,
-        [x, y] = at(e),
+        [x, y] = surface.locate(...at(e)),
         press = this.#press(e);
       const stroke = new Stroke(surface, hand.brush, hand);
       stroke.to(x, y, press);
@@ -67,7 +69,7 @@ export class PointerPainter {
         moved: false,
         onCancel,
       };
-      point(x, y);
+      point(e);
       this.stage.refresh();
     });
 
@@ -80,17 +82,17 @@ export class PointerPainter {
           s.press = Math.max(s.press, this.#press(c));
           if (!s.moved && !this.#hasLeft(c)) continue;
           s.moved = true;
-          s.stroke.to(...at(c), this.#press(c));
+          s.stroke.to(...surface.locate(...at(c)), this.#press(c));
         }
       }
-      point(...at(e));
+      point(e);
       this.stage.refresh();
     });
 
     const end = e => {
       const s = this.#stroke;
       if (s?.pointerId !== e.pointerId) return;
-      if (!s.moved) s.stroke.dab(s.press);
+      if (!s.moved && !onTap(s.stroke.x, s.stroke.y)) s.stroke.dab(s.press);
       this.#stroke = null;
       if (e.pointerType === 'touch') this.stage.pointer = null;
       onEnd();

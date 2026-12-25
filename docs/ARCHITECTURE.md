@@ -27,15 +27,24 @@ State objects extend `Observable`. The interface calls a method, the object chan
 - A tap without movement calls `Brush.dab`: a few short bristle marks, used for trees and bushes.
 - Firm paint sticks poorly to thick wet paint, and thinned paint sticks well. This is the "thin over thick" rule.
 - `Surface.grab` is 7 on the palette, so brushes load faster there than on the canvas.
+- What a mix is made of is stored as one share per paint (`PARTS` in `colour.js`, 14 paints and one entry for paint lifted from the canvas). Shares are averaged with the same weights as the colour, so they agree with it. Every bristle has them. A surface has them only after `recordParts()`, which the palette calls and the canvas does not, because of the memory. They never change the paint itself.
+- `describeMix` turns shares into amount and effect. Effect is a paint's share of the light that the mix absorbs: this is how the studio shows colour strength.
 - All randomness comes from `engine/random.js`. The order of calls matters: an extra call changes every later stroke.
+
+## Palette
+
+- `Palette` uses `ReliefSurface`, which draws the same paint seen at an angle: height is thickness, and shadows fall to the right. `locate` converts a point of the picture to the paint that shows there.
+- A tap takes one load (`Hand` DIP, 0.32) from the pile or mix under it, and the paint gets lower. The paint removed is 15% of what the brush gains, so that a pile lasts for several loads. A pile below 35% is filled up first. A tap where there is no paint makes a brush mark.
+- A stroke moves paint as it does on the canvas. Liquid white picked up on the palette thins the paint on the brush.
+- Recording the mix makes a contact on the palette about three times slower than on the canvas (1.7 ms against 0.5 ms for the 2-inch brush, measured in headless Chrome on Linux).
 
 ## Input
 
-`ui/pointer.js` handles mouse, touch and pen on the canvas and palette.
+`ui/pointer.js` handles mouse, touch and pen on the canvas and palette. `ui/drag-slider.js` makes the brush drawings work as sliders, by dragging or with the arrow keys.
 
 - A tap may move 10 px (finger), 5 px (pen) or 4 px (mouse) and still make one mark. After 250 ms, 4 px is enough to start a stroke.
 - A second finger within 300 ms cancels the first finger's paint on the canvas. Later than that, the stroke continues.
-- Pressure comes from the pen, or from the slider for a mouse, touchpad or finger.
+- Pressure comes from the pen, or from the brush settings for a mouse, touchpad or finger.
 
 ## Storage
 
@@ -62,19 +71,22 @@ localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-current` (open paintin
 
 ## Layout
 
-The page does not scroll. On wide screens the brushes are always visible, with Lesson and Paint as tabs. On compact screens Brushes, Lesson, Paint and Palette are tabs below the canvas. The media query is in `css/layout.css`, `css/panels.css` and `ui/tabs.js`: change all three together.
+The page does not scroll. On wide screens everything is visible: the canvas with the lesson below it, and the brush and palette beside it. On compact screens the brush in use is below the canvas, and under it the palette, the brush settings or the lesson (`ui/views.js`). The media query for compact screens is in `css/layout.css`, `css/bench.css` and `css/lesson.css`: change all three together.
+
+`ui/brush-panel.js` shows `studio.inUse`: the brush in hand, or the demo's brush while a demo plays. `ui/brush-drawing.js` draws it from the bristles' own data, so colour, load and contact are what the engine uses. `ui/mix-view.js` shows amounts as mounds and effect as a band.
+
 
 ## How to
 
 - **Add a lesson:** write a file like `lessons/dusk.js`, list it in `lessons/index.js`, add a picture in `site/images/`, then run `tests/check.py --accept` once the images look right.
-- **Add a paint:** add it to `PAINTS` in `engine/colour.js`, and give it a place in `studio/palette.js`.
+- **Add a paint:** add it to `PAINTS` in `engine/colour.js`, and give it a place in `ROWS` in `studio/palette.js`.
 - **Change stored data:** raise `VERSION` in `database.js` and extend `upgrade`. Never drop a store before its data has moved. Add a check like `check_upgrade`.
 
 ## Tests
 
 `tests/check.py` runs everything in Chrome:
 
-- `unit.js`: engine, lesson data, sorting and grouping, packing
+- `unit.js`: engine, palette piles, lesson data, sorting and grouping, packing
 - lesson renders compared with `golden.json`, a coarse colour grid. This detects a change in the paint, not whether it looks right. After an intended change, look at the images and run `--accept`
-- painting, undo, demos and downloads; saving, switching, deleting and folders; one painting in two tabs; the upgrade from version 1; touch; the layout at four phone and tablet sizes
+- painting, undo, demos and downloads; loading and mixing on the palette, pressure and angle; saving, switching, deleting and folders; one painting in two tabs; the upgrade from version 1; touch; the layout at four phone and tablet sizes and three computer sizes
 - no page errors and no requests to other sites
