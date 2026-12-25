@@ -21,6 +21,13 @@ function grid(surface) {
   return [...sums].map(s => Math.round(s * COLUMNS * ROWS / (w * h)));
 }
 
+/** The picture that "Finished step" shows. */
+function small(surface) {
+  const c = document.createElement('canvas'); c.width = 800; c.height = 600;
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(surface.element, 0, 0, 800, 600);
+  return c.toDataURL('image/jpeg', .8);
+}
+
 window.lessonIds = LESSONS.map(l => l.id);
 window.paintLesson = index => {
   const lesson = LESSONS[index], surface = new Surface(document.getElementById('c'), 1200, 900, '#f4f2ec', .05), brushes = {};
@@ -28,7 +35,7 @@ window.paintLesson = index => {
     const start = performance.now();
     new DemoRunner(surface, demoOps(lesson, i), {brushes, onCoat: () => surface.coat({liquid: 1}, .2)}).advance(Infinity);
     surface.render();
-    return step.demo ? [{step: i + 1, ms: performance.now() - start, grid: grid(surface), jpeg: surface.element.toDataURL('image/jpeg', .88)}] : [];
+    return step.demo ? [{step: i + 1, ms: performance.now() - start, grid: grid(surface), small: small(surface), jpeg: surface.element.toDataURL('image/jpeg', .88)}] : [];
   });
 };
 </script>

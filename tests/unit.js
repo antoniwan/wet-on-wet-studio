@@ -1,5 +1,7 @@
 /* Checks of the parts that need no page. check.py runs them in the browser; each returns nothing or throws. */
 import {ABSORBANCE, Brush, cssColour, mix, Surface} from '../site/js/engine/index.js';
+import {demoOps} from '../site/js/lessons/demo.js';
+import {trace} from '../site/js/ui/guides.js';
 import {LESSONS} from '../site/js/lessons/index.js';
 import {describeMix, PAINTS, PARTS, TOOLS} from '../site/js/engine/index.js';
 import {Palette} from '../site/js/studio/palette.js';
@@ -97,6 +99,26 @@ export const tests = {
           ok(TOOLS[k.tool], `${l.id}: ${k.tool}`);
           for (const key in k.mix) ok(PAINTS[key] || key === 'liquid', `${l.id}: ${key}`);
         }
+  },
+  'every step has its texts, and what a kit asks for is what the demo does'() {
+    for (const l of LESSONS)
+      l.steps.forEach((s, i) => {
+        ok(s.brief && s.text && s.why && s.real && s.fix.length, `${l.id} ${s.title}: a text is missing`);
+        for (const g of s.guide) ok(trace(g).line?.length > 1 || trace(g).dots?.length > 1, `${l.id} ${s.title}: a guide draws nothing`);
+        const used = new Map();
+        let kit = null;
+        for (const op of demoOps(l, i)) {
+          if (op.kit) kit = op.kit;
+          else if (op.pts) used.set(kit, [...(used.get(kit) ?? []), op.press]);
+        }
+        for (const [k, presses] of used) {
+          const [from, to] = k.hold?.press ?? [0, 1];
+          ok(
+            presses.some(v => v >= from && v <= to),
+            `${l.id} ${s.title}, ${k.does}: the demo presses ${Math.min(...presses)} to ${Math.max(...presses)}`,
+          );
+        }
+      });
   },
   'a small collection offers no sorting or folders'() {
     is(plan(many(SORT_FROM - 1)), {canSort: false, canGroup: false, sort: 'painted', group: 'none'}, 'plan');

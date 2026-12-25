@@ -23,6 +23,14 @@ dialog small {
   opacity: 0.75;
   margin-top: 2px;
 }
+@media (hover: none) {
+  .keys {
+    display: none;
+  }
+}
+#dhelp h2:focus {
+  outline: none;
+}
 #shot {
   width: 100%;
   display: block;

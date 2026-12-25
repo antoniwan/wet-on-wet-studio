@@ -3,6 +3,14 @@ import {Brush, Stroke} from '../engine/index.js';
 const DAB_COST = 45,
   STROKE_COST = 12; // what a tap or lifting the brush uses of the budget, in px
 
+/** How much painting a list of instructions is, in the px that `advance` counts. */
+export const lengthOf = ops =>
+  ops.reduce((sum, {pts, dab}) => {
+    if (!pts) return sum;
+    if (dab) return sum + DAB_COST;
+    return pts.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : s), sum + STROKE_COST);
+  }, 0);
+
 /* Paints a demo's instructions a little at a time, so that the page can show it happening. */
 export class DemoRunner {
   /** @param onCoat lays the fresh coat   @param onKit told each time a kit is taken up

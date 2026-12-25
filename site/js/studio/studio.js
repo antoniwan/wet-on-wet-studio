@@ -1,6 +1,6 @@
 import {demoOps} from '../lessons/demo.js';
 import {Course} from './course.js';
-import {DIP, Hand} from './hand.js';
+import {DIP, Hand, SMALL_DIP} from './hand.js';
 import {Painting, STARTS} from './painting.js';
 import {Palette} from './palette.js';
 import {Player} from './player.js';
@@ -19,12 +19,18 @@ export class Studio {
     this.#takeFirstKit();
   }
 
+  /** Undo and redo also give the brush the paint it had, so that a stroke can be tried again with the same load.
+      Not during a stroke: its paint is not an undo step yet. */
   undo() {
+    if (this.hand.live) return;
     this.player.stop();
-    this.painting.undo();
+    const held = this.painting.undo();
+    if (held) this.hand.putBack(held);
   }
   redo() {
-    if (!this.player.playing) this.painting.redo();
+    if (this.player.playing || this.hand.live) return;
+    const held = this.painting.redo();
+    if (held) this.hand.putForward(held);
   }
 
   wash() {
@@ -36,7 +42,7 @@ export class Studio {
   takePaint(x, y) {
     if (this.player.playing) return true;
     const {brush} = this.hand,
-      paint = this.palette.take(x, y, DIP, brush.room);
+      paint = this.palette.take(x, y, DIP * (this.hand.part === 'corner' ? SMALL_DIP : 1), brush.room);
     if (paint) this.hand.load(paint);
     return paint != null;
   }
@@ -46,7 +52,7 @@ export class Studio {
     const {hand, player} = this,
       at = player.brush && player.at;
     if (at) return {brush: player.brush, press: at.press, part: at.part, angle: at.angle};
-    return {brush: hand.brush, press: hand.pressure, part: hand.part, angle: hand.angle ?? 0};
+    return {brush: hand.brush, press: hand.live?.press ?? hand.pressure, part: hand.part, angle: hand.live?.angle ?? hand.angle ?? 0};
   }
 
   /** A new canvas. The one on the easel is saved first, never painted over. */
@@ -91,6 +97,15 @@ export class Studio {
     this.course.choose(id);
     this.#takeFirstKit();
   }
+  /** Another lesson on a new canvas. The painting on the easel is saved first, under its own lesson. */
+  async startLesson(id) {
+    this.player.stop();
+    if (!(await this.keeper.setAside())) return;
+    this.course.choose(id);
+    this.painting.start('white');
+    this.#takeFirstKit();
+    this.say('New canvas. The previous painting is saved in Paintings.');
+  }
   takeKit(i) {
     if (!this.player.playing) this.hand.take(this.course.step.kits[i]);
   }
@@ -115,5 +130,6 @@ export class Studio {
   #takeFirstKit() {
     const kit = this.course.step?.kits[0];
     if (kit) this.hand.take(kit);
+    else this.hand.leaveKit();
   }
 }

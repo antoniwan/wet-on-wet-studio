@@ -85,3 +85,18 @@ export function mix(parts) {
   }
   return a.map(v => v / (total || 1));
 }
+
+/** Lightness and the two hue axes (red to green, yellow to blue) as seen by the eye: the OKLab colour space. */
+function seen(absorbance) {
+  const [r, g, b] = absorbance.map(a => Math.exp(-a));
+  const l = Math.cbrt(0.4122 * r + 0.5363 * g + 0.0515 * b),
+    m = Math.cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b),
+    s = Math.cbrt(0.0883 * r + 0.2817 * g + 0.63 * b);
+  return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s];
+}
+
+/** How a mix differs from the one aimed for: {light, red, yellow}. Negative means darker, greener, bluer. */
+export function difference(mixed, target) {
+  const [a, b] = [seen(mixed), seen(target)];
+  return {light: a[0] - b[0], red: a[1] - b[1], yellow: a[2] - b[2]};
+}

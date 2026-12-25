@@ -15,6 +15,7 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - DONE: code in layers. The restructure did not change the paint: 33 fingerprints of lesson renders and scripted strokes were identical before and after.
 - DONE: MIT license, credited to antoniwan (the owner's choice).
 - DONE: privacy, legal and credits pages. Not reviewed by a lawyer. "Wet-on-wet studio" is a working name.
+- DONE: changes from a review by six simulated reviewers (Claude agents in set roles, not real users). Defects: undo during a stroke, undo now restores the brush, changing lessons keeps the old painting under its own lesson, palette restore, a lasting "Not saved" button, keyboard focus, layout at 125% and 150% zoom. Lessons: tool position and pressure per step, guides that show the motion, finished-step pictures, problems and remedies, demo pause and slow. Colour: mix it yourself, small amounts, values. A print page per lesson.
 - PLANNED, rules not decided: two modes with the same paint behaviour and different consequences, for example no undo.
 - NOT STARTED: the items under "Known weak spots". Ask the owner first.
 
@@ -29,6 +30,10 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - Taps on the palette use up less paint than the brush gains, and low piles are filled up. Why: refilling by hand would interrupt painting.
 - New canvas, and "Apply liquid white" on a painted canvas, start another painting and keep the current one. Why: no action should cost finished work.
 - "Paint previous steps" still repaints the open canvas. Undo restores it.
+- Lessons show how to hold the tool but do not set it. Why: the reviewers who first wanted it set agreed that nobody sets a real brush for you.
+- Steps load a finished mix unless "Mix it yourself" is on. Why: if the mix and the stroke both fail, a beginner cannot tell which was wrong.
+- Undo covers the canvas and the brush, not the palette. Why: a shared order would remove a mix when the learner meant a stroke. The reviewers split 3 to 3 on this.
+- Left out after the review: colour matching as a separate exercise, a reference photo, strokes without holding the button, a small mirrored view, notes per painting, the mouse wheel for pressure (a touchpad would change it by accident). No scores, layers or colour picker.
 - Pictures are exported with `toDataURL`, not `toBlob`. Why: `toBlob` stalled in headless Chrome. Cause not found.
 
 ## Not verified

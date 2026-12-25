@@ -21,6 +21,16 @@ export function header(studio) {
   $('dnew').onclose = () => {
     if ($('dnew').returnValue) studio.newCanvas($('dnew').returnValue);
   };
+  $('unsaved').onclick = () => {
+    $('unsavednote').textContent = keeper.unsaved;
+    $('dunsaved').returnValue = '';
+    $('dunsaved').showModal();
+  };
+  $('dunsaved').onclose = async () => {
+    if ($('dunsaved').returnValue === 'picture') savePicture();
+    if ($('dunsaved').returnValue === 'again' && (await keeper.save())) studio.say('Saved');
+  };
+  keeper.subscribe(() => ($('unsaved').hidden = !keeper.unsaved));
   $('save').onclick = savePicture;
   $('help').onclick = () => $('dhelp').showModal();
 

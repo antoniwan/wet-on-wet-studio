@@ -38,6 +38,16 @@ State objects extend `Observable`. The interface calls a method, the object chan
 - A stroke moves paint as it does on the canvas. Liquid white picked up on the palette thins the paint on the brush.
 - Recording the mix makes a contact on the palette about three times slower than on the canvas (1.7 ms against 0.5 ms for the 2-inch brush, measured in headless Chrome on Linux).
 
+- With Corner selected, a tap takes an eighth of a load (`SMALL_DIP`), for strong paints.
+- `reset()` keeps the old paint, about 26 MB, until the palette is used again. The button then reads "Restore palette".
+
+## Brush, undo and lesson kits
+
+- Undo gives the brush back the paint it had before the stroke. `Hand.begin` and `Hand.finish` make a record, `Painting.commit` stores it with the undo step, and `Hand.putBack` restores it only if the brush was not washed or loaded since. A stroke in progress (`Hand.live`) blocks undo, redo and the keys, except pressure.
+- `Hand.kit` is the kit in use. Its `hold` (part, pressure range, angle) is drawn in blue on the brush drawings and is not set for the learner. A test compares the pressure with what the demo does.
+- "Mix it yourself" (`Hand.mixing`) makes a kit select the tool only. `difference` in `colour.js` compares the brush with the target in the OKLab colour space, and `mix-view.js` puts it in words. Kits thinned without liquid white are still loaded, because the palette has no thinner.
+- `Player` runs a demo at a speed that makes it last about 12 s, between hand speed and 6.3 px/ms. Slow is hand speed.
+
 ## Input
 
 `ui/pointer.js` handles mouse, touch and pen on the canvas and palette. `ui/drag-slider.js` makes the brush drawings work as sliders, by dragging or with the arrow keys.
@@ -58,7 +68,7 @@ IndexedDB `wow-studio`, version 2:
 | `pixels` | painting id | `{colour, thick}` as Float32Array (17 MB), or `{packed: true, colour, thick}` gzipped (about 10 MB) |
 | `pictures` | painting id | Full-size JPEG data URL for the Paintings screen |
 
-localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-current` (open painting), `wow-view` (sorting and grouping).
+localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself), `wow-current` (open painting), `wow-view` (sorting and grouping).
 
 - Version 1 held one painting in store `s`, key `cv`. The upgrade in `database.js` moves it in as the first painting, in one transaction.
 - `Keeper` saves 0.9 s after the last change, when the page is hidden, and before switching. If a save fails, it shows a message and does not switch.
@@ -71,14 +81,14 @@ localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-current` (open paintin
 
 ## Layout
 
-The page does not scroll. On wide screens everything is visible: the canvas with the lesson below it, and the brush and palette beside it. On compact screens the brush in use is below the canvas, and under it the palette, the brush settings or the lesson (`ui/views.js`). The media query for compact screens is in `css/layout.css`, `css/bench.css` and `css/lesson.css`: change all three together.
+The page does not scroll. On wide screens everything is visible: the canvas with the lesson below it, and the brush and palette beside it. On compact screens the brush in use is below the canvas, and under it the palette, the brush settings or the lesson (`ui/views.js`). A lesson step shows one of four texts at a time, because the space is small and hidden text was missed. The media query for compact screens is in `css/layout.css`, `css/bench.css` and `css/lesson.css`: change all three together.
 
 `ui/brush-panel.js` shows `studio.inUse`: the brush in hand, or the demo's brush while a demo plays. `ui/brush-drawing.js` draws it from the bristles' own data, so colour, load and contact are what the engine uses. `ui/mix-view.js` shows amounts as mounds and effect as a band.
 
 
 ## How to
 
-- **Add a lesson:** write a file like `lessons/dusk.js`, list it in `lessons/index.js`, add a picture in `site/images/`, then run `tests/check.py --accept` once the images look right.
+- **Add a lesson:** write a file like `lessons/dusk.js`, list it in `lessons/index.js`, add a picture in `site/images/`, then run `tests/check.py --accept` once the images look right. That also writes the pictures of the finished steps to `site/images/steps/`. `lessons/common.js` describes the fields of a step. `print.html` prints any lesson from the same data.
 - **Add a paint:** add it to `PAINTS` in `engine/colour.js`, and give it a place in `ROWS` in `studio/palette.js`.
 - **Change stored data:** raise `VERSION` in `database.js` and extend `upgrade`. Never drop a store before its data has moved. Add a check like `check_upgrade`.
 
@@ -89,4 +99,5 @@ The page does not scroll. On wide screens everything is visible: the canvas with
 - `unit.js`: engine, palette piles, lesson data, sorting and grouping, packing
 - lesson renders compared with `golden.json`, a coarse colour grid. This detects a change in the paint, not whether it looks right. After an intended change, look at the images and run `--accept`
 - painting, undo, demos and downloads; loading and mixing on the palette, pressure and angle; saving, switching, deleting and folders; one painting in two tabs; the upgrade from version 1; touch; the layout at four phone and tablet sizes and three computer sizes
+- trying a stroke again after undo, undo during a stroke, palette restore, changing lessons, mixing a step's colour, pausing a demo, keyboard focus, a failed save, and the print page
 - no page errors and no requests to other sites

@@ -61,8 +61,9 @@ export class Painting extends Observable {
     this.#settleAll(touched);
   }
 
-  /** Makes what was painted since last time one undo step. */
-  commit() {
+  /** Makes what was painted since last time one undo step.
+      @param held the brush before and after the stroke (Hand.finish), so that undo can give its paint back */
+  commit(held = null) {
     const S = this.surface,
       box = S.span;
     S.span = null;
@@ -70,7 +71,7 @@ export class Painting extends Observable {
     const [x0, y0, x1, y1] = box || [0, 0, 1, 1],
       w = x1 - x0,
       h = y1 - y0;
-    const step = {x0, y0, w, h, colour: new Float32Array(w * h * 3), thick: new Float32Array(w * h), ground: this.settled.ground};
+    const step = {x0, y0, w, h, colour: new Float32Array(w * h * 3), thick: new Float32Array(w * h), ground: this.settled.ground, held};
     this.#eachRow(step, (from, to, at) => {
       step.colour.set(this.settled.colour.subarray(from * 3, to * 3), at * 3);
       step.thick.set(this.settled.thick.subarray(from, to), at);
@@ -101,16 +102,17 @@ export class Painting extends Observable {
     S.span = null;
   }
 
+  /** Both give the brush that was stored with the step, or null. */
   undo() {
-    this.#swap(this.#undo, this.#redo);
+    return this.#swap(this.#undo, this.#redo);
   }
   redo() {
-    this.#swap(this.#redo, this.#undo);
+    return this.#swap(this.#redo, this.#undo);
   }
 
   #swap(from, to) {
     const step = from.pop();
-    if (!step) return;
+    if (!step) return null;
     const S = this.surface,
       {x0, y0, w, h} = step;
     this.#eachRow(step, (start, end, at) => {
@@ -130,6 +132,7 @@ export class Painting extends Observable {
     S.span = null;
     to.push(step);
     this.notify();
+    return step.held;
   }
 
   #setGround(hex) {
