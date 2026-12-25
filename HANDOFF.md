@@ -15,6 +15,7 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - DONE: code in layers. The restructure did not change the paint: 33 fingerprints of lesson renders and scripted strokes were identical before and after.
 - DONE: MIT license, credited to antoniwan (the owner's choice).
 - DONE: privacy, legal and credits pages. Not reviewed by a lawyer. "Wet-on-wet studio" is a working name.
+- DONE: search basics: title, description, canonical address, link preview and icon on every page, structured data, `sitemap.xml` and `robots.txt`. The site has not been registered with Google Search Console or Bing Webmaster Tools.
 - PLANNED, rules not decided: two modes with the same paint behaviour and different consequences, for example no undo.
 - NOT STARTED: the items under "Known weak spots". Ask the owner first.
 
