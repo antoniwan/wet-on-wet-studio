@@ -1,8 +1,10 @@
 import {Brush, isKnife, TOOLS} from '../engine/index.js';
 import {Observable} from '../observable.js';
 
-const DIP = 0.32,
-  EMPTY = 0.05;
+const EMPTY = 0.05;
+
+/** Load added by one tap on the palette. */
+export const DIP = 0.32;
 
 /* What the painter is holding: which tool, how it is held, and what paint is on it. */
 export class Hand extends Observable {
@@ -54,8 +56,9 @@ export class Hand extends Observable {
     this.#lastLoad = kit.mix ? this.brush.snapshot() : null;
     this.notify();
   }
-  dip(paint) {
-    this.brush.dip(paint, DIP);
+  /** Mixes paint from the palette into the brush: {colour, parts, amount}. */
+  load(paint) {
+    this.brush.add(paint, paint.amount);
     this.#lastLoad = this.brush.snapshot();
     this.notify();
   }

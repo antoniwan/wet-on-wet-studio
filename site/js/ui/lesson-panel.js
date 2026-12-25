@@ -16,8 +16,8 @@ function recipe({mix: parts, thin}) {
 const kitButton = (kit, i) =>
   `<button class="kit" data-k="${i}"><span class="sw" style="background:${kit.mix ? cssColour(mix(kit.mix)) : NO_PAINT}"></span><span>${kit.does}<small>${TOOLS[kit.tool].name}. ${recipe(kit)}</small></span></button>`;
 
-const FREE_TEXT = `<h2>Free painting</h2><p>There are no steps or guides. Select a brush, add paint from a tube or the palette, and paint. New canvas lets you choose a white, black or dry canvas.</p>
-  <p class="why"><b>Order of work.</b> Paint the sky from light to dark. Paint the land from far to near. Put thin paint over thick paint.</p>`;
+const FREE_TEXT = `<div class="how"><h2>Free painting</h2><p>There are no steps or guides. Select a brush, tap a colour on the palette to load it, and paint. New canvas lets you choose a white, black or dry canvas.</p>
+  <p class="why"><b>Order of work.</b> Paint the sky from light to dark. Paint the land from far to near. Put thin paint over thick paint.</p></div>`;
 
 function stepText({lesson, index, step, guides}, playing) {
   const dots = lesson.steps
@@ -36,10 +36,10 @@ function stepText({lesson, index, step, guides}, playing) {
         .filter(Boolean)
         .join('');
   return `<div class="nav"><button id="prev" ${index ? '' : 'disabled'}>Back</button><div id="steps"><b>${step.title}</b><div id="dots">${dots}</div></div><button id="next" ${index < lesson.steps.length - 1 ? '' : 'disabled'}>Next</button></div>
-  <h2>${step.title}</h2><p class="how">${step.text}</p>
+  <div class="how"><h2>${step.title}</h2><p>${step.text}</p>
+  <p class="why"><b>Reason.</b> ${step.why}</p><p class="why"><b>With real paint.</b> ${step.real}</p></div>
   ${step.kits.length ? `<div class="kits"><h3>Load brush</h3>${step.kits.map(kitButton).join('')}</div>` : ''}
-  <div class="row actions">${actions}${step.guide.length ? `<button data-do="guides" aria-pressed="${guides}">Guides</button>` : ''}</div>
-  <p class="why"><b>Reason.</b> ${step.why}</p><p class="why"><b>With real paint.</b> ${step.real}</p>`;
+  <div class="row actions">${actions}${step.guide.length ? `<button data-do="guides" aria-pressed="${guides}">Guides</button>` : ''}</div>`;
 }
 
 /* The lesson: which painting, which step, what to load, and the demo buttons. */
@@ -83,8 +83,10 @@ export function lessonPanel(studio) {
     $('pick').innerHTML =
       LESSONS.map(l => card(l.id, l.name, `<img src="${l.image}" alt="">`)).join('') + card(FREE, 'Free painting', '<i></i>');
     $('pick').hidden = !choosing;
+    $('pLesson').classList.toggle('choosing', choosing);
     $('chg').setAttribute('aria-expanded', choosing);
     $('chg').textContent = course.name + (choosing ? ' ▴' : ' ▾');
+    $('lessonname').textContent = course.step ? `Step ${course.index + 1}` : 'Lesson';
     $('where').textContent = course.step ? `Step ${course.index + 1} of ${course.lesson.steps.length}` : '';
     $('lesson').innerHTML = course.step ? stepText(course, player.playing) : FREE_TEXT;
   }

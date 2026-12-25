@@ -1,7 +1,8 @@
 /* Checks of the parts that need no page. check.py runs them in the browser; each returns nothing or throws. */
 import {ABSORBANCE, Brush, cssColour, mix, Surface} from '../site/js/engine/index.js';
 import {LESSONS} from '../site/js/lessons/index.js';
-import {PAINTS, TOOLS} from '../site/js/engine/index.js';
+import {describeMix, PAINTS, PARTS, TOOLS} from '../site/js/engine/index.js';
+import {Palette} from '../site/js/studio/palette.js';
 import {arrange, FOLDERS_FROM, plan, SORT_FROM} from '../site/js/saves/arrange.js';
 import {pack, unpack} from '../site/js/saves/packing.js';
 
@@ -55,6 +56,39 @@ export const tests = {
     const thin = b.thin;
     b.dip('red');
     ok(thin > 0.3 && b.thin < thin, `thin ${thin}, then ${b.thin}`);
+  },
+  'the recorded mix gives the colour of the paint'() {
+    const s = new Surface(document.createElement('canvas'), 300, 120, '#ffffff', 0),
+      b = new Brush('one');
+    s.grab = 7;
+    s.recordParts();
+    b.fill({white: 3, pblue: 1});
+    for (let i = 0; i < 60; i++) b.touch(s, 40 + i * 3, 60, 0, 0.6, 'full');
+    b.wash();
+    b.fill({cad: 1});
+    for (let i = 0; i < 60; i++) b.touch(s, 40 + i * 3, 62, 0, 0.6, 'full');
+    const colour = b.averageColour(),
+      parts = b.averageParts(),
+      again = mix(Object.fromEntries(PARTS.slice(0, -1).map((k, i) => [k, parts[i]])));
+    ok(parts.filter(v => v > 0.005).length === 3, `parts ${parts}`);
+    colour.forEach((v, k) => ok(Math.abs(v - again[k]) < 0.1, `colour ${colour}, from the parts ${again}`));
+  },
+  'amounts add up, and a strong paint has more effect than its amount'() {
+    const b = new Brush('one');
+    b.fill({white: 9, black: 1});
+    const [white, black] = describeMix(b.averageParts(), b.averageColour());
+    ok(white.key === 'white' && Math.abs(white.amount + black.amount - 1) < 0.001, 'amounts');
+    ok(black.amount < 0.11 && black.effect > 0.8, `black: amount ${black.amount}, effect ${black.effect}`);
+  },
+  'taking paint lowers a pile, and a low pile is filled up'() {
+    const p = new Palette(document.createElement('canvas')),
+      height = () => p.surface.thick[60 * p.surface.width + 54],
+      room = new Brush('two').room,
+      full = height();
+    ok(p.take(54, 66, 0.32, room).amount > 0 && height() < full, 'the pile did not get lower');
+    for (let i = 0; i < 30; i++) ok(p.take(54, 66, 0.32, room), `nothing left after ${i} loads`);
+    ok(height() > full * 0.2, 'the pile was not filled up');
+    ok(p.take(360, 400, 0.32, room) === null, 'an empty spot gave paint');
   },
   'every kit names a real tool and real paints'() {
     for (const l of LESSONS)

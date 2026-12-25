@@ -7,6 +7,7 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 
 ## Status
 - DONE: paint engine, 8 tools, 13 paints plus liquid white, mixing palette, undo and redo.
+- DONE: interface built around the brush and the palette, without tabs on wide screens. The palette shows paint height, replaces the paint tubes and records what each mix is made of. The brush is drawn from its bristles, with its load and mix. The paint on the canvas did not change: the lesson renders match the earlier reference.
 - DONE: two guided paintings (Mountain lake, 10 steps; Evening glow, 6 steps) with demos and guides, plus free painting.
 - DONE: many saved paintings, a full-screen Paintings screen, sorting, grouping by month, folders (from 12 paintings), names, delete. The painting saved by the first version is moved in.
 - DONE: one painting open in two tabs keeps the strokes of both. If both changed, the second is saved as a separate painting.
@@ -24,6 +25,8 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - Each step has a "With real paint" note. Why: transfer to physical painting is the point.
 - The page does not use Bob Ross's name, likeness or quotes.
 - Dark neutral interface. Why: colour is easier to judge against a neutral surround.
+- Height on the palette means amount of paint. Colour strength is shown separately: a line under each paint name, and the "Effect on colour" band for the brush. Why: one height cannot show both. This is a reading of the owner's request, so it may change.
+- Taps on the palette use up less paint than the brush gains, and low piles are filled up. Why: refilling by hand would interrupt painting.
 - New canvas, and "Apply liquid white" on a painted canvas, start another painting and keep the current one. Why: no action should cost finished work.
 - "Paint previous steps" still repaints the open canvas. Undo restores it.
 - Pictures are exported with `toDataURL`, not `toBlob`. Why: `toBlob` stalled in headless Chrome. Cause not found.

@@ -1,6 +1,6 @@
 import {demoOps} from '../lessons/demo.js';
 import {Course} from './course.js';
-import {Hand} from './hand.js';
+import {DIP, Hand} from './hand.js';
 import {Painting, STARTS} from './painting.js';
 import {Palette} from './palette.js';
 import {Player} from './player.js';
@@ -30,6 +30,23 @@ export class Studio {
   wash() {
     this.hand.wash();
     this.say('Brush washed and dried');
+  }
+
+  /** Loads the brush from the palette. False where there is no paint. */
+  takePaint(x, y) {
+    if (this.player.playing) return true;
+    const {brush} = this.hand,
+      paint = this.palette.take(x, y, DIP, brush.room);
+    if (paint) this.hand.load(paint);
+    return paint != null;
+  }
+
+  /** What is painting now: the demo's brush while one plays, otherwise the brush in hand. */
+  get inUse() {
+    const {hand, player} = this,
+      at = player.brush && player.at;
+    if (at) return {brush: player.brush, press: at.press, part: at.part, angle: at.angle};
+    return {brush: hand.brush, press: hand.pressure, part: hand.part, angle: hand.angle ?? 0};
   }
 
   /** A new canvas. The one on the easel is saved first, never painted over. */

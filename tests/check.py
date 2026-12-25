@@ -53,7 +53,7 @@ class Page:
     def stroke(self, y=200, dx=220):
         r = self.page.locator('#cv').bounding_box(); m = self.page.mouse
         m.move(r['x'] + 200, r['y'] + y); m.down(); m.move(r['x'] + 200 + dx, r['y'] + y + 30, steps=12); m.up()
-    def dip(self, tool, paint): self.click(f'[data-t="{tool}"]'); self.click('[data-tab="paint"]'); self.click(f'[data-c="{paint}"]')
+    def dip(self, tool, paint): self.click(f'[data-t="{tool}"]'); self.click(f'[data-c="{paint}"]')
     def new_canvas(self, kind='white'): self.click('#new'); self.click(f'#dnew [value="{kind}"]'); self.wait(500)
     def close(self): self.context.close(); assert not self.problems, self.problems
 
@@ -97,7 +97,7 @@ def check_painting(b, url):
     p.dip('one', 'red'); p.stroke(); after = p.pixels(); assert after != before, 'stroke did not paint'
     p.click('#undo'); assert p.pixels() == before, 'undo did not restore the canvas'
     p.click('#redo'); assert p.pixels() == after, 'redo did not restore the stroke'
-    p.click('[data-tab="lesson"]'); p.click('#next'); p.click('[data-do="show"]'); p.wait(700); p.click('[data-do="stop"]')
+    p.click('[data-l="lake"]'); p.click('#next'); p.click('[data-do="show"]'); p.wait(700); p.click('[data-do="stop"]')
     assert p.pixels() != after, 'the demo did not paint'
     p.click('#undo'); assert p.pixels() == after, 'undo did not clear the demo in one step'
     p.click('#save'); p.page.wait_for_selector('#dshot[open]')
@@ -194,14 +194,14 @@ def check_upgrade(b, url):
 def check_touch(b, url):
     p = Page(b, url, viewport={'width': 390, 'height': 664}, has_touch=True, is_mobile=True, device_scale_factor=2)
     p.js("""async () => { const {Brush} = await import('/site/js/engine/index.js'); window.log = []; for (const n of ['touch', 'dab']) { const o = Brush.prototype[n]; Brush.prototype[n] = function (...a) { if (n === 'dab' || !a[6]) log.push(n); return o.apply(this, a) } } }""")
-    p.page.tap('[data-tab="paint"]'); p.page.tap('[data-c="red"]')
+    p.page.tap('#pLesson .toPalette'); p.page.tap('[data-c="red"]')
     r = p.page.locator('#cv').bounding_box(); x, y = r['x'] + 150, r['y'] + 120; cdp = p.context.new_cdp_session(p.page)
     touch = lambda kind, *pts: cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': a, 'y': d, 'id': i} for i, (a, d) in enumerate(pts)]})
     seen = lambda: p.js('() => { const l = log; log = []; return [l.filter(n => n === "dab").length, l.filter(n => n === "touch").length] }')
     for slip in (0, 3, 6):
         touch('touchStart', (x, y)); touch('touchMove', (x + slip, y)); touch('touchEnd'); got = seen(); assert got == [1, 0], f'a tap that slipped {slip} px gave {got}, not one mark'
     touch('touchStart', (x, y)); [touch('touchMove', (x + i * 8, y)) for i in range(1, 8)]; touch('touchEnd'); got = seen(); assert got[0] == 0 and got[1] > 10, f'a finger stroke gave {got}'
-    load = "document.querySelector('#bar i').style.width"; was, held = p.pixels(), p.js(load)
+    load = "document.getElementById('hand').dataset.load"; was, held = p.pixels(), p.js(load)
     touch('touchStart', (x, y + 60)); touch('touchMove', (x + 14, y + 60)); touch('touchStart', (x + 14, y + 60), (x + 90, y + 60))
     [touch('touchMove', (x + 14 - i * 5, y + 60), (x + 90 + i * 5, y + 60)) for i in range(1, 6)]; touch('touchEnd')
     assert p.pixels() == was and p.js(load) == held, 'two fingers left or used paint'
@@ -210,21 +210,52 @@ def check_touch(b, url):
 
 def check_screens(b, url):
     """The canvas and what you need next to it are on screen together, without scrolling."""
-    need = {'paint': '#tubes button', 'palette': '#palbox', 'brush': '#tools button', 'lesson': '.kit'}
+    need = {'palette': '#palbox', 'brush': '#set', 'lesson': '.kit'}
+    shown = {'palette': 'main .toPalette:visible', 'brush': '#toBrush', 'lesson': '#toLesson'}
     for w, h in ((390, 664), (375, 553), (750, 342), (820, 1106)):
         p = Page(b, url, viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=2)
         p.page.tap('[data-l="lake"]'); p.page.tap('#next')
         for tab, thing in need.items():
-            p.page.tap(f'[data-tab="{tab}"]'); p.wait(100); p.page.screenshot(path=OUT / f'screen-{w}x{h}-{tab}.png')
+            if tab == 'lesson' and not p.page.is_visible('#pPalette'): p.page.tap(shown['palette'])
+            p.page.tap(shown[tab]); p.wait(100); p.page.screenshot(path=OUT / f'screen-{w}x{h}-{tab}.png')
             c, t = p.page.locator('#cv').bounding_box(), p.page.locator(thing).first.bounding_box()
             assert c['y'] >= 0 and c['y'] + c['height'] <= h and c['width'] >= 280, f'canvas at {w}x{h}: {c}'
-            assert t['y'] + min(t['height'], 44) <= h, f'{tab} at {w}x{h} needs scrolling: {t}'
+            assert t['y'] + (min(t['height'], 44) if tab == 'lesson' else t['height']) <= h, f'{tab} at {w}x{h} needs scrolling: {t}'
             assert p.js('document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight'), f'the page scrolls at {w}x{h}'
         p.close()
-    for name, w, h in (('macbook', 1512, 860), ('windows', 1920, 950)):
+    for name, w, h in (('macbook', 1512, 860), ('windows', 1920, 950), ('small-laptop', 1280, 680)):
         p = Page(b, url, viewport={'width': w, 'height': h})
-        for tab in ('lesson', 'paint'): p.click(f'[data-tab="{tab}"]'); p.wait(100); p.page.screenshot(path=OUT / f'screen-{name}-{tab}.png')
+        p.click('[data-l="lake"]'); p.click('#next'); p.wait(100); p.page.screenshot(path=OUT / f'screen-{name}.png')
+        inside = "s => { const r = document.querySelector(s).getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }"
+        for thing in ('#cv', '#tools', '#set', '#care', '#palbox', '.kit', '.actions'): assert p.js(inside, thing), f'{thing} is not fully on screen at {w}x{h}'
+        overlap = p.js("() => { const a = document.getElementById('mix').getBoundingClientRect(), e = document.querySelector('.effect').getBoundingClientRect(), c = document.getElementById('care').getBoundingClientRect(); return e.bottom > c.top }")
+        assert not overlap, f'the mix covers the buttons at {w}x{h}'
         p.close()
+
+
+def check_bench(b, url):
+    """The palette and the brush: loading, mixing, and setting pressure and angle by dragging."""
+    p = Page(b, url); mix, load = (lambda: p.page.get_attribute('#mix', 'title')), (lambda: float(p.page.get_attribute('#hand', 'data-load')))
+    r = p.page.locator('#pal').bounding_box(); at = lambda x, y: (r['x'] + x * r['width'] / 720, r['y'] + y * r['height'] / 480); m = p.page.mouse
+    def drag(*points, to=at):
+        m.move(*to(*points[0])); m.down(); [m.move(*to(*q), steps=8) for q in points[1:]]; m.up(); p.wait(100)
+    p.click('[data-t="one"]'); assert load() == 0 and p.page.inner_text('#heldt') == 'Clean'
+    m.click(*at(54, 60)); p.wait(100); assert mix() == 'Titanium White 100%', mix()              # a pile
+    p.click('[data-c="pblue"]'); p.wait(100); assert mix() == 'Titanium White 50%, Phthalo Blue 50%', mix()   # and a name
+    blue = p.js("+document.querySelectorAll('.effect i')[1].style.flexGrow"); assert blue > .9, f'half blue has an effect of only {blue}'
+    drag((250, 330), (420, 380), (260, 400)); p.click('#wash'); assert load() == 0
+    m.click(*at(330, 356)); p.wait(100); assert load() > 0 and 'Titanium White' in mix() and 'Phthalo Blue' in mix(), f'a tap on a mix loaded {mix()}'
+    p.click('#wash'); before = p.pixels(); drag((250, 330), (420, 380)); assert load() > 0, 'dragging through paint did not load the brush'; assert p.pixels() == before
+    p.click('#wash'); p.click('[data-c="liquid"]'); p.wait(100); assert p.page.inner_text('#heldt').startswith('Thinned'), 'liquid white did not thin'
+    p.click('#wash'); p.click('[data-c="red"]'); p.stroke(); p.wait(100); assert 'Canvas paint' in mix(), f'paint from the canvas is not counted: {mix()}'
+    s = p.page.locator('#side').bounding_box(); here = lambda x, y: (s['x'] + s['width'] / 2 + x, s['y'] + s['height'] / 2 + y)
+    drag((0, 0), (0, -26), to=here); assert p.page.inner_text('#pressure') == 'Pressure 70%', p.page.inner_text('#pressure')
+    c = p.page.locator('#contact').bounding_box(); here = lambda x, y: (c['x'] + c['width'] / 2 + x, c['y'] + c['height'] / 2 + y)
+    drag((40, 0), (30, 30), to=here); assert p.page.inner_text('#angle') == 'Angle 45°', p.page.inner_text('#angle')
+    p.page.press('#contact', 'ArrowUp'); assert p.page.inner_text('#angle') == 'Angle 50°'
+    p.click('#auto'); assert p.page.inner_text('#angle') == 'Angle'
+    p.page.screenshot(path=OUT / 'screen-bench.png'); p.go(); assert p.page.inner_text('#pressure') == 'Pressure 70%', 'pressure was not kept'
+    p.close()
 
 
 def main():
@@ -240,7 +271,7 @@ def main():
     check_layers(); print('ok layers')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
         lessons = [pool.submit(paint_lesson, url, i) for i in (0, 1)]
-        groups = [pool.submit(group, check_units, check_painting, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_touch, check_screens)]
+        groups = [pool.submit(group, check_units, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_touch, check_screens)]
         grids = {}
         for f in lessons: grid, times = f.result(); grids |= grid; print('\n'.join(times))
         if '--accept' in sys.argv: GOLDEN.write_text(json.dumps(grids, separators=(',', ':')) + '\n'); print('recorded a new reference')

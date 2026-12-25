@@ -23,6 +23,11 @@ export class Player extends Observable {
     return this.#runner?.at ?? null;
   }
 
+  /** The brush the demo is painting with. */
+  get brush() {
+    return this.#runner?.brush ?? null;
+  }
+
   /** @param instant paint as fast as possible, to catch up   @param onDone only if it was not stopped early */
   play(ops, {caption, instant = false, onDone = () => {}}) {
     this.stop();

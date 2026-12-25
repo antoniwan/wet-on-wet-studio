@@ -8,6 +8,7 @@ export class Stage {
   constructor(studio) {
     this.studio = studio;
     this.pointer = null; // {surface, x, y, angle} while the brush is over something
+    this.onDraw = () => {};
     this.overCanvas = this.#layer('over', studio.painting.surface);
     this.overPalette = this.#layer('pover', studio.palette.surface);
   }
@@ -46,6 +47,7 @@ export class Stage {
         part: hand.part,
       });
     }
+    this.onDraw();
   };
 
   /** Canvas px per screen px, so lines look the same width at any size. */
