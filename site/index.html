@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Wet-on-wet studio</title>
+<meta name="claude:search" content="An oil painting simulator for learning wet-on-wet landscape painting. Paint mixes on a wet canvas with a 2-inch brush, fan brush, liner and painting knives, thirteen paints and a mixing palette. Two guided paintings, a mountain lake and a sunset, have step-by-step demonstrations, guide marks and undo.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/panels.css">
+<link rel="stylesheet" href="css/dialogs.css">
+</head><body>
+
+<header><h1>Wet-on-wet studio</h1>
+<div class="row"><button id="open" hidden>Paintings</button><button id="undo">Undo</button><button id="redo">Redo</button><button id="new">New<span class="w"> canvas</span></button><button id="save">Save<span class="w"> picture</span></button></div></header>
+<main id="app" data-show="lesson">
+<div id="stage"><div id="easel"><div id="frame"><canvas id="cv" aria-label="Painting canvas"></canvas><canvas id="over"></canvas><div id="say" role="status" hidden></div></div></div></div>
+<div id="strip"><div id="held"><span id="dot"></span><span><b id="heldn"></b><span id="bar"><i></i></span><small id="heldt">Clean</small></span></div>
+<button id="wash">Wash</button><button id="re">Reload</button></div>
+<div id="tabs" class="seg" role="group" aria-label="Panel"><button id="tabBrush" data-tab="brush">Brushes</button><button id="tabLesson" data-tab="lesson">Lesson</button><button data-tab="paint">Paint</button><button id="tabPalette" data-tab="palette">Palette</button></div>
+
+<div id="pBrush"><div id="tools" role="group" aria-label="Brushes and knives"></div>
+<div id="ctl"><div class="seg" id="part" role="group" aria-label="Part of the brush touching the canvas"><button data-p="full">Full</button><button data-p="corner">Corner</button><button data-p="edge">Edge</button></div>
+<label>Pressure <input type="range" id="press" min="10" max="100" value="50"></label>
+<button id="auto">Angle: auto</button><input type="range" id="turn" min="-90" max="90" step="5" value="0" aria-label="Brush angle" hidden></div></div>
+
+<section class="panel" id="pLesson" aria-label="Lesson">
+<div class="row"><button id="chg" aria-controls="pick"></button><span class="note" id="where"></span></div>
+<div id="pick" role="group" aria-label="Lessons" hidden></div>
+<div id="lesson"></div>
+<details><summary style="cursor:pointer;font-weight:600;min-height:28px">Help and shortcuts</summary>
+<p style="margin-top:8px" class="note">Tap without moving to make one brush mark, for example for trees and bushes. A pen sets its own pressure. Keys: 1 to 8 select a tool, W washes the brush, R reloads it, [ and ] change the angle, C switches between full and corner, Ctrl+Z (Cmd+Z on a Mac) undoes. Your paintings are kept in this browser, on this device.</p>
+<p class="note"><a href="privacy.html">Privacy</a> · <a href="legal.html">Legal</a> · <a href="credits.html">Credits</a></p></details></section>
+<section class="panel" id="pPaint" aria-label="Paint">
+<div id="tubebox"><p class="note">Tap a tube to add that colour to the brush.</p>
+<div id="tubes"></div></div>
+<div id="mixbox"><div class="row"><h3 style="margin-right:auto">Mixing palette</h3><button id="scrape">Reset palette</button></div>
+<div id="palbox"><canvas id="pal" aria-label="Mixing palette"></canvas><canvas id="pover"></canvas></div>
+<p class="note">Drag the brush through a colour to load it. Mix in the middle.</p></div></section>
+</main>
+
+<dialog id="dnew"><form method="dialog"><h2>New canvas</h2><p class="note" id="newnote"></p>
+<button value="white" class="main">Liquid white<small>Wet surface. Colours blend and get lighter.</small></button>
+<button value="black">Black canvas, liquid clear<small>Wet surface for night scenes.</small></button>
+<button value="clear">White canvas, liquid clear<small>Wet surface. Colours blend and do not get lighter.</small></button>
+<button value="dry">Dry white canvas<small>Paint does not blend until the canvas is wet.</small></button><button value="">Cancel</button></form></dialog>
+<dialog id="dshot"><form method="dialog"><h2>Save picture</h2><img id="shot" alt="The painting"><a id="download" class="button main">Download</a><p class="note">Or press and hold the picture to save it.</p><button value="">Close</button></form></dialog>
+
+<dialog id="gallery" aria-label="Your paintings"><div id="gbar"><h2>Your paintings</h2><span class="note" id="gcount"></span>
+<label id="gsortl">Sort <select id="gsort"></select></label><label id="ggroupl">Group <select id="ggroup"></select></label>
+<button id="gnew">New<span class="w"> canvas</span></button><button id="gclose">Close</button></div><div id="paintings"></div></dialog>
+
+<script type="module" src="js/main.js"></script>
+</body></html>

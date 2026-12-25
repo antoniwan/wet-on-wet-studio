@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Lesson renders</title>
+<canvas id="c"></canvas>
+<script type="module">
+// Paints a lesson's demos one after another with the real engine. Used by check.py.
+import {Surface} from '../site/js/engine/index.js';
+import {demoOps} from '../site/js/lessons/demo.js';
+import {LESSONS} from '../site/js/lessons/index.js';
+import {DemoRunner} from '../site/js/lessons/runner.js';
+
+const COLUMNS = 24, ROWS = 18;
+
+/** Mean colour of each cell of a coarse grid: enough to notice a change in the paint, not a rounding difference. */
+function grid(surface) {
+  const {width: w, height: h} = surface, d = surface.ctx.getImageData(0, 0, w, h).data, sums = new Float64Array(COLUMNS * ROWS * 3);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const cell = ((y * ROWS / h | 0) * COLUMNS + (x * COLUMNS / w | 0)) * 3, p = (y * w + x) * 4;
+    for (let k = 0; k < 3; k++) sums[cell + k] += d[p + k];
+  }
+  return [...sums].map(s => Math.round(s * COLUMNS * ROWS / (w * h)));
+}
+
+window.lessonIds = LESSONS.map(l => l.id);
+window.paintLesson = index => {
+  const lesson = LESSONS[index], surface = new Surface(document.getElementById('c'), 1200, 900, '#f4f2ec', .05), brushes = {};
+  return lesson.steps.flatMap((step, i) => {
+    const start = performance.now();
+    new DemoRunner(surface, demoOps(lesson, i), {brushes, onCoat: () => surface.coat({liquid: 1}, .2)}).advance(Infinity);
+    surface.render();
+    return step.demo ? [{step: i + 1, ms: performance.now() - start, grid: grid(surface), jpeg: surface.element.toDataURL('image/jpeg', .88)}] : [];
+  });
+};
+</script>

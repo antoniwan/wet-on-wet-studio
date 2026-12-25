@@ -1,0 +1,119 @@
+/* Checks of the parts that need no page. check.py runs them in the browser; each returns nothing or throws. */
+import {ABSORBANCE, Brush, cssColour, mix, Surface} from '../site/js/engine/index.js';
+import {LESSONS} from '../site/js/lessons/index.js';
+import {PAINTS, TOOLS} from '../site/js/engine/index.js';
+import {arrange, FOLDERS_FROM, plan, SORT_FROM} from '../site/js/saves/arrange.js';
+import {pack, unpack} from '../site/js/saves/packing.js';
+
+const is = (got, want, what) => {
+  if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: got ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
+};
+const ok = (test, what) => {
+  if (!test) throw new Error(what);
+};
+const rgb = a => cssColour(a).match(/\d+/g).map(Number);
+const day = (y, m, d) => new Date(y, m, d).getTime();
+const many = n =>
+  Array.from({length: n}, (_, i) => ({
+    id: `${i}`,
+    name: `Painting ${i}`,
+    folder: '',
+    created: day(2026, 0, 1 + i),
+    updated: day(2026, 0, 1 + i),
+  }));
+const nameOf = r => r.name;
+
+export const tests = {
+  'blue and yellow make green'() {
+    const [r, g, b] = rgb(mix({pblue: 1, cad: 4}));
+    ok(g > r && g > b, `got ${[r, g, b]}`);
+  },
+  'white lightens'() {
+    ok(rgb(mix({red: 1, white: 3}))[1] > rgb(ABSORBANCE.red)[1], 'white did not lighten red');
+  },
+  'a clean brush lays no paint'() {
+    const s = new Surface(document.createElement('canvas'), 200, 200, '#ffffff', 0),
+      b = new Brush('one');
+    b.dab(s, 100, 100, 0, 0.8, 'full');
+    ok(
+      s.thick.every(t => t === 0),
+      'paint appeared',
+    );
+  },
+  'a loaded brush lays paint and empties'() {
+    const s = new Surface(document.createElement('canvas'), 200, 200, '#ffffff', 0),
+      b = new Brush('one');
+    b.fill({red: 1});
+    const before = b.level();
+    b.touch(s, 100, 100, 0, 0.8, 'full');
+    ok(s.thick.some(t => t > 0) && b.level() < before, 'no paint moved');
+  },
+  'liquid white thins, firm paint thickens'() {
+    const b = new Brush('liner');
+    b.dip('red');
+    b.dip('liquid');
+    const thin = b.thin;
+    b.dip('red');
+    ok(thin > 0.3 && b.thin < thin, `thin ${thin}, then ${b.thin}`);
+  },
+  'every kit names a real tool and real paints'() {
+    for (const l of LESSONS)
+      for (const s of l.steps)
+        for (const k of s.kits) {
+          ok(TOOLS[k.tool], `${l.id}: ${k.tool}`);
+          for (const key in k.mix) ok(PAINTS[key] || key === 'liquid', `${l.id}: ${key}`);
+        }
+  },
+  'a small collection offers no sorting or folders'() {
+    is(plan(many(SORT_FROM - 1)), {canSort: false, canGroup: false, sort: 'painted', group: 'none'}, 'plan');
+  },
+  'sorting comes first, then folders'() {
+    is(plan(many(SORT_FROM), {sort: 'name'}), {canSort: true, canGroup: false, sort: 'name', group: 'none'}, 'some');
+    is(plan(many(FOLDERS_FROM)), {canSort: true, canGroup: true, sort: 'painted', group: 'month'}, 'many');
+    is(plan(many(FOLDERS_FROM), {group: 'folder'}).group, 'folder', 'chosen group');
+  },
+  'a folder in use keeps its control'() {
+    is(plan([{...many(1)[0], folder: 'A'}]).canGroup, true, 'canGroup');
+  },
+  'sorts by date and by name'() {
+    const r = many(11);
+    is(arrange(r, {sort: 'painted', group: 'none'}, nameOf)[0].records[0].id, '10', 'newest');
+    is(
+      arrange(r, {sort: 'name', group: 'none'}, nameOf)[0]
+        .records.map(x => x.id)
+        .slice(0, 3),
+      ['0', '1', '2'],
+      'names, 2 before 10',
+    );
+  },
+  'groups by month, newest first'() {
+    const r = [
+      {...many(1)[0], updated: day(2026, 2, 5)},
+      {...many(1)[0], updated: day(2026, 4, 1)},
+      {...many(1)[0], updated: day(2026, 2, 9)},
+    ];
+    is(
+      arrange(r, {sort: 'painted', group: 'month'}, nameOf).map(s => s.records.length),
+      [1, 2],
+      'sizes',
+    );
+  },
+  'paintings without a folder come last'() {
+    const r = many(3);
+    r[0].folder = 'Lakes';
+    is(
+      arrange(r, {sort: 'painted', group: 'folder'}, nameOf).map(s => s.title),
+      ['Lakes', 'No folder'],
+      'folders',
+    );
+  },
+  async 'packing loses nothing'() {
+    const from = {colour: Float32Array.from({length: 300}, Math.random), thick: Float32Array.from({length: 100}, Math.random)};
+    const packed = await pack(from),
+      back = await unpack(packed);
+    ok(
+      packed.packed && back.colour.every((v, i) => v === from.colour[i]) && back.thick.every((v, i) => v === from.thick[i]),
+      'values changed',
+    );
+  },
+};

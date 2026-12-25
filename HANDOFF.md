@@ -1,0 +1,50 @@
+# Handoff: Wet-on-wet studio (updated 2026-12-25)
+
+## Goal
+Learn and practise wet-on-wet landscape painting without physical paint at hand. The app should teach skills that transfer to real paint, not only make pictures.
+
+Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
+
+## Status
+- DONE: paint engine, 8 tools, 13 paints plus liquid white, mixing palette, undo and redo.
+- DONE: two guided paintings (Mountain lake, 10 steps; Evening glow, 6 steps) with demos and guides, plus free painting.
+- DONE: many saved paintings, a full-screen Paintings screen, sorting, grouping by month, folders (from 12 paintings), names, delete. The painting saved by the first version is moved in.
+- DONE: one painting open in two tabs keeps the strokes of both. If both changed, the second is saved as a separate painting.
+- DONE: interface for phone, touchpad and mouse. Interface and lesson text in simple technical language.
+- DONE: code in layers. The restructure did not change the paint: 33 fingerprints of lesson renders and scripted strokes were identical before and after.
+- DONE: MIT license, credited to antoniwan (the owner's choice).
+- DRAFT: privacy, legal and credits pages. TODO marks remain: publish date, web host, contact. "Wet-on-wet studio" is a working name.
+- PLANNED, rules not decided: two modes with the same paint behaviour and different consequences, for example no undo.
+- NOT STARTED: the items under "Known weak spots". Ask the owner first.
+
+## Decisions
+- CPU typed arrays, not WebGL. Why: simpler to tune per bristle, no GPU dependency. Revisit if real devices lag.
+- JavaScript modules without a build step. Why: clear layers, and the files the browser loads are the files we edit.
+- Demos run on the real engine on the learner's own canvas, as one undo entry. Why: they prove the result is reachable with the same tools.
+- Each step has a "With real paint" note. Why: transfer to physical painting is the point.
+- The page does not use Bob Ross's name, likeness or quotes.
+- Dark neutral interface. Why: colour is easier to judge against a neutral surround.
+- New canvas, and "Apply liquid white" on a painted canvas, start another painting and keep the current one. Why: no action should cost finished work.
+- "Paint previous steps" still repaints the open canvas. Undo restores it.
+- Pictures are exported with `toDataURL`, not `toBlob`. Why: `toBlob` stalled in headless Chrome. Cause not found.
+
+## Not verified
+- Safari, Firefox, and any real device. Touch and phone sizes were simulated in Chrome.
+- Speed on the owner's devices.
+- How many paintings each browser can hold. A painting takes about 10 MB, plus its picture. Safari can delete site data after seven days of Safari use without a visit.
+- Pen pressure and palm rejection. None of the owner's devices uses a pen.
+- Five paint names (Prussian Blue, Dark Sienna, Indian Yellow, Yellow Ochre, Phthalo Green) and all colour values come from general knowledge. Eight names were confirmed against a retail set.
+
+## Known weak spots
+- Evergreen trunks show as a thin line through the foliage.
+- Mountain ridges have small stair steps at full size.
+- Mist at the mountain base looks a bit like vertical drips.
+- The Evening glow sky keeps horizontal bands, and its colour is stronger at the left edge.
+- The mixing palette, brush load and undo history reset on reload.
+- "Paint previous steps" repaints from a fresh coat.
+- After any pen input, touch is ignored on the canvas and palette until reload. A palm that lands before the pen makes a mark.
+- There is no zoom, so the script liner is about 1 px wide on a phone.
+
+## Hosting
+- Any static host works. Paintings belong to one address in one browser: they do not move between devices, or from the earlier copy on claude.ai.
+- The claude.ai copy is out of date and stays that way unless the owner asks.

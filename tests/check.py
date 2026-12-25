@@ -1,0 +1,252 @@
+"""Checks the studio in a real browser. Needs: pip install playwright && playwright install chromium
+Run from anywhere: python3 tests/check.py   (images land in tests/out/)
+  CHROME=/path/to/chrome   use an installed browser
+  python3 tests/check.py --accept   after a deliberate change to the paint, record it as the new reference
+Passing does not prove that a painting looks right: look at the images."""
+import base64, functools, http.server, json, os, pathlib, re, sys, threading
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / 'tests' / 'out'
+GOLDEN = ROOT / 'tests' / 'golden.json'
+TOLERANCE = 4   # of 255, per grid cell
+SETTLE = 1500   # ms: longer than the autosave delay
+LAYERS = ['engine', 'lessons', 'studio', 'saves', 'ui']
+
+PIXELS = """() => { const c = document.getElementById('cv'), d = c.getContext('2d').getImageData(0, 0, 1200, 900).data; let s = 0;
+  for (let i = 0; i < d.length; i += 4) s = (s * 31 + d[i] + d[i + 1] * 7 + d[i + 2] * 13) % 1e9; return s }"""
+RECORDS = """() => new Promise((ok, no) => { const r = indexedDB.open('wow-studio'); r.onerror = no; r.onsuccess = () => {
+  const q = r.result.transaction('paintings').objectStore('paintings').getAll(); q.onsuccess = () => { r.result.close(); ok(q.result) } } })"""
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args): pass
+
+
+@contextmanager
+def browser():
+    with sync_playwright() as p:
+        exe = os.environ.get('CHROME')
+        b = p.chromium.launch(**({'executable_path': exe} if exe else {}))
+        yield b
+        b.close()
+
+
+class Page:
+    """One visitor with their own storage. Any error or outside request on the page fails the check."""
+    def __init__(self, b, url, path='/site/index.html', before=None, **options):
+        self.url, self.problems = url, []
+        self.context = b.new_context(**{'viewport': {'width': 1360, 'height': 860}, **options})
+        self.page = self.context.new_page()
+        self.page.on('pageerror', lambda e: self.problems.append(str(e)))
+        self.page.on('request', lambda r: None if r.url.startswith((url, 'data:', 'blob:')) else self.problems.append(f'outside request: {r.url}'))
+        if before: before(self)
+        self.go(path)
+
+    def go(self, path='/site/index.html'): self.page.goto(self.url + path); self.wait(600)
+    def wait(self, ms): self.page.wait_for_timeout(ms)
+    def click(self, selector): self.page.click(selector)
+    def js(self, code, *args): return self.page.evaluate(code, *args)
+    def pixels(self): self.wait(200); return self.js(PIXELS)
+    def stroke(self, y=200, dx=220):
+        r = self.page.locator('#cv').bounding_box(); m = self.page.mouse
+        m.move(r['x'] + 200, r['y'] + y); m.down(); m.move(r['x'] + 200 + dx, r['y'] + y + 30, steps=12); m.up()
+    def dip(self, tool, paint): self.click(f'[data-t="{tool}"]'); self.click('[data-tab="paint"]'); self.click(f'[data-c="{paint}"]')
+    def new_canvas(self, kind='white'): self.click('#new'); self.click(f'#dnew [value="{kind}"]'); self.wait(500)
+    def close(self): self.context.close(); assert not self.problems, self.problems
+
+
+def check_layers():
+    """A module may import from its own layer and the ones before it."""
+    for f in (ROOT / 'site/js').rglob('*.js'):
+        layer = f.parent.name
+        if layer not in LAYERS: continue
+        for target in re.findall(r"from '\.\./(\w+)/", f.read_text()):
+            assert LAYERS.index(target) <= LAYERS.index(layer), f'{f.relative_to(ROOT)} ({layer}) imports from {target}'
+
+
+def check_units(b, url):
+    p = Page(b, url, '/tests/render.html')
+    failed = p.js("""async () => { const {tests} = await import('/tests/unit.js'), bad = [];
+      for (const [name, run] of Object.entries(tests)) try { await run() } catch (e) { bad.push(name + ': ' + e.message) } return bad }""")
+    assert not failed, '\n'.join(failed)
+    p.close()
+
+
+def paint_lesson(url, index):
+    with browser() as b:
+        p = Page(b, url, '/tests/render.html')
+        name, steps = p.js('lessonIds')[index], p.js('i => paintLesson(i)', index)
+        p.close()
+    for s in steps: (OUT / f"{name}-{s['step']}.jpg").write_bytes(base64.b64decode(s['jpeg'].split(',')[1]))
+    return {f"{name}-{s['step']}": s['grid'] for s in steps}, [f"{name} step {s['step']}: {s['ms']:.0f} ms" for s in steps]
+
+
+def check_paint(grids):
+    golden = json.loads(GOLDEN.read_text())
+    assert golden.keys() == grids.keys(), 'the lesson steps changed: look at the images, then run with --accept'
+    for name, grid in grids.items():
+        worst = max(abs(a - b) for a, b in zip(grid, golden[name]))
+        assert worst <= TOLERANCE, f'{name} looks different (by {worst} of 255). If that is intended, look at the image and run with --accept'
+
+
+def check_painting(b, url):
+    p = Page(b, url); before = p.pixels()
+    p.dip('one', 'red'); p.stroke(); after = p.pixels(); assert after != before, 'stroke did not paint'
+    p.click('#undo'); assert p.pixels() == before, 'undo did not restore the canvas'
+    p.click('#redo'); assert p.pixels() == after, 'redo did not restore the stroke'
+    p.click('[data-tab="lesson"]'); p.click('#next'); p.click('[data-do="show"]'); p.wait(700); p.click('[data-do="stop"]')
+    assert p.pixels() != after, 'the demo did not paint'
+    p.click('#undo'); assert p.pixels() == after, 'undo did not clear the demo in one step'
+    p.click('#save'); p.page.wait_for_selector('#dshot[open]')
+    with p.page.expect_download() as d: p.click('#download')
+    assert d.value.suggested_filename == 'mountain-lake.png' and pathlib.Path(d.value.path()).stat().st_size > 10000, 'no picture was downloaded'
+    p.close()
+    host = "window.claude = {use: async n => n === 'downloads' ? {save: async f => { window.saved = [f.filename, f.data.type, f.data.size] }} : null}"
+    p = Page(b, url, before=lambda p: p.context.add_init_script(host))
+    p.click('#save'); p.page.wait_for_function('window.saved'); assert p.js('saved[1] === "image/png" && saved[2] > 10000'), 'the host did not receive a picture'
+    p.close()
+
+
+def check_saves(b, url):
+    p = Page(b, url); assert not p.page.is_visible('#open'), 'the picker shows with nothing to pick'
+    p.dip('one', 'red'); p.stroke(); first = p.pixels(); p.wait(SETTLE); p.go(); assert p.pixels() == first, 'painting was not kept after reload'
+    assert not p.page.is_visible('#open'), 'the picker shows for one painting'
+    p.new_canvas('black'); p.dip('one', 'white'); p.stroke(300); second = p.pixels(); p.wait(SETTLE)
+    assert len(p.js(RECORDS)) == 2, 'a new canvas did not become a second painting'
+    one, two = [r['id'] for r in sorted(p.js(RECORDS), key=lambda r: r['created'])]
+    p.click('#open'); p.wait(400); assert p.page.locator('#paintings img').evaluate_all('l => l.length === 2 && l.every(i => i.naturalWidth === 1200)'), 'pictures are missing or small'
+    assert not p.page.is_visible('#gsort') and not p.page.is_visible('#ggroup'), 'two paintings do not need sorting'
+    p.click(f'[data-act="open"][data-id="{one}"]'); p.wait(700); assert p.pixels() == first, 'switching did not bring the first painting back'
+    p.stroke(500); first = p.pixels()                                   # not yet autosaved: switching must save it
+    p.click('#open'); p.click(f'[data-act="open"][data-id="{two}"]'); p.wait(900); assert p.pixels() == second, 'switching did not bring the second painting back'
+    p.go(); assert p.pixels() == second, 'reload did not open the last painting'
+    p.click('#open'); p.click(f'[data-act="open"][data-id="{one}"]'); p.wait(900); assert p.pixels() == first, 'a late stroke was lost in the switch'
+    # names are text, never HTML
+    p.click('#open'); p.click(f'[data-act="edit"][data-id="{one}"]'); p.page.fill('[data-field="name"]', '<b>Lake</b> "1"'); p.page.press('[data-field="name"]', 'Enter'); p.wait(200)
+    assert p.page.locator('.caption b', has_text='<b>Lake</b> "1"').count() == 1, 'the name was not kept as typed'
+    # deleting asks first, and the other painting takes its place
+    p.click('[data-act="delete"]'); p.click('[data-act="cancel"]'); assert len(p.js(RECORDS)) == 2, 'cancel deleted the painting'
+    p.click('[data-act="delete"]'); p.click('[data-act="really"]'); p.wait(700)
+    assert [r['id'] for r in p.js(RECORDS)] == [two] and p.pixels() == second, 'delete did not leave the other painting open'
+    p.close()
+
+
+def check_two_tabs(b, url):
+    """One painting open in two tabs: strokes from both are kept."""
+    p = Page(b, url); p.dip('one', 'red'); p.stroke(); p.wait(SETTLE); start = p.js(RECORDS)[0]['id']
+    q = Page.__new__(Page); q.url, q.problems, q.context, q.page = url, p.problems, p.context, p.context.new_page()
+    q.page.on('pageerror', lambda e: q.problems.append(str(e))); q.go(); assert q.pixels() == p.pixels(), 'the second tab shows something else'
+    p.stroke(300); first = p.pixels(); p.wait(SETTLE)
+    q.js("dispatchEvent(new Event('focus'))"); q.wait(700); assert q.pixels() == first, 'returning to a tab did not load the newer version'
+    q.dip('one', 'white'); q.stroke(400); second = q.pixels(); q.wait(SETTLE)
+    assert len(p.js(RECORDS)) == 1, 'strokes made in turn made a copy'
+    # now both paint without seeing the other
+    p.stroke(500); third = p.pixels(); p.wait(SETTLE); assert len(p.js(RECORDS)) == 2, 'the older tab replaced the newer strokes'
+    assert 'another tab' in p.page.inner_text('#say'), 'nothing was said about the separate painting'
+    copy = next(r['id'] for r in p.js(RECORDS) if r['id'] != start)
+    p.stroke(200); third = p.pixels(); p.wait(SETTLE); assert len(p.js(RECORDS)) == 2, 'each save made another copy'
+    for id, want in ((start, second), (copy, third)):
+        q.js("dispatchEvent(new Event('focus'))"); q.wait(700); q.click('#open'); q.wait(300)
+        if q.js('id => document.querySelector(`[data-act="open"][data-id="${id}"]`).closest("article").ariaCurrent', id): q.click('#gclose')
+        else: q.click(f'[data-act="open"][data-id="{id}"]')
+        q.wait(900); assert q.pixels() == want, 'a version was lost'
+    # an untouched canvas is dropped when you leave it, but not if the other tab painted on it
+    q.new_canvas('black'); q.wait(SETTLE); p.go(); blank = p.js("JSON.parse(localStorage.getItem('wow-current'))")
+    p.dip('one', 'red'); p.stroke(); p.wait(SETTLE)
+    q.click('#open'); q.click(f'[data-act="open"][data-id="{start}"]'); q.wait(900)
+    assert blank in [r['id'] for r in p.js(RECORDS)], 'a painting from the other tab was dropped as blank'
+    p.close()
+
+
+def check_big_collection(b, url):
+    """Controls appear as the collection grows, and folders can be made and renamed."""
+    p = Page(b, url); p.dip('one', 'red'); p.stroke(); p.wait(SETTLE)
+    p.js("""() => new Promise(ok => { const r = indexedDB.open('wow-studio'); r.onsuccess = () => { const db = r.result, t = db.transaction(['paintings', 'pixels', 'pictures'], 'readwrite'), P = t.objectStore('paintings');
+      P.getAll().onsuccess = e => { const from = e.target.result[0]; t.objectStore('pictures').get(from.id).onsuccess = q => { for (let i = 1; i < 14; i++) { const at = from.created - i * 9 * 864e5;
+        P.put({...from, id: 'x' + i, name: 'Study ' + i, created: at, updated: at}); t.objectStore('pictures').put(q.target.result, 'x' + i) } } };
+      t.oncomplete = () => { db.close(); ok() } } })""")
+    p.go(); p.click('#open'); p.wait(300)
+    assert p.page.is_visible('#gsort') and p.page.is_visible('#ggroup') and p.page.locator('#paintings section').count() > 2, 'a big collection is not sorted into months'
+    for i in (3, 5):
+        p.click(f'[data-act="edit"][data-id="x{i}"]'); p.page.fill('[data-field="folder"]', 'Lakes'); p.page.press('[data-field="folder"]', 'Enter'); p.wait(150)
+    p.page.select_option('#ggroup', 'folder'); p.wait(150)
+    p.page.fill('input.folder', 'Water'); p.page.press('input.folder', 'Enter'); p.wait(300)
+    assert sorted(r['id'] for r in p.js(RECORDS) if r['folder'] == 'Water') == ['x3', 'x5'], 'renaming the folder did not move its paintings'
+    p.page.screenshot(path=OUT / 'screen-paintings.png')
+    p.close()
+
+
+def check_upgrade(b, url):
+    """The single painting saved by the first version becomes the first painting."""
+    old = """() => new Promise(ok => { localStorage.setItem('wow-lesson', '"dusk"'); localStorage.setItem('wow-step', '2');
+      const r = indexedDB.open('wow-studio', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => { const db = r.result, t = db.transaction('s', 'readwrite');
+      t.objectStore('s').put({a: new Float32Array(1200 * 900 * 3).fill(1.5), t: new Float32Array(1200 * 900).fill(1), g: '#141317'}, 'cv'); t.oncomplete = () => { db.close(); ok() } } })"""
+    p = Page(b, url, '/tests/render.html'); p.js(old); p.go(); p.wait(600)
+    records = p.js(RECORDS); assert len(records) == 1 and records[0]['lesson'] == 'dusk' and records[0]['ground'] == '#141317', records
+    assert p.js("[...document.getElementById('cv').getContext('2d').getImageData(600, 450, 1, 1).data].slice(0, 3).every(v => v > 110 && v < 150)"), 'the old painting is not on the canvas'
+    p.new_canvas(); p.click('#open'); p.wait(400); assert p.page.locator('#paintings img').first.evaluate('i => i.naturalWidth') == 1200, 'the old painting has no picture'
+    p.close()
+
+
+def check_touch(b, url):
+    p = Page(b, url, viewport={'width': 390, 'height': 664}, has_touch=True, is_mobile=True, device_scale_factor=2)
+    p.js("""async () => { const {Brush} = await import('/site/js/engine/index.js'); window.log = []; for (const n of ['touch', 'dab']) { const o = Brush.prototype[n]; Brush.prototype[n] = function (...a) { if (n === 'dab' || !a[6]) log.push(n); return o.apply(this, a) } } }""")
+    p.page.tap('[data-tab="paint"]'); p.page.tap('[data-c="red"]')
+    r = p.page.locator('#cv').bounding_box(); x, y = r['x'] + 150, r['y'] + 120; cdp = p.context.new_cdp_session(p.page)
+    touch = lambda kind, *pts: cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': a, 'y': d, 'id': i} for i, (a, d) in enumerate(pts)]})
+    seen = lambda: p.js('() => { const l = log; log = []; return [l.filter(n => n === "dab").length, l.filter(n => n === "touch").length] }')
+    for slip in (0, 3, 6):
+        touch('touchStart', (x, y)); touch('touchMove', (x + slip, y)); touch('touchEnd'); got = seen(); assert got == [1, 0], f'a tap that slipped {slip} px gave {got}, not one mark'
+    touch('touchStart', (x, y)); [touch('touchMove', (x + i * 8, y)) for i in range(1, 8)]; touch('touchEnd'); got = seen(); assert got[0] == 0 and got[1] > 10, f'a finger stroke gave {got}'
+    load = "document.querySelector('#bar i').style.width"; was, held = p.pixels(), p.js(load)
+    touch('touchStart', (x, y + 60)); touch('touchMove', (x + 14, y + 60)); touch('touchStart', (x + 14, y + 60), (x + 90, y + 60))
+    [touch('touchMove', (x + 14 - i * 5, y + 60), (x + 90 + i * 5, y + 60)) for i in range(1, 6)]; touch('touchEnd')
+    assert p.pixels() == was and p.js(load) == held, 'two fingers left or used paint'
+    p.close()
+
+
+def check_screens(b, url):
+    """The canvas and what you need next to it are on screen together, without scrolling."""
+    need = {'paint': '#tubes button', 'palette': '#palbox', 'brush': '#tools button', 'lesson': '.kit'}
+    for w, h in ((390, 664), (375, 553), (750, 342), (820, 1106)):
+        p = Page(b, url, viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=2)
+        p.page.tap('[data-l="lake"]'); p.page.tap('#next')
+        for tab, thing in need.items():
+            p.page.tap(f'[data-tab="{tab}"]'); p.wait(100); p.page.screenshot(path=OUT / f'screen-{w}x{h}-{tab}.png')
+            c, t = p.page.locator('#cv').bounding_box(), p.page.locator(thing).first.bounding_box()
+            assert c['y'] >= 0 and c['y'] + c['height'] <= h and c['width'] >= 280, f'canvas at {w}x{h}: {c}'
+            assert t['y'] + min(t['height'], 44) <= h, f'{tab} at {w}x{h} needs scrolling: {t}'
+            assert p.js('document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight'), f'the page scrolls at {w}x{h}'
+        p.close()
+    for name, w, h in (('macbook', 1512, 860), ('windows', 1920, 950)):
+        p = Page(b, url, viewport={'width': w, 'height': h})
+        for tab in ('lesson', 'paint'): p.click(f'[data-tab="{tab}"]'); p.wait(100); p.page.screenshot(path=OUT / f'screen-{name}-{tab}.png')
+        p.close()
+
+
+def main():
+    OUT.mkdir(exist_ok=True)
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f'http://127.0.0.1:{server.server_port}'
+
+    def group(*checks):
+        with browser() as b:
+            for check in checks: check(b, url); print('ok', check.__name__.replace('check_', '').replace('_', ' '))
+
+    check_layers(); print('ok layers')
+    with ThreadPoolExecutor(4) as pool:   # each has its own browser
+        lessons = [pool.submit(paint_lesson, url, i) for i in (0, 1)]
+        groups = [pool.submit(group, check_units, check_painting, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_touch, check_screens)]
+        grids = {}
+        for f in lessons: grid, times = f.result(); grids |= grid; print('\n'.join(times))
+        if '--accept' in sys.argv: GOLDEN.write_text(json.dumps(grids, separators=(',', ':')) + '\n'); print('recorded a new reference')
+        check_paint(grids); print('ok paint')
+        for f in groups: f.result()
+    print('ALL CHECKS PASSED')
+
+
+if __name__ == '__main__': main()

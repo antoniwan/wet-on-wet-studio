@@ -1,0 +1,325 @@
+/* The page never scrolls: the canvas stays put and only the side panel moves.
+   Desktop: canvas, brush strip and brushes on the left, Lesson or Paint on the right.
+   Phone (and tablets held upright): canvas on top, Brushes, Paint or Lesson below it.
+   js/ui/tabs.js uses the same media query (COMPACT), so change both together. */
+body {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+header {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 16px;
+  width: 100%;
+  max-width: 1500px;
+  margin: 0 auto;
+}
+header h1 {
+  margin-right: auto;
+  white-space: nowrap;
+}
+header .row {
+  flex-wrap: nowrap;
+}
+#app {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 0 16px 12px;
+  display: grid;
+  gap: 10px 20px;
+  grid-template: 'stage tabs' auto 'stage panel' minmax(0, 1fr) 'strip panel' auto 'brush panel' auto / minmax(0, 1fr) 390px;
+}
+#stage {
+  grid-area: stage;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+#easel {
+  position: relative;
+  width: min(100cqw, (100cqh - 26px) * 4/3);
+  padding: 10px 0 14px;
+}
+#easel::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 58px;
+  margin-left: -29px;
+  background: linear-gradient(90deg, #6d4b2e, var(--wood) 30%, #79552f);
+  border-radius: 4px 4px 0 0;
+}
+#easel::after {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 0;
+  height: 16px;
+  background: linear-gradient(#a87a50, #6b4a2d);
+  border-radius: 3px;
+}
+#frame {
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 14px 34px #000a;
+  aspect-ratio: 4/3;
+  background: #f4f2ec;
+}
+#frame canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  display: block;
+}
+#over,
+#pover {
+  pointer-events: none;
+}
+#frame,
+#palbox {
+  cursor: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#say {
+  position: absolute;
+  z-index: 2;
+  left: 10px;
+  bottom: 10px;
+  background: #1a1a1ce6;
+  border-radius: 7px;
+  padding: 8px 12px;
+  font-size: 15px;
+  pointer-events: none;
+}
+#strip {
+  grid-area: strip;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+#held {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 15px;
+  line-height: 1.25;
+  margin-right: auto;
+}
+#held b {
+  display: block;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#held small {
+  font-size: 14px;
+  color: var(--dim);
+}
+#dot {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  flex: none;
+}
+#bar {
+  display: inline-block;
+  width: 64px;
+  height: 8px;
+  border-radius: 5px;
+  background: #434348;
+  overflow: hidden;
+  margin-right: 7px;
+}
+#bar i {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+}
+#pBrush {
+  grid-area: brush;
+}
+#tools {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+#tools button {
+  padding: 4px 2px 7px;
+  font-size: 13px;
+  line-height: 1.1;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+}
+#tools svg {
+  width: 46px;
+  height: 38px;
+}
+#ctl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  margin-top: 10px;
+}
+#ctl label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 15px;
+}
+input[type='range'] {
+  accent-color: var(--on);
+  width: 110px;
+  height: 32px;
+}
+.seg {
+  display: flex;
+}
+.seg button {
+  border-radius: 0;
+  margin-left: -1px;
+  padding: 8px 13px;
+}
+.seg button:first-child {
+  border-radius: 7px 0 0 7px;
+  margin: 0;
+}
+.seg button:last-child {
+  border-radius: 0 7px 7px 0;
+}
+#tabs {
+  grid-area: tabs;
+}
+#tabs button {
+  flex: 1;
+}
+#tabBrush,
+#tabPalette {
+  display: none;
+}
+#tabs #tabLesson {
+  border-radius: 7px 0 0 7px;
+}
+.panel {
+  grid-area: panel;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 16px;
+  display: grid;
+  gap: 13px;
+  align-content: start;
+}
+#app[data-show='paint'] #pLesson,
+#app[data-show='lesson'] #pPaint {
+  display: none;
+}
+@media (max-width: 940px), (max-height: 520px) {
+  h1 {
+    font-size: 18px;
+  }
+  header {
+    padding: 6px 12px;
+  }
+  #app {
+    padding: 0 12px 8px;
+    gap: 8px 14px;
+    grid-template: 'stage' auto 'strip' auto 'tabs' auto 'panel' minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  #stage {
+    height: min(75vw - 18px, 52vh);
+    height: min(75vw - 18px, 52dvh);
+  }
+  #easel {
+    padding: 0;
+    width: min(100cqw, 100cqh * 4/3);
+  }
+  #easel::before,
+  #easel::after {
+    display: none;
+  }
+  #tabBrush,
+  #tabPalette {
+    display: block;
+  }
+  #tabs button {
+    padding: 8px 4px;
+  }
+  #tabs #tabLesson {
+    border-radius: 0;
+  }
+  .panel {
+    padding: 12px;
+  }
+  #pBrush {
+    grid-area: panel;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  #tools {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #app:not([data-show='brush']) #pBrush,
+  #app[data-show='brush'] .panel,
+  #app[data-show='palette'] #pLesson {
+    display: none;
+  }
+  #app[data-show='paint'] #mixbox,
+  #app[data-show='palette'] #tubebox {
+    display: none;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #app {
+    grid-template: 'stage tabs' auto 'stage panel' minmax(0, 1fr) 'strip panel' auto / minmax(0, calc((100dvh - 126px) * 4 / 3)) minmax(
+        0,
+        1fr
+      );
+  }
+  #stage {
+    height: auto;
+  }
+  #heldt {
+    display: none;
+  }
+  #say {
+    padding: 5px 9px;
+    font-size: 13px;
+  }
+  #strip button {
+    padding: 8px 10px;
+  }
+}
+@media (max-width: 620px) {
+  h1,
+  .w {
+    display: none;
+  }
+  header .row {
+    width: 100%;
+    gap: 6px;
+  }
+  header button {
+    flex: 1 1 auto;
+    padding: 8px 6px;
+  }
+}

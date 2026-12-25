@@ -1,0 +1,106 @@
+import {absorb, mix, LUT, LUT_MAX, LUT_SIZE} from './colour.js';
+import {noise, random} from './random.js';
+
+const grow = (box, x0, y0, x1, y1) =>
+  box ? [Math.min(box[0], x0), Math.min(box[1], y0), Math.max(box[2], x1), Math.max(box[3], y1)] : [x0, y0, x1, y1];
+
+/* Wet paint on something flat: the canvas or the palette. Every pixel holds a colour and a thickness. */
+export class Surface {
+  /** @param weave how strongly the cloth shows through, about 0 to .05 */
+  constructor(element, width, height, groundHex, weave) {
+    this.width = element.width = width;
+    this.height = element.height = height;
+    this.element = element;
+    this.ctx = element.getContext('2d');
+    this.image = this.ctx.createImageData(width, height);
+    this.weave = weave;
+    this.grab = 1; // how eagerly a brush loads from here
+    this.colour = new Float32Array(width * height * 3); // absorbance r, g, b
+    this.thick = new Float32Array(width * height);
+    this.tooth = new Float32Array(width * height); // cloth bumps: a dry canvas skips over them
+    this.breaks = new Float32Array(width * height); // where a knife's paint breaks
+    this.dirty = null; // box to redraw: [x0, y0, x1, y1]
+    this.span = null; // box painted since the owner last cleared it
+    const coarse = noise(width, height, 5.5),
+      fine = noise(width, height, 2.6);
+    for (let y = 0, i = 0; y < height; y++)
+      for (let x = 0; x < width; x++, i++) {
+        this.tooth[i] = 0.5 + 0.25 * Math.sin(x * 1.57) * Math.cos(y * 1.57) + 0.5 * (random() - 0.5);
+        this.breaks[i] = Math.min(1, Math.max(0, (coarse[i] * 0.6 + fine[i] * 0.4 - 0.22) / 0.56));
+      }
+    this.setGround(groundHex);
+    this.clear();
+  }
+
+  /** The colour under the paint. Does not touch the paint. */
+  setGround(hex) {
+    this.ground = absorb(hex);
+    this.redrawAll();
+  }
+
+  clear() {
+    this.thick.fill(0);
+    for (let i = 0; i < this.colour.length; i += 3) this.colour.set(this.ground, i);
+    this.redrawAll();
+  }
+
+  /** Covers everything with one even, wet film. */
+  coat(parts, thickness) {
+    const c = mix(parts);
+    for (let i = 0; i < this.thick.length; i++) {
+      this.thick[i] = thickness * (0.92 + 0.16 * this.breaks[i]);
+      this.colour.set(c, i * 3);
+    }
+    this.redrawAll();
+  }
+
+  redrawAll() {
+    this.dirty = [0, 0, this.width, this.height];
+  }
+
+  /** Notes that a box of paint changed. */
+  mark(x0, y0, x1, y1) {
+    x0 = Math.max(0, x0 | 0);
+    y0 = Math.max(0, y0 | 0);
+    x1 = Math.min(this.width, Math.ceil(x1));
+    y1 = Math.min(this.height, Math.ceil(y1));
+    if (x1 <= x0 || y1 <= y0) return;
+    this.dirty = grow(this.dirty, x0, y0, x1, y1);
+    this.span = grow(this.span, x0, y0, x1, y1);
+  }
+
+  /** Draws the changed box, lit from the top left so that thick paint shows ridges. */
+  render() {
+    const box = this.dirty;
+    if (!box) return;
+    this.dirty = null;
+    const {width: w, height: h, colour, thick, tooth, weave, ground} = this,
+      px = this.image.data,
+      scale = LUT_SIZE / LUT_MAX;
+    const x0 = Math.max(0, box[0] - 1),
+      y0 = Math.max(0, box[1] - 1),
+      x1 = Math.min(w, box[2] + 1),
+      y1 = Math.min(h, box[3] + 1);
+    for (let y = y0; y < y1; y++)
+      for (let x = x0, i = y * w + x0; x < x1; x++, i++) {
+        const th = thick[i],
+          cover = 1 - Math.exp(-th * 9),
+          j = i * 3,
+          p = i * 4;
+        const left = x > 0 ? thick[i - 1] : th,
+          right = x < w - 1 ? thick[i + 1] : th,
+          up = y > 0 ? thick[i - w] : th,
+          down = y < h - 1 ? thick[i + w] : th;
+        let slope = (right - left) * 0.55 + (down - up) * 0.75;
+        slope = slope > 0.3 ? 0.3 : slope < -0.22 ? -0.22 : slope;
+        const light = 1 + slope * 0.46 + ((tooth[i] - 0.5) * weave) / (1 + th * 2.5),
+          shine = slope > 0.1 ? (slope - 0.1) * 45 : 0;
+        for (let k = 0; k < 3; k++) {
+          const q = (ground[k] + (colour[j + k] - ground[k]) * cover) * scale;
+          px[p + k] = LUT[q > LUT_SIZE ? LUT_SIZE : q | 0] * light + shine;
+        }
+        px[p + 3] = 255;
+      }
+    this.ctx.putImageData(this.image, 0, 0, x0, y0, x1 - x0, y1 - y0);
+  }
+}

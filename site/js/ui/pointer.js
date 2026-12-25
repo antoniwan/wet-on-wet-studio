@@ -1,0 +1,129 @@
+import {Stroke} from '../engine/index.js';
+
+/* A tap becomes a stroke once the pointer has clearly moved. Screen px, because a finger rolls the same distance on
+   any screen. A pointer held down longer than SLOW_MS is being placed with care, so it needs less. */
+const SLIP = {touch: 10, pen: 5, mouse: 4},
+  SLOW_MS = 250,
+  SLOW_SLIP = 4;
+const PINCH_MS = 300; // a second finger this soon means a pinch, not paint
+const PEN_GAIN = 1.25,
+  PEN_MIN = 0.08;
+
+/* Paints by hand with a mouse, finger or pen, on the canvas and on the palette. One stroke at a time. */
+export class PointerPainter {
+  #stroke = null; // {stroke, surface, pointerId, type, x0, y0, t0, before, press, moved}
+  #penSeen = false;
+
+  constructor(studio, stage) {
+    this.studio = studio;
+    this.stage = stage;
+  }
+
+  /** @param onEnd after a stroke or tap   @param onCancel to take back unfinished paint   @param warn may say something first */
+  attach(element, surface, {onEnd, onCancel = () => {}, warn = () => {}}) {
+    const at = e => {
+      const r = element.getBoundingClientRect();
+      return [((e.clientX - r.left) * surface.width) / r.width, ((e.clientY - r.top) * surface.height) / r.height];
+    };
+    const point = (x, y) => {
+      this.stage.pointer = {surface, x, y, angle: this.#stroke?.stroke.angle};
+    };
+
+    element.addEventListener('pointerdown', e => {
+      if (this.#stroke) {
+        this.#pinch(e);
+        return;
+      }
+      if (e.button) return;
+      if (e.pointerType === 'pen') this.#penSeen = true;
+      else if (e.pointerType === 'touch' && this.#penSeen) return; // a palm
+      e.preventDefault();
+      if (this.studio.player.playing) {
+        this.studio.say('A demo is playing. Press Stop to paint.');
+        return;
+      }
+      if (this.studio.keeper.busy) return;
+      try {
+        element.setPointerCapture(e.pointerId);
+      } catch {
+        /* it already left */
+      }
+      warn();
+      const {hand} = this.studio,
+        [x, y] = at(e),
+        press = this.#press(e);
+      const stroke = new Stroke(surface, hand.brush, hand);
+      stroke.to(x, y, press);
+      this.#stroke = {
+        stroke,
+        surface,
+        pointerId: e.pointerId,
+        type: e.pointerType,
+        x0: e.clientX,
+        y0: e.clientY,
+        t0: e.timeStamp,
+        before: hand.brush.snapshot(),
+        press,
+        moved: false,
+        onCancel,
+      };
+      point(x, y);
+      this.stage.refresh();
+    });
+
+    element.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch' && !this.#stroke) return;
+      const s = this.#stroke;
+      if (s?.pointerId === e.pointerId) {
+        const steps = e.getCoalescedEvents?.() ?? [];
+        for (const c of steps.length ? steps : [e]) {
+          s.press = Math.max(s.press, this.#press(c));
+          if (!s.moved && !this.#hasLeft(c)) continue;
+          s.moved = true;
+          s.stroke.to(...at(c), this.#press(c));
+        }
+      }
+      point(...at(e));
+      this.stage.refresh();
+    });
+
+    const end = e => {
+      const s = this.#stroke;
+      if (s?.pointerId !== e.pointerId) return;
+      if (!s.moved) s.stroke.dab(s.press);
+      this.#stroke = null;
+      if (e.pointerType === 'touch') this.stage.pointer = null;
+      onEnd();
+      this.stage.refresh();
+    };
+    element.addEventListener('pointerup', end);
+    element.addEventListener('pointercancel', end);
+    element.addEventListener('pointerleave', () => {
+      if (!this.#stroke) {
+        this.stage.pointer = null;
+        this.stage.refresh();
+      }
+    });
+  }
+
+  #press(e) {
+    return e.pointerType === 'pen' ? Math.max(PEN_MIN, Math.min(1, e.pressure * PEN_GAIN)) : this.studio.hand.pressure;
+  }
+
+  #hasLeft(e) {
+    const s = this.#stroke,
+      slip = SLIP[e.pointerType] ?? SLIP.mouse;
+    return Math.hypot(e.clientX - s.x0, e.clientY - s.y0) >= (e.timeStamp - s.t0 > SLOW_MS ? Math.min(slip, SLOW_SLIP) : slip);
+  }
+
+  /** Takes back what the first finger did, unless it is well into a stroke. */
+  #pinch(e) {
+    const s = this.#stroke;
+    if (e.pointerType !== 'touch' || s.type !== 'touch' || e.timeStamp - s.t0 > PINCH_MS) return;
+    this.#stroke = null;
+    this.stage.pointer = null;
+    s.stroke.brush.restore(s.before);
+    s.onCancel();
+    this.stage.refresh();
+  }
+}

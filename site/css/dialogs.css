@@ -1,0 +1,182 @@
+dialog {
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+  width: min(460px, calc(100vw - 32px));
+}
+dialog::backdrop {
+  background: #000b;
+}
+dialog form {
+  display: grid;
+  gap: 9px;
+}
+dialog button {
+  text-align: left;
+}
+dialog small {
+  display: block;
+  font-weight: 400;
+  font-size: 14px;
+  opacity: 0.75;
+  margin-top: 2px;
+}
+#shot {
+  width: 100%;
+  display: block;
+  margin: 10px 0;
+}
+/* The picker fills the screen, and pictures are shown whole. data-size grows with the collection: few, some, many. */
+#gallery {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: var(--bg);
+}
+#gallery[open] {
+  display: flex;
+  flex-direction: column;
+}
+#gbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  padding: 10px 16px;
+}
+#gcount {
+  margin-right: auto;
+}
+#gbar label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 15px;
+}
+#paintings {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 16px 24px;
+  --card: 420px;
+}
+#paintings[data-size='some'] {
+  --card: 360px;
+}
+#paintings[data-size='many'] {
+  --card: 280px;
+}
+#paintings section + section {
+  margin-top: 26px;
+}
+#paintings h3 {
+  font-size: 20px;
+  margin-bottom: 10px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--card)), 1fr));
+  gap: 20px;
+}
+[data-size='many'] .wall {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card)), 1fr));
+}
+.wall article {
+  width: 100%;
+  max-width: calc((100dvh - 160px) * 4 / 3);
+  margin: 0 auto;
+}
+.art {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--panel);
+}
+.art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4/3;
+}
+[aria-current] .art {
+  outline: 3px solid var(--on);
+  outline-offset: 3px;
+}
+.caption {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 9px;
+}
+.caption > span {
+  margin-right: auto;
+}
+.caption b {
+  display: block;
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.caption small {
+  font-size: 15px;
+  color: var(--dim);
+}
+.editor {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 12px;
+  background: var(--panel);
+  border-radius: 8px;
+}
+.editor label {
+  display: grid;
+  gap: 4px;
+  font-size: 15px;
+}
+input.folder {
+  font-size: 20px;
+  font-weight: 600;
+  border-color: transparent;
+  padding-left: 0;
+  field-sizing: content;
+  min-width: 120px;
+  max-width: 340px;
+}
+input.folder:hover,
+input.folder:focus {
+  border-color: var(--line);
+  padding-left: 10px;
+}
+@media (max-width: 620px) {
+  #gbar {
+    padding: 8px 12px;
+  }
+  #gbar h2 {
+    display: none;
+  }
+  #paintings {
+    padding: 8px 12px 20px;
+  }
+  [data-size='many'] .wall {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 10px;
+  }
+  [data-size='many'] .caption {
+    flex-wrap: wrap;
+  }
+}
