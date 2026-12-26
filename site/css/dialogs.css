@@ -9,7 +9,8 @@ dialog {
 dialog::backdrop {
   background: #000b;
 }
-dialog form {
+dialog form,
+#starts {
   display: grid;
   gap: 9px;
 }
@@ -36,7 +37,7 @@ dialog small {
   display: block;
   margin: 10px 0;
 }
-/* The picker fills the screen, and pictures are shown whole. data-size grows with the collection: few, some, many. */
+/* The Paintings screen fills the screen, and pictures are shown whole. data-size grows with the collection: few, some, many. */
 #gallery {
   width: 100vw;
   height: 100vh;

@@ -1,16 +1,14 @@
 import {cssColour, mix} from '../engine/index.js';
-import {findLesson, LESSONS} from '../lessons/index.js';
-import {FREE} from '../studio/course.js';
-import {$, NO_PAINT, onButton} from './dom.js';
-import {holdWords, recipe, toolName} from './kit-words.js';
+import {LESSON_START} from '../data/canvas.js';
+import {FREE} from '../data/lessons/index.js';
+import {lessonName, LESSONS, resultPicture} from '../lessons/index.js';
+import {$, ask, onButton} from './dom.js';
+import {fixList, recipe, toolAndHold} from './kit-words.js';
 
 const kitButton = (kit, i) =>
-  `<button class="kit" data-k="${i}"><span class="sw" style="background:${kit.mix ? cssColour(mix(kit.mix)) : NO_PAINT}"></span><span>${kit.does}<small>${[toolName(kit), holdWords(kit)].filter(Boolean).join(', ')}</small><small>${recipe(kit)}</small></span></button>`;
+  `<button class="kit" data-k="${i}"><span class="sw" style="background:${kit.mix ? cssColour(mix(kit.mix)) : 'var(--no-paint)'}"></span><span>${kit.does}<small>${toolAndHold(kit)}</small><small>${recipe(kit)}</small></span></button>`;
 
-const FREE_TEXT = `<div class="how"><p>There are no steps or guides. Select a brush, tap a colour on the palette to load it, and paint. New canvas lets you choose a white, black or dry canvas.</p>
-  <p class="more"><b>Order of work.</b> Paint the sky from light to dark. Paint the land from far to near. Put thin paint over thick paint.</p></div>`;
-
-export const resultPicture = (lesson, index) => `images/steps/${lesson.id}-${index + 1}.jpg`;
+const FREE_TEXT = `<div class="how"><p>${FREE.text}</p><p class="more"><b>Order of work.</b> ${FREE.order}</p></div>`;
 
 /** The parts of a step's text. One shows at a time, and all their names are always visible. */
 const TEXTS = [
@@ -24,7 +22,7 @@ const TEXTS = [
     ({step, lesson}) =>
       `<p>${step.real}</p><p class="more"><a href="print.html?lesson=${lesson.id}" target="_blank">Print this lesson</a></p>`,
   ],
-  ['Problems', ({step}) => `<dl>${step.fix.map(([sign, remedy]) => `<dt>${sign}</dt><dd>${remedy}</dd>`).join('')}</dl>`],
+  ['Problems', ({step}) => `<dl>${fixList(step)}</dl>`],
   ['Reason', ({step}) => `<p>${step.why}</p>`],
 ];
 
@@ -76,9 +74,9 @@ export function lessonPanel(studio) {
     else if (b.id === 'next') go(course.index + 1);
     else
       ({
-        coat: () => studio.newCanvas('white'),
+        coat: () => studio.newCanvas(LESSON_START),
         show: () => studio.showStep(),
-        catchup: () => studio.catchUp(),
+        catchup: () => studio.paintPrevious(),
         stop: () => player.stop(),
         pause: () => player.togglePause(),
         slow: () => player.toggleSlow(),
@@ -113,9 +111,8 @@ export function lessonPanel(studio) {
     if (id !== course.id) player.stop();
     if (id !== course.id && painting.touched) {
       wanted = id;
-      $('lessonask').textContent = findLesson(id)?.name ?? 'Free painting';
-      $('dlesson').returnValue = '';
-      $('dlesson').showModal();
+      $('lessonask').textContent = lessonName(id);
+      ask($('dlesson'));
       return;
     }
     choosing = false;
@@ -140,7 +137,7 @@ export function lessonPanel(studio) {
       same = name && `[${name}="${was.getAttribute(name)}"]`;
     const card = (id, title, picture) => `<button data-l="${id}" aria-pressed="${id === course.id}">${picture}${title}</button>`;
     $('pick').innerHTML =
-      LESSONS.map(l => card(l.id, l.name, `<img src="${l.image}" alt="">`)).join('') + card(FREE, 'Free painting', '<i></i>');
+      LESSONS.map(l => card(l.id, l.name, `<img src="${l.image}" alt="">`)).join('') + card(FREE.id, FREE.name, '<i></i>');
     $('pick').hidden = !choosing;
     $('pLesson').classList.toggle('choosing', choosing);
     $('chg').setAttribute('aria-expanded', choosing);

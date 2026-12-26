@@ -1,5 +1,6 @@
 import {Brush, Stroke} from '../engine/index.js';
 
+const HOP = 160; // longest single move, px
 const DAB_COST = 45,
   STROKE_COST = 12; // what a tap or lifting the brush uses of the budget, in px
 
@@ -14,9 +15,9 @@ export const lengthOf = ops =>
 /* Paints a demo's instructions a little at a time, so that the page can show it happening. */
 export class DemoRunner {
   /** @param onCoat lays the fresh coat   @param onKit told each time a kit is taken up
-      @param brushes brushes to go on using, by tool   @param hop longest single move, px */
-  constructor(surface, ops, {onCoat, onKit = () => {}, brushes = {}, hop = 160}) {
-    Object.assign(this, {surface, ops, onCoat, onKit, brushes, hop});
+      @param brushes brushes to go on using, by tool */
+  constructor(surface, ops, {onCoat, onKit = () => {}, brushes = {}}) {
+    Object.assign(this, {surface, ops, onCoat, onKit, brushes});
     this.index = 0;
     this.brush = null;
     this.stroke = null;
@@ -59,7 +60,7 @@ export class DemoRunner {
     const [x0, y0] = op.pts[this.segment - 1],
       [x1, y1] = op.pts[this.segment],
       length = Math.hypot(x1 - x0, y1 - y0) || 1;
-    const next = Math.min(length, this.along + Math.min(budget, this.hop)),
+    const next = Math.min(length, this.along + Math.min(budget, HOP)),
       used = next - this.along,
       f = next / length;
     this.along = next;

@@ -1,7 +1,7 @@
-import {ABSORBANCE, strength} from '../engine/index.js';
+import {ABSORBANCE, paintName, strength} from '../engine/index.js';
 import {PILES} from '../studio/palette.js';
 import {$, onButton} from './dom.js';
-import {mixInWords, partName} from './mix-view.js';
+import {mixInWords} from './mix-view.js';
 
 const STRONGEST = Math.max(...Object.values(ABSORBANCE).map(strength));
 const HINT = 'Tap paint to load the brush. Drag to mix.';
@@ -13,7 +13,7 @@ export function palettePanel(studio, stage) {
 
   // the line under each name is as long as the paint is strong
   $('names').innerHTML = PILES.map(({key, x, y}) => {
-    const name = partName(key),
+    const name = paintName(key),
       strong = strength(ABSORBANCE[key]) / STRONGEST;
     return `<button data-c="${key}" style="left:${(x / surface.width) * 100}%;top:${((y + 32) / surface.height) * 100}%" aria-label="Load ${name}">${name}<i style="width:${Math.round(6 + strong * 94)}%"></i></button>`;
   }).join('');
@@ -28,10 +28,11 @@ export function palettePanel(studio, stage) {
     else palette.reset();
     stage.refresh();
   };
-  $('values').onclick = () => {
+  const toggleValues = () => {
     const on = document.body.classList.toggle('values');
     $('values').setAttribute('aria-pressed', on);
   };
+  $('values').onclick = toggleValues;
   $('own').onclick = () => {
     const {hand} = studio;
     hand.setMixing(!hand.mixing);
@@ -53,6 +54,7 @@ export function palettePanel(studio, stage) {
     return colour ? 'On the brush: ' + mixInWords({parts: studio.hand.brush.averageParts(), colour}) : 'The brush is clean.';
   };
   return {
+    toggleValues,
     /** The palette has been used, so the hint is no longer needed. */
     use() {
       used = true;

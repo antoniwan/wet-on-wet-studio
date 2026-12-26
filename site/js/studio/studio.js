@@ -1,7 +1,8 @@
+import {LESSON_START, STARTS} from '../data/canvas.js';
 import {demoOps} from '../lessons/demo.js';
 import {Course} from './course.js';
 import {DIP, Hand, SMALL_DIP} from './hand.js';
-import {Painting, STARTS} from './painting.js';
+import {Painting} from './painting.js';
 import {Palette} from './palette.js';
 import {Player} from './player.js';
 
@@ -12,7 +13,7 @@ export class Studio {
     this.say = say;
     this.painting = new Painting(canvas);
     this.palette = new Palette(palette);
-    this.painting.start('white');
+    this.painting.start(LESSON_START);
     this.hand = new Hand(settings);
     this.course = new Course(settings);
     this.player = new Player(this.painting);
@@ -31,6 +32,24 @@ export class Studio {
     if (this.player.playing || this.hand.live) return;
     const held = this.painting.redo();
     if (held) this.hand.putForward(held);
+  }
+
+  /** Something worth saying before a stroke with this brush, or nothing. */
+  get strokeAdvice() {
+    const {brush, kit, tool} = this.hand;
+    if (brush.clean && (!kit || kit.mix)) return 'The brush is clean. It moves wet paint but adds none.';
+    if (tool === 'liner' && brush.level() > 0.1 && brush.thin < 0.3)
+      return 'This paint is too thick for the liner. Add liquid white from the palette to thin it.';
+    return '';
+  }
+  /** After a stroke on the canvas. @param held from Hand.begin */
+  endStroke(held) {
+    this.painting.commit(this.hand.finish(held));
+  }
+  /** After a stroke or a tap on the palette. */
+  endMixing() {
+    this.palette.used();
+    this.hand.rememberLoad();
   }
 
   wash() {
@@ -80,7 +99,7 @@ export class Studio {
 
   /** Another tab may have painted on this painting while this one was in the background. */
   returnToTab() {
-    return this.keeper.catchUp(() => !this.player.playing);
+    return this.keeper.loadNewer(() => !this.player.playing);
   }
 
   goTo(index) {
@@ -102,7 +121,7 @@ export class Studio {
     this.player.stop();
     if (!(await this.keeper.setAside())) return;
     this.course.choose(id);
-    this.painting.start('white');
+    this.painting.start(LESSON_START);
     this.#takeFirstKit();
     this.say('New canvas. The previous painting is saved in Paintings.');
   }
@@ -120,7 +139,7 @@ export class Studio {
       },
     });
   }
-  catchUp() {
+  paintPrevious() {
     const {lesson, index} = this.course,
       ops = [];
     for (let i = 0; i < index; i++) ops.push(...demoOps(lesson, i));

@@ -42,7 +42,7 @@
 }
 .under .off,
 #aim.off {
-  color: #ffd27a;
+  color: var(--warn);
 }
 .compare {
   display: grid;
@@ -50,7 +50,7 @@
   margin-bottom: 4px;
 }
 .compare span {
-  background: repeating-linear-gradient(45deg, #3a3a3f 0 5px, #2b2b2f 5px 10px);
+  background: var(--no-paint);
 }
 .compare small {
   font-size: 12px;
@@ -218,7 +218,7 @@
   height: 13%;
   padding: 0;
   border-radius: 3px;
-  color: #1f1f21;
+  color: var(--on-light);
   font-size: clamp(10.5px, 2.35cqw, 14px);
   line-height: 1;
   letter-spacing: -0.01em;
@@ -234,7 +234,7 @@
   display: block;
   height: 2px;
   max-width: 70%;
-  background: #1f1f21;
+  background: var(--on-light);
 }
 /* its own background, so that the words stay readable when there is paint below them */
 #strip {
@@ -246,7 +246,7 @@
   min-height: 40px;
   padding-left: 12px;
   background: #cfcdc6;
-  color: #1f1f21;
+  color: var(--on-light);
   cursor: default;
 }
 #reading {

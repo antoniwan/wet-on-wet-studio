@@ -1,20 +1,10 @@
+import {CANVAS, STARTS} from '../data/canvas.js';
 import {Surface} from '../engine/index.js';
 import {Observable} from '../observable.js';
 
-export const WIDTH = 1200,
-  HEIGHT = 900;
-const WHITE = '#f4f2ec',
-  BLACK = '#141317';
+const {width: WIDTH, height: HEIGHT} = CANVAS;
 const UNDO_BYTES = 220e6,
   UNDO_MIN = 3; // drop old steps past this much memory, but always keep a few
-
-/** Ways to begin a canvas. */
-export const STARTS = {
-  white: {ground: WHITE, coat: {liquid: 1}, thickness: 0.2, says: 'Liquid white applied'},
-  black: {ground: BLACK, coat: {black: 1}, thickness: 0.06, says: 'Black canvas, liquid clear applied'},
-  clear: {ground: WHITE, coat: {liquid: 1}, thickness: 0.06, says: 'White canvas, liquid clear applied'},
-  dry: {ground: WHITE, coat: null, says: 'Dry canvas'},
-};
 
 /* The canvas and its undo history. `surface` is live; `settled` is a copy as of the last finished stroke, so that each
    undo step needs only the rectangle its stroke touched. */
@@ -24,9 +14,9 @@ export class Painting extends Observable {
 
   constructor(element) {
     super();
-    this.surface = new Surface(element, WIDTH, HEIGHT, WHITE, 0.05);
-    this.ground = WHITE;
-    this.settled = {colour: new Float32Array(this.surface.colour), thick: new Float32Array(this.surface.thick), ground: WHITE};
+    this.surface = new Surface(element, WIDTH, HEIGHT, CANVAS.ground, CANVAS.weave);
+    this.ground = CANVAS.ground;
+    this.settled = {colour: new Float32Array(this.surface.colour), thick: new Float32Array(this.surface.thick), ground: this.ground};
     this.touched = false; // has anything been painted since it began?
   }
 
@@ -35,6 +25,17 @@ export class Painting extends Observable {
   }
   get canRedo() {
     return this.#redo.length > 0;
+  }
+
+  /** Is there paint that has not been committed or cancelled yet? */
+  get unsettled() {
+    return this.surface.span != null;
+  }
+
+  /** The canvas as a data URL. Not toBlob: it can stall here. */
+  picture(type, quality) {
+    this.surface.render();
+    return this.surface.element.toDataURL(type, quality);
   }
 
   /** Lays a fresh start on the live surface without settling it. Demos use this inside their one undo step. */

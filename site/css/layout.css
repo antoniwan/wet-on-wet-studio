@@ -48,7 +48,7 @@ header h1 {
   position: relative;
   width: min(100cqw, 100cqh * 4 / 3);
   aspect-ratio: 4/3;
-  background: #f4f2ec;
+  background: var(--canvas);
 }
 #frame canvas,
 #palbox canvas {

@@ -16,4 +16,12 @@ export function onButton(element, fn) {
   });
 }
 
-export const NO_PAINT = 'repeating-linear-gradient(45deg,#3a3a3f 0 5px,#2b2b2f 5px 10px)';
+/** Opens a dialog afresh: its returnValue keeps the last answer otherwise. */
+export function ask(dialog) {
+  dialog.returnValue = '';
+  dialog.showModal();
+}
+
+export const percent = v => Math.round(v * 100) + '%';
+/** One degree in radians. */
+export const DEGREE = Math.PI / 180;

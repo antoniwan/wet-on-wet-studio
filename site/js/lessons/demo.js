@@ -33,7 +33,7 @@ export class Demo {
   }
 }
 
-/** Everything a step paints, its coat included. */
+/** Everything a step paints, its coat included. The random numbers go by the step's position. */
 export function demoOps(lesson, index) {
   const step = lesson.steps[index],
     ops = step.coat ? [{coat: true}] : [];

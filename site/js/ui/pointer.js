@@ -20,8 +20,8 @@ export class PointerPainter {
   }
 
   /** @param onTap may handle a tap itself, and then returns true. Gets the place on the surface
-      @param onEnd after a stroke or tap, with the brush record from Hand.begin   @param onCancel to take back unfinished paint   @param warn may say something first */
-  attach(element, surface, {onEnd, onTap = () => false, onCancel = () => {}, warn = () => {}}) {
+      @param onEnd after a stroke or tap, with the brush record from Hand.begin   @param onCancel to take back unfinished paint   @param onStart before the first contact */
+  attach(element, surface, {onEnd, onTap = () => false, onCancel = () => {}, onStart = () => {}}) {
     const at = e => {
       const r = element.getBoundingClientRect();
       return [((e.clientX - r.left) * surface.width) / r.width, ((e.clientY - r.top) * surface.height) / r.height];
@@ -50,7 +50,7 @@ export class PointerPainter {
       } catch {
         /* it already left */
       }
-      warn();
+      onStart();
       const {hand} = this.studio,
         [x, y] = surface.locate(...at(e)),
         press = this.#press(e),
@@ -85,7 +85,7 @@ export class PointerPainter {
           s.moved = true;
           s.stroke.to(...surface.locate(...at(c)), this.#press(c));
         }
-        this.studio.hand.live = {press: this.#press(e), angle: s.stroke.angle ?? this.studio.hand.angle ?? 0};
+        this.studio.hand.move(this.#press(e), s.stroke.angle);
       }
       point(e);
       this.stage.refresh();

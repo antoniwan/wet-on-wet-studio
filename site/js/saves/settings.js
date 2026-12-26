@@ -1,15 +1,17 @@
-/* Small preferences in localStorage, under the "wow-" prefix. Storage can be blocked, so nothing here may throw. */
+import {PREFIX, SETTINGS} from '../data/storage.js';
+
+/* Small preferences in localStorage. Storage can be blocked, so nothing here may throw. data/storage.js lists them all. */
 export const settings = {
-  get(key, fallback) {
+  get(key) {
     try {
-      return JSON.parse(localStorage.getItem('wow-' + key)) ?? fallback;
+      return JSON.parse(localStorage.getItem(PREFIX + key)) ?? SETTINGS[key];
     } catch {
-      return fallback;
+      return SETTINGS[key];
     }
   },
   set(key, value) {
     try {
-      localStorage.setItem('wow-' + key, JSON.stringify(value));
+      localStorage.setItem(PREFIX + key, JSON.stringify(value));
     } catch {
       /* not kept */
     }

@@ -61,7 +61,7 @@
 <div id="tools" role="group" aria-label="Brushes and knives"></div>
 <div id="set"><div><canvas id="side" aria-label="Pressure"></canvas><div class="under"><span id="pressure"></span></div></div>
 <div><canvas id="contact" aria-label="Brush angle"></canvas><div class="under"><span id="angle"></span><button id="auto">Auto</button></div></div></div>
-<div class="row" id="partrow"><div id="part" role="group" aria-label="Part of the brush touching the canvas"><button data-p="full">Full</button><button data-p="corner">Corner</button><button data-p="edge">Edge</button></div><button class="toPalette">Palette</button></div>
+<div class="row" id="partrow"><div id="part" role="group" aria-label="Part of the brush touching the canvas"></div><button class="toPalette">Palette</button></div>
 </section>
 <section id="pPalette" aria-label="Palette"><div id="palbox"><canvas id="pal" aria-label="Mixing palette"></canvas><canvas id="pover"></canvas><div id="names"></div><div id="strip"><p id="reading"></p><button id="own">Mix it yourself</button><button id="values" aria-pressed="false" title="Show light and dark only (V)">Values</button><button id="scrape">Reset palette</button></div></div></section>
 </div>
@@ -81,15 +81,12 @@
 <p><b>Brush.</b> The mounds show how much of each paint the brush holds. Drag the side view up or down to set the pressure. Drag around the contact view to set the angle. A pen sets its own pressure. Blue marks show what the lesson step asks for. Undo also gives the brush back the paint it had before the stroke, unless you have loaded or washed it since.</p>
 <p><b>Single marks.</b> Tap the canvas without moving to make one brush mark, for example for trees and bushes.</p>
 <p><b>Guides.</b> An arrow is a stroke. Dots are single marks. Small loops are small circles.</p>
-<p class="keys"><b>Keys.</b> 1 to 8 select a tool, W washes the brush, R reloads it, the up and down arrows change the pressure, [ and ] change the angle, V shows values, Esc stops a demo, C switches between full and corner, Ctrl+Z (Cmd+Z on a Mac) undoes. Painting and mixing need a mouse, touchpad, finger or pen.</p>
+<p class="keys"><b>Keys.</b> <span id="keys"></span> Painting and mixing need a mouse, touchpad, finger or pen.</p>
 <p>Your paintings are kept in this browser, on this device.</p>
 <p class="note"><a href="privacy.html">Privacy</a> · <a href="legal.html">Legal</a> · <a href="credits.html">Credits</a></p>
 <button value="">Close</button></form></dialog>
 <dialog id="dnew"><form method="dialog"><h2>New canvas</h2><p class="note" id="newnote"></p>
-<button value="white" class="main">Liquid white<small>Wet surface. Colours blend and get lighter.</small></button>
-<button value="black">Black canvas, liquid clear<small>Wet surface for night scenes.</small></button>
-<button value="clear">White canvas, liquid clear<small>Wet surface. Colours blend and do not get lighter.</small></button>
-<button value="dry">Dry white canvas<small>Paint does not blend until the canvas is wet.</small></button><button value="">Cancel</button></form></dialog>
+<div id="starts"></div><button value="">Cancel</button></form></dialog>
 <dialog id="dunsaved"><form method="dialog"><h2>Not saved</h2><p id="unsavednote"></p>
 <button value="again" class="main">Try again</button><button value="picture">Save picture</button><button value="">Close</button></form></dialog>
 <dialog id="dlesson"><form method="dialog"><h2 id="lessonask"></h2><p class="note">There is paint on this canvas.</p>

@@ -16,7 +16,7 @@ TOLERANCE = 4   # of 255, per grid cell
 SETTLE = 1500   # ms: longer than the autosave delay
 ADDRESS = 'https://wet-on-wet-studio.vercel.app/'   # the public address and name: see "Search and link previews" in docs/ARCHITECTURE.md
 NAME = 'Wet-on-wet studio'
-LAYERS = ['engine', 'lessons', 'studio', 'saves', 'ui']
+LAYERS = ['data', 'engine', 'lessons', 'studio', 'saves', 'ui']
 
 PIXELS = """() => { const c = document.getElementById('cv'), d = c.getContext('2d').getImageData(0, 0, 1200, 900).data; let s = 0;
   for (let i = 0; i < d.length; i += 4) s = (s * 31 + d[i] + d[i + 1] * 7 + d[i + 2] * 13) % 1e9; return s }"""
@@ -62,12 +62,36 @@ class Page:
 
 
 def check_layers():
-    """A module may import from its own layer and the ones before it."""
-    for f in (ROOT / 'site/js').rglob('*.js'):
-        layer = f.parent.name
-        if layer not in LAYERS: continue
-        for target in re.findall(r"from '\.\./(\w+)/", f.read_text()):
-            assert LAYERS.index(target) <= LAYERS.index(layer), f'{f.relative_to(ROOT)} ({layer}) imports from {target}'
+    """A module may import from its own layer and the ones before it. main.js and observable.js stand outside the layers."""
+    js = ROOT / 'site/js'
+    for f in js.rglob('*.js'):
+        layer = f.relative_to(js).parts[0]
+        if layer in ('main.js', 'observable.js'): continue
+        assert layer in LAYERS, f'{f.relative_to(ROOT)} is in no layer'
+        for link in re.findall(r"^(?:import|export|\})[^;]*?'(\.[^']+)'", f.read_text(), re.M):
+            target = (f.parent / link).resolve(); assert target.is_file(), f'{f.relative_to(ROOT)} imports {link}, which does not exist'
+            target = target.relative_to(js).parts[0]
+            if target == 'observable.js' and layer != 'data': continue
+            assert target in LAYERS and LAYERS.index(target) <= LAYERS.index(layer), f'{f.relative_to(ROOT)} ({layer}) imports from {target}'
+
+
+def check_data_in_one_place():
+    """Names, sizes and keys that belong to site/js/data are not repeated in the code, and the styles and pages agree with them."""
+    js, css = ROOT / 'site/js', ROOT / 'site/css'
+    data = lambda name: (js / 'data' / name).read_text()
+    names = re.findall(r"name: '([^']+)'", data('paints.js') + data('tools.js') + data('lessons/index.js'))
+    assert len(names) > 20, 'the names in data/ were not found'
+    copies = [re.escape(f"'{n}'") for n in names] + [r"'wow-", r'\b1200\b']
+    for f in js.rglob('*.js'):
+        inside = f.relative_to(js).parts
+        if inside[0] == 'data' or 'demos' in inside: continue   # a demo's coordinates belong to it
+        code = re.sub(r'/\*.*?\*/|//[^\n]*', '', f.read_text(), flags=re.S)
+        for copy in copies: assert not re.search(copy, code), f'{f.relative_to(ROOT)} repeats {copy}, which belongs in site/js/data'
+    ground = re.search(r"WHITE = '(#\w+)'", data('canvas.js'))[1]
+    assert f'--canvas: {ground};' in (css / 'base.css').read_text(), 'the canvas colour in base.css is not the one in data/canvas.js'
+    width, height = (int(re.search(rf'{k}: (\d+)', data('canvas.js'))[1]) for k in ('width', 'height'))
+    assert width * 3 == height * 4, 'the styles draw the canvas 4 wide by 3 high'
+    assert f'{width} by {height} pixels' in (ROOT / 'site/credits.html').read_text(), 'credits.html gives another canvas size'
 
 
 def check_search_tags():
@@ -360,9 +384,10 @@ def main():
             for check in checks: check(b, url); print('ok', check.__name__.replace('check_', '').replace('_', ' '))
 
     check_layers(); print('ok layers')
+    check_data_in_one_place(); print('ok data in one place')
     check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
-        lessons = [pool.submit(paint_lesson, url, i) for i in (0, 1)]
+        lessons = [pool.submit(paint_lesson, url, i) for i in range(len(list((ROOT / 'site/js/lessons/demos').glob('*.js'))))]
         groups = [pool.submit(group, check_units, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_touch, check_screens, check_practice)]
         grids = {}
         for f in lessons: grid, times = f.result(); grids |= grid; print('\n'.join(times))

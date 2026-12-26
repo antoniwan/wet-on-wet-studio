@@ -47,7 +47,7 @@
   height: 104px;
   display: block;
   object-fit: cover;
-  background: #f4f2ec;
+  background: var(--canvas);
   border-radius: 5px;
 }
 /* wide: the text on the left, what to load and the demo on the right */

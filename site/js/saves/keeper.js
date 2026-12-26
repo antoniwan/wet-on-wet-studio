@@ -1,3 +1,4 @@
+import {LESSON_START} from '../data/canvas.js';
 import {Observable} from '../observable.js';
 
 const SAVE_AFTER = 900; // ms of quiet before an autosave
@@ -11,10 +12,9 @@ export class Keeper extends Observable {
   #seen; // `updated` of the stored version that the easel continues from
   #saving = Promise.resolve(true);
 
-  /** @param picture gives a full-size picture of the canvas as a data URL */
-  constructor({library, painting, course, settings, picture, say}) {
+  constructor({library, painting, course, settings, say}) {
     super();
-    Object.assign(this, {library, painting, course, settings, picture, say});
+    Object.assign(this, {library, painting, course, settings, say});
     this.current = null; // record of the painting on the easel, once it has one
     this.busy = false; // true while paintings are being swapped
     this.ready = false;
@@ -27,8 +27,8 @@ export class Keeper extends Observable {
     try {
       await this.library.open(() => this.say('Close other tabs of this site to load your paintings', true));
       this.ready = true;
-      const last = this.library.get(this.settings.get('current', null)) ?? this.library.all.sort((a, b) => b.updated - a.updated)[0];
-      if (last && !this.painting.touched && !this.painting.surface.span) await this.#load(last);
+      const last = this.library.get(this.settings.get('current')) ?? this.library.latest;
+      if (last && !this.painting.touched && !this.painting.unsettled) await this.#load(last);
       else if (this.#dirty) this.#changed();
       navigator.storage?.persist?.(); // ask the browser not to clear paintings when space is short
     } catch (e) {
@@ -68,7 +68,7 @@ export class Keeper extends Observable {
     };
     const {id} = record;
     try {
-      record = await this.library.save(record, {colour, thick}, this.picture(), seen);
+      record = await this.library.save(record, {colour, thick}, this.#picture(), seen);
     } catch (e) {
       this.#dirty = true;
       this.unsaved = this.#problem(e);
@@ -86,8 +86,8 @@ export class Keeper extends Observable {
   /** Reads the list again after time in another tab, and shows the newer version if that tab painted on this
       painting and there is nothing unsaved here.
       @param idle says whether the canvas may be replaced now */
-  async catchUp(idle) {
-    const free = () => idle() && this.current && !this.busy && !this.#dirty && !this.painting.surface.span;
+  async loadNewer(idle) {
+    const free = () => idle() && this.current && !this.busy && !this.#dirty && !this.painting.unsettled;
     if (!this.ready) return;
     try {
       await this.#saving;
@@ -156,9 +156,9 @@ export class Keeper extends Observable {
       await this.library.refresh();
       if (id !== this.current?.id) return this.current;
       this.current = null;
-      const next = this.library.all.sort((a, b) => b.updated - a.updated)[0] ?? null;
+      const next = this.library.latest ?? null;
       if (next) await this.#load(next);
-      else this.painting.start('white');
+      else this.painting.start(LESSON_START);
       return next;
     } catch (e) {
       this.#problem(e);
@@ -166,6 +166,11 @@ export class Keeper extends Observable {
     } finally {
       this.notify();
     }
+  }
+
+  /** Full size, for the Paintings screen. */
+  #picture() {
+    return this.painting.picture('image/jpeg', 0.9);
   }
 
   #continueFrom(record) {
@@ -182,7 +187,7 @@ export class Keeper extends Observable {
     this.painting.load({...pixels, ground: record.ground, touched: !record.blank});
     this.#loading = false;
     this.#continueFrom(record);
-    if (!(await this.library.picture(record.id))) await this.library.save(record, pixels, this.picture()); // came from version 1
+    if (!(await this.library.picture(record.id))) await this.library.save(record, pixels, this.#picture()); // came from version 1
   }
 
   #problem(e) {

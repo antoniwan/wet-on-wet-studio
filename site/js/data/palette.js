@@ -1,0 +1,16 @@
+import {LIQUID} from './paints.js';
+
+/* The mixing palette: its size, and where the piles of paint stand. */
+export const PALETTE = {
+  width: 720, // px
+  height: 480,
+  ground: '#dedcd6',
+  weave: 0.012,
+  /** Two rows of seven piles at the back. The space in front of them is for mixing. */
+  rows: [
+    ['white', 'cad', 'indian', 'ochre', 'red', 'crimson', 'sienna'],
+    [LIQUID, 'sap', 'pgreen', 'pblue', 'prus', 'vandyke', 'black'],
+  ],
+  first: {x: 54, y: 66}, // the centre of the first pile
+  apart: {x: 102, y: 122},
+};

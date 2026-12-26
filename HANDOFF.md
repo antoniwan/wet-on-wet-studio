@@ -12,6 +12,7 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - DONE: many saved paintings, a full-screen Paintings screen, sorting, grouping by month, folders (from 12 paintings), names, delete. The painting saved by the first version is moved in.
 - DONE: one painting open in two tabs keeps the strokes of both. If both changed, the second is saved as a separate painting.
 - DONE: interface for phone, touchpad and mouse. Interface and lesson text in simple technical language.
+- DONE: all content and facts are in `site/js/data/`, and the code reads them from there. The move did not change the paint: the stored values of every lesson step, and of scripted strokes with every tool, were identical before and after.
 - DONE: code in layers. The restructure did not change the paint: 33 fingerprints of lesson renders and scripted strokes were identical before and after.
 - DONE: search basics: title, description, canonical address, link preview and icon on every page, structured data, `sitemap.xml` and `robots.txt`. The site has not been registered with Google Search Console or Bing Webmaster Tools.
 - DONE: MIT license, credited to antoniwan (the owner's choice).
