@@ -1,4 +1,4 @@
-# Sky First
+# Sky First Oil Painting
 
 An oil painting simulator for practising wet-on-wet landscape painting in a browser. Written in TypeScript, with React for the interface and Vite to build it. The paint engine uses no library, and there is no server code.
 

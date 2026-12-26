@@ -12,10 +12,18 @@
   font-display: swap;
   src: url(/fonts/newsreader-latin.woff2) format('woff2');
 }
+/* only the letters of "Oil Painting", for the name */
+@font-face {
+  font-family: 'Newsreader Name';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/newsreader-italic-name.woff2) format('woff2');
+}
 :root {
   color-scheme: light;
   --text: 'Instrument Sans', system-ui, sans-serif;
-  --title: Newsreader, Georgia, serif; /* weight 500 only */
+  --title: Newsreader, Georgia, serif; /* weight 500 only, not italic */
   --bg: #d0d0cf; /* neutral, so that it does not change how a colour looks */
   --panel: #f3f3f1; /* dialogs and text pages */
   --raised: #e2e2df; /* a button on a panel */

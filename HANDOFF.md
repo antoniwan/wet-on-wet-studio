@@ -1,4 +1,4 @@
-# Handoff: Sky First (updated 2026-12-26)
+# Handoff: Sky First Oil Painting (updated 2026-12-26)
 
 ## Goal
 Learn and practise wet-on-wet landscape painting without physical paint at hand. The app should teach skills that transfer to real paint, not only make pictures.
@@ -16,7 +16,7 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - DONE: all content and facts are in `site/src/data/`, and the code reads them from there. The move did not change the paint: the stored values of every lesson step, and of scripted strokes with every tool, were identical before and after.
 - DONE: code in layers. The restructure did not change the paint: 33 fingerprints of lesson renders and scripted strokes were identical before and after.
 - DONE: search basics: title, description, canonical address, link preview and icon on every page, structured data, `sitemap.xml` and `robots.txt`. The site has not been registered with Google Search Console or Bing Webmaster Tools.
-- DONE: name and logo. The studio is called Sky First since 2026-12-26 (before: Wet-on-wet studio). The web address, the Vercel project, the GitHub repository and the storage names keep the old name. Web searches found no painting app called Sky First; no trademark search was made.
+- DONE: name and logo. The studio is called Sky First Oil Painting since 2026-12-26 (before: Wet-on-wet studio). Page titles, descriptions, link previews and structured data use the full name. The header, and the start screen on a first visit, show the logo with the full name, with "Oil Painting" in a lighter italic (the owner's request). A phone header has no room for a name, so a phone shows it only on that start screen. The home screen icon uses the short name, Sky First. The web address, the Vercel project, the GitHub repository and the storage names keep the old name. Web searches found no painting app called Sky First; no trademark search was made.
 - DONE: MIT license, credited to antoniwan (the owner's choice).
 - DONE: new drawings of the eight tools (2026-12-26), in the row of tools and in the brush area. The owner approved the row. They are the first part of the design system.
 - DONE: second part of the design system (2026-12-26): shared dialog, button, icon button, choices and notice in `site/src/ui/components/`, used by Save picture, the start screen, Change lesson, Not saved and Help. Every dialog closes with an X at the top right, Escape or a click outside. On a phone held upright it is attached to the bottom edge.
