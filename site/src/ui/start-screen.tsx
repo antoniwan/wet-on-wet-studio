@@ -1,7 +1,6 @@
 import {useState} from 'react';
 import {CANVAS, LESSON_START, SIZES, STARTS, type Size, type SizeKey, type StartKey} from '../data/canvas.ts';
 import {FREE} from '../data/lessons/index.ts';
-import {PICKER_FROM} from '../data/paintings.ts';
 import {TOOLS} from '../data/tools.ts';
 import {cssColour, mix} from '../engine/index.ts';
 import {LESSONS} from '../lessons/index.ts';
@@ -77,7 +76,7 @@ export function StartScreen({onBegin, onPaintings, onClose}: StartScreenProps) {
       }}
       actions={
         <>
-          {keeper.library.all.length >= PICKER_FROM && <Button value="paintings">Open a saved painting</Button>}
+          {keeper.library.all.length > 0 && <Button value="paintings">Open a saved painting</Button>}
           <Button value="begin" kind="primary">
             Start painting
           </Button>
