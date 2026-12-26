@@ -75,17 +75,31 @@ The page does not scroll. On wide screens everything is visible: the canvas with
 
 `ui/brush-panel.js` shows `studio.inUse`: the brush in hand, or the demo's brush while a demo plays. `ui/brush-drawing.js` draws it from the bristles' own data, so colour, load and contact are what the engine uses. `ui/mix-view.js` shows amounts as mounds and effect as a band.
 
+## Search and link previews
+
+There is no build step, so each page in `site/` has its own title, description, canonical address, Open Graph tags (link previews) and icons in its head. `index.html` also has structured data (JSON-LD) with the site's name and what the application is. `sitemap.xml` lists the pages and `robots.txt` points to it. The home page address is `/`, so link to it as `./`, not `index.html`.
+
+`images/link-preview.jpg` is a 1200 x 630 part of the last Mountain lake test image.
+
+Vercel tells search engines not to index preview deployments, so only the public address can appear in results.
 
 ## How to
 
 - **Add a lesson:** write a file like `lessons/dusk.js`, list it in `lessons/index.js`, add a picture in `site/images/`, then run `tests/check.py --accept` once the images look right.
 - **Add a paint:** add it to `PAINTS` in `engine/colour.js`, and give it a place in `ROWS` in `studio/palette.js`.
 - **Change stored data:** raise `VERSION` in `database.js` and extend `upgrade`. Never drop a store before its data has moved. Add a check like `check_upgrade`.
+- **Change the address or the name:** replace it in every file with the commands below, then run `tests/check.py`. It fails if any page, the sitemap or `robots.txt` still differs. Read "Hosting" in `HANDOFF.md` first: saved paintings do not move to a new address.
+
+      grep -rlI "wet-on-wet-studio.vercel.app" site tests README.md HANDOFF.md | xargs perl -pi -e 's/wet-on-wet-studio\.vercel\.app/NEW-ADDRESS/g'
+      grep -rlI "Wet-on-wet studio" site tests *.md | xargs perl -pi -e 's/Wet-on-wet studio/NEW NAME/g'
+
+- **Add a page:** copy the head of `privacy.html`, change its text and address, and add the page to `sitemap.xml`. A page that should not appear in search results gets `<meta name="robots" content="noindex">` instead, and stays out of the sitemap.
 
 ## Tests
 
 `tests/check.py` runs everything in Chrome:
 
+- titles, descriptions, addresses, icons, sitemap and structured data of every page
 - `unit.js`: engine, palette piles, lesson data, sorting and grouping, packing
 - lesson renders compared with `golden.json`, a coarse colour grid. This detects a change in the paint, not whether it looks right. After an intended change, look at the images and run `--accept`
 - painting, undo, demos and downloads; loading and mixing on the palette, pressure and angle; saving, switching, deleting and folders; one painting in two tabs; the upgrade from version 1; touch; the layout at four phone and tablet sizes and three computer sizes

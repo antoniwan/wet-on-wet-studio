@@ -13,6 +13,8 @@ OUT = ROOT / 'tests' / 'out'
 GOLDEN = ROOT / 'tests' / 'golden.json'
 TOLERANCE = 4   # of 255, per grid cell
 SETTLE = 1500   # ms: longer than the autosave delay
+ADDRESS = 'https://wet-on-wet-studio.vercel.app/'   # the public address and name: see "Search and link previews" in docs/ARCHITECTURE.md
+NAME = 'Wet-on-wet studio'
 LAYERS = ['engine', 'lessons', 'studio', 'saves', 'ui']
 
 PIXELS = """() => { const c = document.getElementById('cv'), d = c.getContext('2d').getImageData(0, 0, 1200, 900).data; let s = 0;
@@ -65,6 +67,38 @@ def check_layers():
         if layer not in LAYERS: continue
         for target in re.findall(r"from '\.\./(\w+)/", f.read_text()):
             assert LAYERS.index(target) <= LAYERS.index(layer), f'{f.relative_to(ROOT)} ({layer}) imports from {target}'
+
+
+def check_search_tags():
+    """Every page tells search engines and link previews the same name, address and text as the page itself."""
+    site, listed, seen = ROOT / 'site', [], set()
+    local = lambda link: site / (link.removeprefix(ADDRESS) or 'index.html')
+    for f in sorted(site.glob('*.html')):
+        page, address = f.read_text(), ADDRESS + ('' if f.name == 'index.html' else f.name)
+        if '<meta name="robots" content="noindex">' in page: continue   # hidden from search on purpose, so not in the sitemap either
+        def one(pattern):
+            found = re.findall(pattern, page); assert len(found) == 1, f'{f.name}: expected one {pattern}, found {len(found)}'
+            return found[0]
+        og = lambda name: one(f'<meta property="og:{name}" content="([^"]+)">')
+        title, text = one('<title>([^<]+)</title>'), one('<meta name="description" content="([^"]+)">')
+        assert NAME in title and og('site_name') == NAME, f'{f.name}: the name is not {NAME}'
+        assert len(title) <= 60 and len(text) <= 160, f'{f.name}: the title or description is too long for a search result'
+        assert not {title, text} & seen, f'{f.name}: another page has the same title or description'
+        seen |= {title, text}
+        assert og('title') == title and og('description') == text, f'{f.name}: the link preview text differs from the page'
+        assert one('<link rel="canonical" href="([^"]+)">') == og('url') == address, f'{f.name}: the address is not {address}'
+        assert og('image').startswith(ADDRESS) and local(og('image')).is_file(), f'{f.name}: the preview picture is missing'
+        for icon in ('icon" type="image/png" sizes="192x192', 'apple-touch-icon'): assert (site / one(f'<link rel="{icon}" href="([^"]+)">')).is_file(), f'{f.name}: an icon is missing'
+        assert len(re.findall('<h1[ >]', page)) == 1, f'{f.name}: a page needs one h1'
+        listed.append(address)
+    assert ADDRESS in listed, 'the home page is hidden from search engines'
+    home = (site / 'index.html').read_text()
+    for item in json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', home, re.S)[1])['@graph']:
+        assert (item['name'], item['url']) == (NAME, ADDRESS), f"structured data: {item['@type']} has another name or address"
+        assert item.get('description', text := re.search('name="description" content="([^"]+)"', home)[1]) == text, 'structured data: the description differs from the page'
+        assert local(item.get('image', ADDRESS)).is_file(), 'structured data: the picture is missing'
+    assert sorted(re.findall('<loc>(.*?)</loc>', (site / 'sitemap.xml').read_text())) == sorted(listed), 'sitemap.xml does not list exactly the pages of the site'
+    assert f'Sitemap: {ADDRESS}sitemap.xml' in (site / 'robots.txt').read_text(), 'robots.txt does not point to the sitemap'
 
 
 def check_units(b, url):
@@ -269,6 +303,7 @@ def main():
             for check in checks: check(b, url); print('ok', check.__name__.replace('check_', '').replace('_', ' '))
 
     check_layers(); print('ok layers')
+    check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
         lessons = [pool.submit(paint_lesson, url, i) for i in (0, 1)]
         groups = [pool.submit(group, check_units, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_touch, check_screens)]
