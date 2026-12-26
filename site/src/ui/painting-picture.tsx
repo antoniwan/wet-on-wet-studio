@@ -1,11 +1,11 @@
 import {useEffect, useRef, useState} from 'react';
-import {CANVAS} from '../data/canvas.ts';
-import type {PaintingRecord} from '../saves/library.ts';
+import {sizeOf, type PaintingRecord} from '../saves/library.ts';
 import {useStudio} from './context.ts';
 
 /** The picture of a painting. It is read only when it comes near the screen. */
-export function PaintingPicture({record: {id, updated}}: {record: PaintingRecord}) {
-  const {library} = useStudio().studio.keeper,
+export function PaintingPicture({record}: {record: PaintingRecord}) {
+  const {id, updated} = record,
+    {library} = useStudio().studio.keeper,
     image = useRef<HTMLImageElement>(null),
     [url, setUrl] = useState<string>();
   useEffect(() => {
@@ -29,5 +29,5 @@ export function PaintingPicture({record: {id, updated}}: {record: PaintingRecord
       near.disconnect();
     };
   }, [library, id, updated]);
-  return <img ref={image} data-picture={id} src={url} alt="" width={CANVAS.width} height={CANVAS.height} />;
+  return <img ref={image} data-picture={id} src={url} alt="" {...sizeOf(record)} />;
 }

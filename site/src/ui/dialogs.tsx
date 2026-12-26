@@ -1,8 +1,6 @@
-import {CANVAS, STARTS, type StartKey} from '../data/canvas.ts';
 import {SHORTCUTS} from '../data/keys.ts';
 import {PAINTS} from '../data/paints.ts';
 import {lessonName} from '../lessons/index.ts';
-import {keysOf} from '../typed.ts';
 import {Button, ButtonLink} from './components/button.tsx';
 import {Choices} from './components/choices.tsx';
 import {Dialog} from './components/dialog.tsx';
@@ -19,7 +17,7 @@ const LINKS = (
 
 export function HelpDialog({onClose}: {onClose: () => void}) {
   return (
-    <Dialog id="dhelp" title="Help" onClose={onClose} actions={LINKS} wide>
+    <Dialog id="dhelp" title="Help" onClose={onClose} actions={LINKS} size="wide">
       <dl>
         <div>
           <dt>Load</dt>
@@ -79,34 +77,6 @@ export function HelpDialog({onClose}: {onClose: () => void}) {
   );
 }
 
-interface NewCanvasProps {
-  hasPaint: boolean;
-  onChoose: (kind: StartKey) => void;
-  onClose: () => void;
-}
-export function NewCanvasDialog({hasPaint, onChoose, onClose}: NewCanvasProps) {
-  return (
-    <Dialog
-      id="dnew"
-      title="New canvas"
-      onClose={answer => {
-        onClose();
-        if (answer) onChoose(answer as StartKey);
-      }}
-    >
-      <p className="note" id="newnote">
-        {hasPaint ? 'The current painting stays saved.' : 'Choose a surface.'}
-      </p>
-      <Choices
-        items={keysOf(STARTS).map(kind => {
-          const {label, note, ground} = STARTS[kind];
-          return {value: kind, label, note, surface: ground};
-        })}
-      />
-    </Dialog>
-  );
-}
-
 interface NotSavedProps {
   reason: string;
   onRetry: () => void;
@@ -138,15 +108,18 @@ export function NotSavedDialog({reason, onRetry, onPicture, onClose}: NotSavedPr
   );
 }
 
-/** @param onClose gets 'new', 'keep' or '' */
-export function LessonDialog({id, onClose}: {id: string; onClose: (answer: string) => void}) {
+/** @param canKeep false if the canvas has another size than the lessons
+    @param onClose gets 'new', 'keep' or '' */
+export function LessonDialog({id, canKeep, onClose}: {id: string; canKeep: boolean; onClose: (answer: string) => void}) {
   return (
     <Dialog id="dlesson" title={`Change to ${lessonName(id)}?`} onClose={onClose}>
-      <p className="note">There is paint on this canvas.</p>
+      <p className="note">
+        There is paint on this canvas.{!canKeep && ' It has another size than the lesson, so the lesson needs a new one.'}
+      </p>
       <Choices
         items={[
           {value: 'new', label: 'New canvas', note: 'The current painting stays saved.'},
-          {value: 'keep', label: 'Keep this canvas', note: 'The painting then belongs to the new lesson.'},
+          ...(canKeep ? [{value: 'keep', label: 'Keep this canvas', note: 'The painting then belongs to the new lesson.'}] : []),
         ]}
       />
     </Dialog>
@@ -165,9 +138,9 @@ export function PictureDialog({picture, onClose}: {picture: Picture; onClose: ()
         </ButtonLink>
       }
     >
-      <img id="shot" src={picture.url} alt="The painting" width={CANVAS.width} height={CANVAS.height} />
+      <img id="shot" src={picture.url} alt="The painting" width={picture.width} height={picture.height} />
       <p className="note">
-        PNG, {CANVAS.width} × {CANVAS.height} pixels.
+        PNG, {picture.width} × {picture.height} pixels.
         <span className="touch"> You can also press and hold the picture to save it.</span>
       </p>
     </Dialog>

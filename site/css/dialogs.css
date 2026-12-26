@@ -182,8 +182,7 @@ dialog::backdrop {
 }
 /* on a phone held upright a dialog is attached to the bottom edge */
 @media (max-width: 620px) {
-  .dialog,
-  .dialog.wide {
+  .dialog:not(.full) {
     width: 100%;
     max-width: none;
     margin: auto 0 0;
@@ -201,6 +200,139 @@ dialog::backdrop {
     flex: 1;
   }
 }
+/* ui/start-screen.tsx: what to paint, the size and the surface on the left, and the canvas drawn to scale on the right */
+.dialog.full {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+.starting {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.options legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 600;
+}
+.options.rows {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.options label {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 8px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  cursor: pointer;
+}
+.options.rows label {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.options label:has(:checked) {
+  background: var(--raised);
+  box-shadow: inset 0 0 0 2px var(--on);
+}
+.options label:has(:focus-visible) {
+  outline: 3px solid var(--on);
+  outline-offset: 2px;
+}
+.options:disabled label {
+  opacity: 0.5;
+  cursor: default;
+}
+.options input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.options img,
+.options .blank {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  border-radius: 4px;
+  background: var(--canvas);
+}
+@media (max-height: 640px) {
+  .options img,
+  .options .blank {
+    height: 72px;
+  }
+}
+.options b {
+  display: block;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.options small {
+  display: block;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--dim);
+}
+.shape {
+  display: grid;
+  place-items: center;
+  height: 40px;
+}
+.shape i {
+  background: var(--canvas);
+}
+.scale {
+  display: none;
+}
+@media (min-width: 941px) {
+  .dialog.full .body {
+    flex: 1;
+    grid-template-columns: minmax(0, 620px) minmax(0, 1fr);
+    align-content: stretch;
+    gap: 0 28px;
+    padding-bottom: 0;
+  }
+  .starting {
+    padding-bottom: 20px;
+  }
+  .scale {
+    position: sticky;
+    top: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 12px;
+    height: calc(100dvh - 160px);
+    padding-bottom: 20px;
+    text-align: center;
+  }
+  .scale svg {
+    width: 100%;
+    height: 100%;
+  }
+  .dialog.full footer {
+    justify-content: flex-start;
+  }
+}
+
 /* The Paintings screen fills the screen, and pictures are shown whole. data-size grows with the collection: few, some, many. */
 #gallery {
   width: 100vw;
@@ -260,7 +392,7 @@ dialog::backdrop {
 }
 .wall article {
   width: 100%;
-  max-width: calc((100dvh - 160px) * 4 / 3);
+  max-width: calc((100dvh - 160px) * var(--ratio));
   margin: 0 auto;
 }
 .art {
@@ -276,7 +408,7 @@ dialog::backdrop {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 4/3;
+  aspect-ratio: var(--ratio);
 }
 [aria-current] .art {
   outline: 3px solid var(--on);

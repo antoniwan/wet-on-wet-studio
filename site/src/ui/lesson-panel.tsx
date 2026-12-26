@@ -133,7 +133,7 @@ const FreeText = () => (
 export function LessonPanel({closed, onToggle, resultShown, onResult, onPalette, onHelp}: PanelProps) {
   const {studio} = useStudio(),
     {course, player, painting} = studio,
-    [choosing, setChoosing] = useState(course.isNew),
+    [pickerOpen, setPickerOpen] = useState<boolean | null>(null), // null: open until a lesson has been chosen
     [wanted, setWanted] = useState<string | null>(null), // lesson that the dialog asks about
     [read, setRead] = useState({place: '', at: 0}), // the action that is shown in full, and the step it belongs to
     panel = useRef<HTMLElement>(null);
@@ -152,14 +152,14 @@ export function LessonPanel({closed, onToggle, resultShown, onResult, onPalette,
       setWanted(id);
       return;
     }
-    setChoosing(false);
+    setPickerOpen(false);
     studio.chooseLesson(id);
   }
   function answer(how: string) {
     setWanted(null);
     if (!how || !wanted) return;
-    setChoosing(false);
-    if (how === 'new') studio.startLesson(wanted);
+    setPickerOpen(false);
+    if (how === 'new') studio.begin(wanted);
     else studio.chooseLesson(wanted);
   }
   function go(index: number) {
@@ -168,6 +168,7 @@ export function LessonPanel({closed, onToggle, resultShown, onResult, onPalette,
   }
 
   const {lesson, step, index} = course,
+    choosing = pickerOpen ?? course.isNew,
     place = `${course.id} ${index}`,
     reading: Reading = {at: read.place === place ? read.at : 0, onRead: at => setRead({place, at})};
   const card = (id: string, name: string, picture: ReactNode) => (
@@ -177,7 +178,7 @@ export function LessonPanel({closed, onToggle, resultShown, onResult, onPalette,
     </button>
   );
   function openOrClose() {
-    setChoosing(false);
+    setPickerOpen(false);
     onToggle();
   }
   const toggle = (
@@ -202,7 +203,7 @@ export function LessonPanel({closed, onToggle, resultShown, onResult, onPalette,
     <>
       <section id="pLesson" ref={panel} aria-label="Lesson" className={choosing ? 'choosing' : ''} {...focus}>
         <div className="row" id="lessonbar">
-          <button id="chg" aria-controls="pick" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
+          <button id="chg" aria-controls="pick" aria-expanded={choosing} onClick={() => setPickerOpen(!choosing)}>
             {course.name + (choosing ? ' ▴' : ' ▾')}
           </button>
           <span id="where">
@@ -241,7 +242,7 @@ export function LessonPanel({closed, onToggle, resultShown, onResult, onPalette,
           )}
         </div>
       </section>
-      {wanted && <LessonDialog id={wanted} onClose={answer} />}
+      {wanted && <LessonDialog id={wanted} canKeep={painting.fitsLessons || wanted === FREE.id} onClose={answer} />}
     </>
   );
 }

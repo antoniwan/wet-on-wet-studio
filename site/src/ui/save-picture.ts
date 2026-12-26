@@ -4,6 +4,8 @@ import type {Studio} from '../studio/studio.ts';
 export interface Picture {
   url: string;
   filename: string;
+  width: number;
+  height: number;
 }
 
 /** On claude.ai a page may not download by itself, so the host is asked. */
@@ -26,6 +28,7 @@ window.claude?.use?.('downloads').then(
 /** The painting as a PNG for the visitor to download, or null if the host has taken care of it. */
 export async function savePicture({painting, keeper, course}: Studio<Keeper>): Promise<Picture | null> {
   const url = painting.picture('image/png'),
+    {width, height} = painting.surface,
     filename =
       (keeper.name || course.name)
         .replace(/[^\p{L}\p{N} _-]/gu, '')
@@ -42,5 +45,5 @@ export async function savePicture({painting, keeper, course}: Studio<Keeper>): P
       if (/declin|cancel|denied/i.test((code || '') + (message || ''))) return null;
     }
   }
-  return {url, filename};
+  return {url, filename, width, height};
 }
