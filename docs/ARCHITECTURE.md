@@ -43,7 +43,7 @@ Outside the layers:
 
 - `useWatch(object)` makes a component watch an object. The component then reads what it needs from the object itself. A component must watch every object that it reads.
 - `useStudio()` gives a component the studio, the stage, the settings and the messages.
-- `App` keeps only what belongs to the interface: which view and dialog are open, and whether colours show as greys. A panel does not act on another panel: `App` passes the action on.
+- `App` keeps only what belongs to the interface: which view, panels and dialog are open, zen mode, and whether colours show as greys. A panel does not act on another panel: `App` passes the action on.
 - `Palette` is not observable, because strokes change its paint all the time: whoever changes it calls `stage.refresh()`.
 - What happens on every frame is too frequent for `notify()`. `Player.onFrame` has one listener, set in `create-studio.ts`. `Stage.drawn` tells the brush and palette components that a frame was drawn, at most once per frame.
 - React does not draw the paint. The two canvases that hold it, and the message line, are made in `create-studio.ts`, and `ui/easel.tsx` and `ui/palette-panel.tsx` put them in the page. They stay the same elements for the whole visit.
@@ -121,7 +121,7 @@ IndexedDB `wow-studio`, version 2:
 | `pixels` | painting id | `{colour, thick}` as Float32Array (17 MB), or `{packed: true, colour, thick}` gzipped (about 10 MB) |
 | `pictures` | painting id | Full-size JPEG data URL for the Paintings screen |
 
-localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself), `wow-current` (open painting), `wow-view` (sorting and grouping).
+localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself), `wow-current` (open painting), `wow-panels` (which panels are open), `wow-view` (sorting and grouping).
 
 - Version 1 held one painting in store `s`, key `cv`. The upgrade in `database.ts` moves it in as the first painting, in one transaction.
 - `Keeper` saves 0.9 s after the last change, when the page is hidden, and before switching. If a save fails, it shows a message and does not switch. If a painting cannot be opened, the one on the canvas stays open.
@@ -136,7 +136,9 @@ localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself)
 
 ## Layout
 
-The page does not scroll. On wide screens everything is visible: the canvas with the lesson below it, and the brush and palette beside it. On compact screens the brush in use is below the canvas, and under it the palette, the brush settings or the lesson (the `view` of `ui/app.tsx`). A lesson step shows one of four texts at a time, because the space is small and hidden text was missed. On phones held upright (up to 620 px wide) a lesson step puts its buttons and brushes first and the row with the lesson name below them, so that the demo button and the first two brushes fit at 390 x 664; `tests/check.py` checks every step. The media query for compact screens is in `css/layout.css`, `css/bench.css` and `css/lesson.css`: change all three together.
+The page does not scroll. On wide screens everything is visible: the canvas with the lesson below it, and the brush and palette beside it. On compact screens the brush in use is below the canvas, and under it the palette, the brush settings or the lesson (the `view` of `ui/app.tsx`). A lesson step shows one of four texts at a time, because the space is small and hidden text was missed. On phones held upright (up to 620 px wide) a lesson step puts its buttons and brushes first and the row with the lesson name below them, so that the demo button and the first two brushes fit at 390 x 664; `tests/check.py` checks every step. The media query for compact screens is in `css/layout.css`, `css/bench.css` and `css/lesson.css`, and the opposite of it in `css/focus.css` and `ui/use-wide.ts`: change them all together.
+
+On wide screens the lesson and the brush settings can be closed. The closed lesson is a bar with the step, its colours, the demo buttons and one action at a time (`StepBar` in `ui/lesson-panel.tsx`); the closed brush settings are one row (`ui/brush-summary.tsx`). The open lesson shows one action in full and one line of each of the others; compact screens and the print page show the whole list. Zen mode shows the canvas at full height with a strip beside it for the brush and the palette, on wide screens and on phones held sideways. On other compact screens it only removes the lesson and most of the header. Zen mode is not stored, the closed panels are. The styles for all this are in `css/focus.css`.
 
 While a step's colour is being mixed on a wide screen, the target takes the place of the "Effect on colour" band, because the brush area is at most 300 px high.
 
@@ -176,7 +178,7 @@ Vercel tells search engines not to index preview deployments, so only the public
 - titles, descriptions, addresses, icons, sitemap and structured data of every page
 - `unit.ts`: data (values only, complete, every demo joined to a step), engine, palette piles, lesson data, sorting and grouping, packing
 - lesson renders compared with `golden.json`, a coarse colour grid. This detects a change in the paint, not whether it looks right. After an intended change, look at the images and run `--accept`
-- painting, undo, demos and downloads; loading and mixing on the palette, pressure and angle; saving, switching, deleting and folders; one painting in two tabs; the upgrade from version 1; touch; the layout at four phone and tablet sizes and five computer sizes
+- painting, undo, demos and downloads; loading and mixing on the palette, pressure and angle; saving, switching, deleting and folders; one painting in two tabs; the upgrade from version 1; touch; the layout at four phone and tablet sizes and five computer sizes; closed panels and zen mode at the same sizes
 - failed, slow and blocked storage, and paintings deleted in another tab; room for the mix beside Wash at six window sizes
 - trying a stroke again after undo, undo during a stroke, palette restore, changing lessons, mixing a step's colour, pausing a demo, keyboard focus, a failed save, and the print page
 - no page errors and no requests to other sites

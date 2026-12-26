@@ -23,6 +23,8 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - DONE: changes from a review by six simulated reviewers (Claude agents in set roles, not real users). Defects: undo during a stroke, undo now restores the brush, changing lessons keeps the old painting under its own lesson, palette restore, a lasting "Not saved" button, keyboard focus, layout at 125% and 150% zoom. Lessons: tool position and pressure per step, guides that show the motion, finished-step pictures, problems and remedies, demo pause and slow. Colour: mix it yourself, small amounts, values. A print page per lesson.
 - DONE: a review of the code by five Claude agents (data, structure, repetition, defects, interface). Defects fixed: a painting that failed to open could block all painting, a stroke made while the page loaded was replaced, the first click after typing a name was lost, the lesson of a painting could be wrong, blocked storage gave no message, and keyboard focus was lost in Paintings. `check_recovery` in `tests/check.py` covers them.
 - DONE: lesson instructions rewritten as numbered actions with a check at the end of each step, after the owner followed the lessons and got different pictures. Guides mark the whole area that the demo paints. Trunk and branches are separate brush buttons. The demos paint the same as before. Tested with scripted strokes only, which used the demos' positions.
+- DONE: panels that close to one line, and zen mode (2026-12-26). The owner chose both from mock-ups. Phones keep their three views, because the lesson and the palette do not fit together in 664 px of height.
+- NEXT: a start screen where the canvas size is chosen. The owner chose it from mock-ups too. Every saved painting has to store its size first.
 - PLANNED, rules not decided: two modes with the same paint behaviour and different consequences, for example no undo.
 - NOT STARTED: the items under "Known weak spots". Ask the owner first.
 
@@ -32,6 +34,7 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - React draws only the interface. Why: the paint engine changes pixels many times a second and has nothing for React to do.
 - The build bundles but does not minify. Why: the owner wanted no bundling or minifying. Vite needs the first, not the second, so the published code can still be read.
 - No ESLint. Why: its TypeScript plugin did not support TypeScript 7 when this was set up. `tsc` in strict mode and `tests/check.py` do the checking.
+- Closed panels are kept for the next visit, zen mode is not. Why: a page that opens without its header and lesson is hard to understand.
 - Demos run on the real engine on the learner's own canvas, as one undo entry. Why: they prove the result is reachable with the same tools.
 - Each step has a "With real paint" note. Why: transfer to physical painting is the point.
 - The page does not use Bob Ross's name, likeness or quotes.
