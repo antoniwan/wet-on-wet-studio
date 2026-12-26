@@ -10,6 +10,9 @@
 | `site/public/` | Files published as they are: pictures, font, licenses, `robots.txt`, `sitemap.xml` |
 | `site/dist/` | The built site. Not in git |
 | `site/vercel.json` | How Vercel builds the site |
+| `package.json` | The version, the libraries and the commands |
+| `CHANGELOG.md` | What changed in each version |
+| `.github/workflows/release.yml` | Makes the GitHub release of a new version |
 | `vite.config.ts` | How Vite builds it. The code is bundled but not minified, with source maps |
 
 `npm run build` runs `tsc`, which only checks types, and then Vite. An import names the file with its ending, `.ts` or `.tsx`.
@@ -64,6 +67,7 @@ Outside the layers:
 | `storage.ts` | Names in IndexedDB and localStorage, and the default of every setting |
 | `paintings.ts` | When the Paintings screen shows more controls, and their labels |
 | `feedback.ts` | Types of feedback, the address of the issues page, and the limits of the text |
+| `version.ts` | The version, read from `package.json`, and the address of the changelog |
 | `lessons/` | Texts, kits, holds and guides of each lesson, free painting, and the list of supplies |
 
 - Order matters. `PAINTS` sets the order in which mixes are recorded, `TOOLS` sets keys 1 to 8, and the order inside a mix sets the order in which it is added up. Changing any of them can change the paint slightly.
@@ -181,13 +185,29 @@ Each page in `site/` has its own title, description, canonical address, Open Gra
 
 Vercel tells search engines not to index preview deployments, so only the public address can appear in results.
 
+## Versions
+
+Numbers have the form major.minor.patch. The first that applies decides:
+
+| Part | Raise it when |
+|---|---|
+| Major | Older saved paintings are lost or cannot be opened, or the change cannot be rolled back: the version before it could not open what the new one has saved |
+| Minor | There is something new, or something works in a different way |
+| Patch | Something is repaired |
+
+- Raising `version` in `data/storage.ts` is always a major change, because a browser refuses to open a database with an older version number than it has. So is a new format of the stored paint.
+- Every pull request that changes the published site raises the version, because every merge is published. Changes to only documents or tests do not.
+- Set it with `npm version minor --no-git-tag-version` (or `major`, `patch`). That changes `package.json` and `package-lock.json`, the only places that hold the number. Add an entry at the top of `CHANGELOG.md` with the same number and the date, in words for people who paint. `tests/check.py` compares the three.
+- If `main` got a new version in the meantime, merge it and count up from there.
+- After the merge, `release.yml` makes the tag (`v1.2.0`) and the GitHub release, with the text of the changelog entry. Do not make them by hand.
+
 ## How to
 
 - **Add a lesson:** write its texts in a file like `data/lessons/dusk.ts` and list it in `data/lessons/index.ts`. Write its demos in a file like `lessons/demos/dusk.ts`, with the same step ids, and list them in `lessons/index.ts`. Add a picture in `site/public/images/`, then run `tests/check.py --accept` once the images look right. That also writes the pictures of the finished steps to `site/public/images/steps/`. `data/lessons/common.ts` describes the fields of a step. `print.html` prints any lesson from the same data.
 - **Add a paint:** add it at the end of `PAINTS` in `data/paints.ts`, and give it a place in `rows` in `data/palette.ts`. Both rows are full, so also change `first` and `apart` there and the width of the names in `css/bench.css`. Piles must be more than 80 px apart, because a tap reaches 40 px.
 - **Add a component:** write it in `ui/`, or in `ui/components/` if more than one part of the page uses it. Give it what it needs as props, or let it watch state with `useStudio()` and `useWatch()`. Its styles go in `site/css/`, with the colours from `tokens.css`.
 - **Add a canvas size:** add it to `SIZES` in `data/canvas.ts`. Removing one does not affect saved paintings, because each keeps its own width and height.
-- **Change stored data:** raise `version` in `data/storage.ts` and add a block to `upgrade` in `saves/database.ts`. Never drop a store before its data has moved. Add a check like `check_upgrade`.
+- **Change stored data:** raise `version` in `data/storage.ts` and add a block to `upgrade` in `saves/database.ts`. Never drop a store before its data has moved. This is a new major version. Add a check like `check_upgrade`.
 - **Change the address or the name:** replace it in every file with the commands below, then run `tests/check.py`. It fails if any page, the sitemap or `robots.txt` still differs. Read "Hosting" in `HANDOFF.md` first: saved paintings do not move to a new address.
 
       git grep -lI "wet-on-wet-studio.vercel.app" -- site tests README.md HANDOFF.md | xargs perl -pi -e 's/wet-on-wet-studio\.vercel\.app/NEW-ADDRESS/g'
@@ -201,6 +221,7 @@ Vercel tells search engines not to index preview deployments, so only the public
 `tests/check.py` builds the site and then runs everything in Chrome. It tests the pages as built, from `site/dist`. Vite serves the source, set up in `tests/vite.config.ts`, for the tests that import single modules: units, lesson renders and touch.
 
 - types and build
+- that `package.json`, `package-lock.json` and `CHANGELOG.md` give the same version, and that Help shows it
 - that imports follow the layers, that only `ui/` uses React, and that the names of paints, tools and lessons, the canvas width and the `wow-` keys are not repeated in the code
 - titles, descriptions, addresses, icons, sitemap and structured data of every page
 - `unit.ts`: data (values only, complete, every demo joined to a step), engine, palette piles, lesson data, sorting and grouping, packing

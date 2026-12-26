@@ -93,6 +93,7 @@ def check_layers():
         assert layer == 'ui' or f.suffix == '.ts' and not re.search(r"""from ["']react""", code), f'{f.relative_to(ROOT)}: only ui/ uses React'
         for line, link in re.findall(r"""^(.*?\b(?:from|import)\s*\(?\s*["'`](\.[^"'`]+)["'`].*)$""", code, re.M):
             target = (f.parent / link).resolve(); assert target.is_file(), f'{f.relative_to(ROOT)} imports {link}, which does not exist'
+            if target == ROOT / 'package.json' and f == src / 'data/version.ts': continue   # the one place that holds the version
             target = target.relative_to(src).parts[0]
             if target in BESIDE and layer != 'data': continue
             if target == 'create-studio.ts' and layer == 'ui' and line.startswith('import type'): continue   # the type of what App is given
@@ -120,6 +121,15 @@ def check_data_in_one_place():
     assert width * 3 == height * 4, 'the styles draw the canvas 4 wide by 3 high'
     density = int(re.search(r'density: (\d+)', (ROOT / 'site/src/data/canvas.ts').read_text())[1])
     assert f'{int(width) * density} by {int(height) * density} pixels' in (ROOT / 'site/credits.html').read_text(), 'credits.html gives another canvas size'
+
+
+def check_version():
+    """package.json holds the version. The lock file and the newest entry of the changelog must agree, or the release gets the wrong text."""
+    version, lock = (json.loads((ROOT / f).read_text()) for f in ('package.json', 'package-lock.json')); version = version['version']
+    assert re.fullmatch(r'\d+\.\d+\.\d+', version), version
+    assert lock['version'] == lock['packages']['']['version'] == version, f'package-lock.json does not have version {version}: use npm version'
+    listed = re.findall(r'^## (.+)$', (ROOT / 'CHANGELOG.md').read_text(), re.M); assert re.fullmatch(re.escape(version) + r' \(\d{4}-\d\d-\d\d\)', listed[0]), f'CHANGELOG.md begins with {listed[0]}, not with version {version} and its date'
+    order = [tuple(map(int, l.split()[0].split('.'))) for l in listed]; assert order == sorted(set(order), reverse=True), f'versions in CHANGELOG.md are out of order: {listed}'
 
 
 def check_search_tags():
@@ -433,7 +443,8 @@ def check_feedback(b, url):
     assert asked(tab)['title'] == 'Idea: El pincel no carga & "salta" #1 🎨' and asked(tab)['body'] == f'{text}\n\n---\n' + '\n'.join(f'- {d}' for d in shown), asked(tab)
     assert tab.evaluate('window.opener') is None, 'GitHub gets a hold on the studio'; tab.close(); assert 'new tab' in note(p)
     # closed and opened again: the text is still there. Without the details only the text goes
-    p.click('#dfeedback .icon-button'); p.click('#help'); p.click('#dhelp [value="feedback"]'); assert p.page.input_value('#dfeedback textarea') == text, 'the text was lost'
+    p.click('#dfeedback .icon-button'); p.click('#help'); version = json.loads((ROOT / 'package.json').read_text())['version']; assert f'Version {version}.' in p.page.inner_text('#version') and shown[0] == f'Version: {version}', shown
+    p.page.locator('#version').scroll_into_view_if_needed(); p.page.screenshot(path=OUT / 'screen-help-version.png'); p.click('#dhelp [value="feedback"]'); assert p.page.input_value('#dfeedback textarea') == text, 'the text was lost'
     p.page.uncheck('[name="details"]'); p.page.fill('#dfeedback textarea', 'x' * 200)
     with p.context.expect_page() as opened: p.click(send)
     opened.value.wait_for_load_state(); assert asked(opened.value) == {'title': 'Idea: ' + 'x' * 70 + '…', 'body': 'x' * 200}, asked(opened.value); opened.value.close()
@@ -684,6 +695,7 @@ def run_checks(source):
 
     check_layers(); print('ok layers')
     check_data_in_one_place(); print('ok data in one place')
+    check_version(); print('ok version')
     check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
         lessons = [pool.submit(paint_lesson, source, i) for i in range(len(list((ROOT / 'site/src/lessons/demos').glob('*.ts'))))]

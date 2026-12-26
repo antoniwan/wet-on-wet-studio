@@ -1,5 +1,6 @@
 import {SHORTCUTS} from '../data/keys.ts';
 import {PAINTS} from '../data/paints.ts';
+import {CHANGES, VERSION} from '../data/version.ts';
 import {lessonName} from '../lessons/index.ts';
 import {Button, ButtonLink} from './components/button.tsx';
 import {Choices} from './components/choices.tsx';
@@ -79,6 +80,12 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
         </div>
       </dl>
       <p>Your paintings are kept in this browser, on this device.</p>
+      <p className="note" id="version">
+        Version {VERSION}.{' '}
+        <a href={CHANGES} target="_blank" rel="noreferrer">
+          List of changes
+        </a>
+      </p>
     </Dialog>
   );
 }
