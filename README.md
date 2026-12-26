@@ -1,4 +1,4 @@
-# Wet-on-wet studio
+# Sky First
 
 An oil painting simulator for practising wet-on-wet landscape painting in a browser. Plain HTML, CSS and JavaScript modules: no framework, no build step, no server code.
 

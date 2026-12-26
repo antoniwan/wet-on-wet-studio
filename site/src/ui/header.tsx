@@ -20,7 +20,10 @@ export function Header({lessonShown, onLesson, onUnsaved, onPaintings, onNew, on
   useWatch(keeper);
   return (
     <header>
-      <h1>Wet-on-wet studio</h1>
+      <h1>
+        <img src="images/logo.svg" alt="" width={28} height={28} />
+        Sky First
+      </h1>
       <button id="toLesson" aria-pressed={lessonShown} onClick={onLesson}>
         <span id="lessonname">{course.step ? `Step ${course.index + 1}` : 'Lesson'}</span>
       </button>
