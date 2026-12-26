@@ -2,7 +2,7 @@
 
 An oil painting simulator for practising wet-on-wet landscape painting in a browser. Written in TypeScript, with React for the interface and Vite to build it. The paint engine uses no library, and there is no server code.
 
-Use it at https://wet-on-wet-studio.vercel.app
+Use it at https://wet-on-wet-studio.stronghandssoftheart.com
 
 ## Run
 
@@ -27,6 +27,7 @@ Open the address it prints. `npm run build` checks the types and writes the site
 |---|---|
 | [HANDOFF.md](HANDOFF.md) | Goal, status, decisions, known weak spots, what has not been tested |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, paint model, storage, how to add things |
+| [CHANGELOG.md](CHANGELOG.md) | What changed in each version |
 | [CLAUDE.md](CLAUDE.md) | Working rules |
 
 ## License

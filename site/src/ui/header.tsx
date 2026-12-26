@@ -1,5 +1,4 @@
 import {useRef} from 'react';
-import {PICKER_FROM} from '../data/paintings.ts';
 import {Button, IconButton} from './components/button.tsx';
 import {Name} from './components/name.tsx';
 import {useStudio} from './context.ts';
@@ -40,6 +39,7 @@ export function Header({zen, onZen, onUnsaved, onPaintings, onNew, onSave, onHel
     ),
     zenButton = (
       <IconButton
+        key="zen" // the two headers have different buttons at its place, and React would turn it into one of them
         id="zen"
         icon={zen ? 'zenOff' : 'zen'}
         label="Zen mode"
@@ -68,11 +68,12 @@ export function Header({zen, onZen, onUnsaved, onPaintings, onNew, onSave, onHel
       <h1>
         <Name />
       </h1>
+      {/* these two leave the current canvas, the buttons after the line act on it */}
+      <IconButton id="open" icon="paintings" label="Paintings" onClick={onPaintings} />
+      <IconButton id="new" icon="new" label="New canvas" onClick={onNew} />
+      <i className="divider" />
       {unsaved}
       {history}
-      <IconButton id="new" icon="new" label="New canvas" onClick={onNew} />
-      {/* with a single painting there is nothing to pick from */}
-      <IconButton id="open" icon="paintings" label="Paintings" hidden={keeper.library.all.length < PICKER_FROM} onClick={onPaintings} />
       <IconButton id="save" icon="download" label="Save picture" onClick={onSave} />
       {/* only on wide screens: elsewhere it is in Help */}
       <IconButton id="feedback" icon="feedback" label="Send feedback" onClick={onFeedback} />

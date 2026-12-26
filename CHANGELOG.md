@@ -1,0 +1,43 @@
+# Changelog
+
+What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
+
+## 1.1.0 (2026-12-26)
+
+New:
+
+- The palette, the paint on each brush and the last steps of Undo are still there after you reload or come back
+- Zoom: spread two fingers on the canvas, pinch on a touchpad, or hold Ctrl and turn the mouse wheel. The button with the percentage shows the whole canvas again
+- "Paint previous steps" asks where to start, so that it can paint on top of your work instead of replacing it
+- The eraser end of a pen is a clean brush
+
+Changed:
+
+- Mountain lake: the mist is made with taps and has no vertical streaks
+- Evening glow: the reflections follow the shape of the hills
+- Full pen pressure needs full force. Before, 80% was enough
+
+Repaired:
+
+- A palm that touches the canvas before the pen leaves no mark
+- Fingers work again two seconds after a pen was used. Before, they did nothing until a reload
+
+## 1.0.0 (2026-12-26)
+
+The first numbered version. The studio was already public, and changes before this are in pull requests 1 to 23.
+
+What it has:
+
+- Wet-on-wet oil painting in the browser, with eight tools, thirteen paints and liquid white
+- A palette for mixing, in 3D or flat, that shows what each mix is made of
+- Two guided paintings with demos, Mountain lake and Evening glow, and free painting in five canvas sizes
+- Paintings saved in the browser, with names, folders and picture download
+- Panels that close, and zen mode
+- Feedback through GitHub
+
+New in this version:
+
+- The address is now https://wet-on-wet-studio.stronghandssoftheart.com. The earlier address still works, and paintings made there are only there
+- The Paintings button is always shown, beside New canvas
+- Help shows the version number, with a link to this list
+- The technical details of Send feedback include the version

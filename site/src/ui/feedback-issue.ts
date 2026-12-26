@@ -1,6 +1,7 @@
 import {CANVAS} from '../data/canvas.ts';
 import {FEEDBACK_KINDS, ISSUES, TITLE_LENGTH, type FeedbackKind} from '../data/feedback.ts';
 import {TOOLS} from '../data/tools.ts';
+import {VERSION} from '../data/version.ts';
 import type {Studio} from '../studio/studio.ts';
 
 /** What the visitor has written so far. */
@@ -11,11 +12,12 @@ export interface Feedback {
   details: boolean;
 }
 
-/** What helps to repeat a problem: nothing about the visitor, only the browser and what is open in the studio. */
+/** What helps to repeat a problem: nothing about the visitor, only the version, the browser and what is open in the studio. */
 export function technicalDetails({course, hand, painting, palette}: Studio): string[] {
   const {width, height} = painting.surface,
     {lesson} = course;
   return [
+    `Version: ${VERSION}`,
     `Painting: ${course.name}${lesson ? `, step ${course.index + 1} of ${lesson.steps.length}` : ''}`,
     `Canvas: ${width / CANVAS.inch} × ${height / CANVAS.inch} in`,
     `Tool: ${TOOLS[hand.tool].name}`,

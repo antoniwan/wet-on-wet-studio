@@ -16,7 +16,7 @@ DIST = ROOT / 'site' / 'dist'
 GOLDEN = ROOT / 'tests' / 'golden.json'
 TOLERANCE = 4   # of 255, per grid cell
 SETTLE = 1500   # ms: longer than the autosave delay
-ADDRESS = 'https://wet-on-wet-studio.vercel.app/'   # the public address and name: see "Search and link previews" in docs/ARCHITECTURE.md
+ADDRESS = 'https://wet-on-wet-studio.stronghandssoftheart.com/'   # the public address and name: see "Search and link previews" in docs/ARCHITECTURE.md
 NAME = 'Sky First Oil Painting'
 LAYERS = ['data', 'engine', 'lessons', 'studio', 'saves', 'ui']
 BESIDE = ['observable.ts', 'typed.ts']   # every layer after data may use these
@@ -93,6 +93,7 @@ def check_layers():
         assert layer == 'ui' or f.suffix == '.ts' and not re.search(r"""from ["']react""", code), f'{f.relative_to(ROOT)}: only ui/ uses React'
         for line, link in re.findall(r"""^(.*?\b(?:from|import)\s*\(?\s*["'`](\.[^"'`]+)["'`].*)$""", code, re.M):
             target = (f.parent / link).resolve(); assert target.is_file(), f'{f.relative_to(ROOT)} imports {link}, which does not exist'
+            if target == ROOT / 'package.json' and f == src / 'data/version.ts': continue   # the one place that holds the version
             target = target.relative_to(src).parts[0]
             if target in BESIDE and layer != 'data': continue
             if target == 'create-studio.ts' and layer == 'ui' and line.startswith('import type'): continue   # the type of what App is given
@@ -120,6 +121,15 @@ def check_data_in_one_place():
     assert width * 3 == height * 4, 'the styles draw the canvas 4 wide by 3 high'
     density = int(re.search(r'density: (\d+)', (ROOT / 'site/src/data/canvas.ts').read_text())[1])
     assert f'{int(width) * density} by {int(height) * density} pixels' in (ROOT / 'site/credits.html').read_text(), 'credits.html gives another canvas size'
+
+
+def check_version():
+    """package.json holds the version. The lock file and the newest entry of the changelog must agree, or the release gets the wrong text."""
+    version, lock = (json.loads((ROOT / f).read_text()) for f in ('package.json', 'package-lock.json')); version = version['version']
+    assert re.fullmatch(r'\d+\.\d+\.\d+', version), version
+    assert lock['version'] == lock['packages']['']['version'] == version, f'package-lock.json does not have version {version}: use npm version'
+    listed = re.findall(r'^## (.+)$', (ROOT / 'CHANGELOG.md').read_text(), re.M); assert re.fullmatch(re.escape(version) + r' \(\d{4}-\d\d-\d\d\)', listed[0]), f'CHANGELOG.md begins with {listed[0]}, not with version {version} and its date'
+    order = [tuple(map(int, l.split()[0].split('.'))) for l in listed]; assert order == sorted(set(order), reverse=True), f'versions in CHANGELOG.md are out of order: {listed}'
 
 
 def check_search_tags():
@@ -207,9 +217,10 @@ def check_painting(b, url):
 
 
 def check_saves(b, url):
-    p = Page(b, url); assert not p.page.is_visible('#open'), 'the picker shows with nothing to pick'
+    p = Page(b, url); p.click('#open'); p.wait(300); assert 'No paintings yet' in p.page.inner_text('#paintings'), 'an empty Paintings screen does not say so'; p.click('#gclose')
     p.dip('one', 'red'); p.stroke(); first = p.pixels(); p.wait(SETTLE); p.go(); assert p.pixels() == first, 'painting was not kept after reload'
-    assert not p.page.is_visible('#open'), 'the picker shows for one painting'
+    p.click('#open'); p.wait(400); assert p.page.locator('#paintings img').count() == 1 and p.page.inner_text('#gcount') == '1 painting', 'one painting is not shown'
+    p.click('#gnew'); assert p.page.is_visible('#dnew [value="paintings"]'), 'the start screen does not lead back to Paintings'; p.page.keyboard.press('Escape'); p.wait(100)
     p.new_canvas('black'); p.dip('one', 'white'); p.stroke(300); second = p.pixels(); p.wait(SETTLE)
     assert len(p.js(RECORDS)) == 2, 'a new canvas did not become a second painting'
     one, two = [r['id'] for r in sorted(p.js(RECORDS), key=lambda r: r['created'])]
@@ -257,6 +268,20 @@ def check_two_tabs(b, url):
     q.click('#open'); q.click(f'[data-act="open"][data-id="{start}"]'); q.wait(900)
     assert blank in [r['id'] for r in p.js(RECORDS)], 'a painting from the other tab was dropped as blank'
     p.close()
+
+
+def check_header(b, url):
+    """Every button of the header is on screen and wide enough to tap, also with "Not saved"."""
+    for w, h in ((320, 568), (360, 640), (375, 553), (390, 664), (430, 740), (667, 331), (750, 342), (820, 1106), (1280, 680)):
+        p = Page(b, url, viewport={'width': w, 'height': h}, has_touch=w < 900, is_mobile=w < 900)
+        for unsaved in (False, True):
+            if unsaved: p.js("() => { IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError') } }"); p.stroke(); p.wait(SETTLE); assert p.page.is_visible('#unsaved'); p.problems.clear()
+            boxes = p.js("() => [...document.querySelectorAll('header button, header .divider, #views')].filter(e => e.offsetParent && (e.id !== 'views' || innerWidth > innerHeight)).map(e => { const r = e.getBoundingClientRect(); return {id: e.id || e.className, left: r.left, right: r.right} }).sort((a, b) => a.left - b.left)")
+            names = [r['id'] for r in boxes]; p.page.screenshot(path=OUT / f"header-{w}{'-unsaved' if unsaved else ''}.png")
+            assert names[(at := names.index('divider')) - 2:at] == ['open', 'new'], f'Paintings and New canvas are not before the line at {w}x{h}: {names}'
+            assert boxes[0]['left'] >= 0 and boxes[-1]['right'] <= w and all(a['right'] <= b['left'] + .5 for a, b in zip(boxes, boxes[1:])), f'the header does not fit at {w}x{h}: {boxes}'
+            assert all(r['right'] - r['left'] >= 34 for r in boxes if r['id'] != 'divider'), f'a button of the header is too narrow at {w}x{h}: {boxes}'
+        p.close()
 
 
 def check_big_collection(b, url):
@@ -433,7 +458,8 @@ def check_feedback(b, url):
     assert asked(tab)['title'] == 'Idea: El pincel no carga & "salta" #1 🎨' and asked(tab)['body'] == f'{text}\n\n---\n' + '\n'.join(f'- {d}' for d in shown), asked(tab)
     assert tab.evaluate('window.opener') is None, 'GitHub gets a hold on the studio'; tab.close(); assert 'new tab' in note(p)
     # closed and opened again: the text is still there. Without the details only the text goes
-    p.click('#dfeedback .icon-button'); p.click('#help'); p.click('#dhelp [value="feedback"]'); assert p.page.input_value('#dfeedback textarea') == text, 'the text was lost'
+    p.click('#dfeedback .icon-button'); p.click('#help'); version = json.loads((ROOT / 'package.json').read_text())['version']; assert f'Version {version}.' in p.page.inner_text('#version') and shown[0] == f'Version: {version}', shown
+    p.page.locator('#version').scroll_into_view_if_needed(); p.page.screenshot(path=OUT / 'screen-help-version.png'); p.click('#dhelp [value="feedback"]'); assert p.page.input_value('#dfeedback textarea') == text, 'the text was lost'
     p.page.uncheck('[name="details"]'); p.page.fill('#dfeedback textarea', 'x' * 200)
     with p.context.expect_page() as opened: p.click(send)
     opened.value.wait_for_load_state(); assert asked(opened.value) == {'title': 'Idea: ' + 'x' * 70 + '…', 'body': 'x' * 200}, asked(opened.value); opened.value.close()
@@ -472,7 +498,7 @@ def check_recovery(b, url):
     # the lesson is saved with the painting, also without another stroke
     p.click('#chg'); p.click('[data-l="dusk"]'); p.click('#dlesson [value="keep"]'); p.wait(300); assert lessons(p) == ['dusk', 'free'], lessons(p)
     # another tab chose another lesson: this painting comes back with its own
-    p.js("localStorage.setItem('wow-lesson', '\"lake\"')"); p.go(); assert 'Evening glow' in p.page.inner_text('#chg'), p.page.inner_text('#chg')
+    p.js("localStorage.setItem('wow-lesson', '\"lake\"')"); p.go(); p.page.wait_for_selector('#chg:has-text("Evening glow")')   # once the painting is open, which takes longer on a busy computer
     # undo while a painting opens does not change which lesson it belongs to
     p.stroke(); p.click('#open'); p.click(f'[data-act="open"][data-id="{one}"]'); p.page.keyboard.press('Control+z'); p.wait(SETTLE); assert lessons(p) == ['dusk', 'free'], lessons(p)
     # a painting that could not be saved is deleted: nothing is unsaved any more
@@ -483,7 +509,7 @@ def check_recovery(b, url):
     # the same when opening saves something first, and a painting that nobody painted on is dropped with its button
     p.new_canvas(); p.dip('one', 'red'); p.stroke(); p.wait(SETTLE); gone = p.js("JSON.parse(localStorage.getItem('wow-current'))"); p.click('#open'); p.click(f'[data-act="open"][data-id="{one}"]'); p.wait(700)
     p.js(erase, two); p.click('#chg'); p.click('[data-l="lake"]'); p.click('#dlesson [value="keep"]'); p.click('#next'); p.click('[data-do="show"]'); p.wait(300); p.click('#open'); p.page.wait_for_selector(f'[data-act="open"][data-id="{gone}"]'); p.js(erase, gone); p.click(f'[data-act="open"][data-id="{gone}"]'); p.wait(600); p.stroke(350); p.wait(SETTLE); assert len(p.js(RECORDS)) == 1, 'a failed open made a copy'
-    p.new_canvas(); p.wait(SETTLE); p.click('#open'); p.click(f'[data-act="open"][data-id="{one}"]'); p.wait(900); assert len(p.js(RECORDS)) == 1 and not p.page.is_visible('#open')
+    p.new_canvas(); p.wait(SETTLE); p.click('#open'); p.click(f'[data-act="open"][data-id="{one}"]'); p.wait(900); assert len(p.js(RECORDS)) == 1, 'an untouched canvas was not dropped'
     # a stroke made before the last painting has loaded is kept
     slow = "const all = IDBObjectStore.prototype.getAll; IDBObjectStore.prototype.getAll = function () { const real = all.call(this), late = {}; real.onsuccess = () => setTimeout(() => { late.result = real.result; late.onsuccess() }, 1500); return late }"
     p.context.add_init_script(slow); p.go(); p.dip('one', 'red'); p.stroke(450); early = p.pixels(); p.wait(3000)
@@ -773,10 +799,11 @@ def run_checks(source):
 
     check_layers(); print('ok layers')
     check_data_in_one_place(); print('ok data in one place')
+    check_version(); print('ok version')
     check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
         lessons = [pool.submit(paint_lesson, source, i) for i in range(len(list((ROOT / 'site/src/lessons/demos').glob('*.ts'))))]
-        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_screens, check_practice, check_feedback), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
+        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_feedback), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
         grids = {}
         for f in lessons: grid, times = f.result(); grids |= grid; print('\n'.join(times))
         if '--accept' in sys.argv: GOLDEN.write_text(json.dumps(grids, separators=(',', ':')) + '\n'); print('recorded a new reference')

@@ -1,0 +1,21 @@
+# Makes the GitHub release and tag of a new version, with its text from CHANGELOG.md. Does nothing if it exists already.
+name: Release
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version package.json)
+          if gh release view "v$version" > /dev/null 2>&1; then echo "$version is released already"; exit 0; fi
+          awk -v heading="## $version " 'index($0, "## ") == 1 {on = index($0, heading) == 1; next} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          grep -q . "$RUNNER_TEMP/notes.md" || { echo "CHANGELOG.md has no text for $version"; exit 1; }
+          gh release create "v$version" --target "$GITHUB_SHA" --title "$version" --notes-file "$RUNNER_TEMP/notes.md"

@@ -10,6 +10,9 @@
 | `site/public/` | Files published as they are: pictures, font, licenses, `robots.txt`, `sitemap.xml` |
 | `site/dist/` | The built site. Not in git |
 | `site/vercel.json` | How Vercel builds the site |
+| `package.json` | The version, the libraries and the commands |
+| `CHANGELOG.md` | What changed in each version |
+| `.github/workflows/release.yml` | Makes the GitHub release of a new version |
 | `vite.config.ts` | How Vite builds it. The code is bundled but not minified, with source maps |
 
 `npm run build` runs `tsc`, which only checks types, and then Vite. An import names the file with its ending, `.ts` or `.tsx`.
@@ -64,6 +67,7 @@ Outside the layers:
 | `storage.ts` | Names in IndexedDB and localStorage, and the default of every setting |
 | `paintings.ts` | When the Paintings screen shows more controls, and their labels |
 | `feedback.ts` | Types of feedback, the address of the issues page, and the limits of the text |
+| `version.ts` | The version, read from `package.json`, and the address of the changelog |
 | `lessons/` | Texts, kits, holds and guides of each lesson, free painting, and the list of supplies |
 
 - Order matters. `PAINTS` sets the order in which mixes are recorded, `TOOLS` sets keys 1 to 8, and the order inside a mix sets the order in which it is added up. Changing any of them can change the paint slightly.
@@ -164,13 +168,13 @@ localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself)
 - One painting can be open in two tabs. Returning to a tab loads the newer version if there is nothing unsaved there, which clears its undo history. If both tabs have new strokes, `Library.save` finds that the stored `updated` time is not the one this tab continued from, and saves this version as a separate painting.
 - Switching paintings clears the undo history.
 
-`saves/arrange.ts` decides, from the numbers in `data/paintings.ts`, when the Paintings screen shows more controls: sorting from 6 paintings, folders and grouping from 12 (grouped by month at first) or as soon as a folder exists. `ui/header.tsx` shows the Paintings button from 2 paintings. The Folder field is one of those controls, so the first folder can only be made from 12 paintings.
+`saves/arrange.ts` decides, from the numbers in `data/paintings.ts`, when the Paintings screen shows more controls: sorting from 6 paintings, folders and grouping from 12 (grouped by month at first) or as soon as a folder exists. The Paintings button in the header is always there, because it is the way back from a lesson; with no paintings, the screen says so. The Folder field is one of those controls, so the first folder can only be made from 12 paintings.
 
 ## Layout
 
 The page does not scroll. On wide screens everything is visible: the canvas with the lesson below it, and the brush and palette beside it. On compact screens the brush in use is below the canvas, and under it the palette, the brush settings or the lesson (the `view` of `ui/app.tsx`). A lesson step shows one of four texts at a time, because the space is small and hidden text was missed. On phones held upright (up to 620 px wide) a lesson step puts its buttons and brushes first and the row with the lesson name below them, so that the demo button and the first two brushes fit at 390 x 664; `tests/check.py` checks every step. The tabs for the three views (`ui/views.tsx`) are at the bottom, or in the header on a phone held sideways. The media query for compact screens is in `css/layout.css`, `css/bench.css` and `css/lesson.css`, and the opposite of it in `css/focus.css` and `ui/use-wide.ts`: change them all together.
 
-On wide screens the lesson and the brush settings can be closed. The closed lesson is a bar with the step, its colours, the demo buttons and one action at a time (`StepBar` in `ui/lesson-panel.tsx`); the closed brush settings are one row (`ui/brush-summary.tsx`). The open lesson shows one action in full and one line of each of the others; compact screens and the print page show the whole list. Zen mode shows the canvas at full height with a strip beside it for the brush and the palette, on wide screens and on phones held sideways. On other compact screens it only removes the lesson and most of the header. Zen mode is not stored, the closed panels are. The button that opens zen mode also closes it and does not move (`stays` in `tests/check.py`); the same goes for the button of the brush settings. The styles for all this are in `css/focus.css`.
+On wide screens the lesson and the brush settings can be closed. The closed lesson is a bar with the step, its colours, the demo buttons and one action at a time (`StepBar` in `ui/lesson-panel.tsx`); the closed brush settings are one row (`ui/brush-summary.tsx`). The open lesson shows one action in full and one line of each of the others; compact screens and the print page show the whole list. In the header, Paintings and New canvas come first, and a line separates them from the buttons for the current canvas (`check_header` in `tests/check.py`). Zen mode shows the canvas at full height with a strip beside it for the brush and the palette, on wide screens and on phones held sideways. On other compact screens it only removes the lesson and most of the header. Zen mode is not stored, the closed panels are. The button that opens zen mode also closes it and does not move (`stays` in `tests/check.py`); the same goes for the button of the brush settings. The styles for all this are in `css/focus.css`.
 
 `ui/start-screen.tsx` opens on the first visit and from New canvas: a lesson or free painting, the size and the surface. Lessons are drawn for 1200 x 900 (`CANVAS`) and always use it, so the size and the surface can only be chosen for free painting. `Painting.start` and `Painting.load` set the size of the canvas. `ratioOf` in `ui/numbers.ts` gives its shape to the style sheets as `--ratio`, and nothing else in `css/` may assume 4:3 for the canvas.
 
@@ -194,7 +198,23 @@ Each page in `site/` has its own title, description, canonical address, Open Gra
 
 `logo.svg` is the logo. `icon.png` (192 px) is made from it, and `apple-touch-icon.png` (180 px) too, without the rounded corners because iOS adds its own. Make both again when the logo changes.
 
-Vercel tells search engines not to index preview deployments, so only the public address can appear in results.
+Vercel tells search engines not to index preview deployments, so they stay out of results. The earlier address, wet-on-wet-studio.vercel.app, still serves the same site, and its canonical tags name the new one.
+
+## Versions
+
+Numbers have the form major.minor.patch. The first that applies decides:
+
+| Part | Raise it when |
+|---|---|
+| Major | Older saved paintings are lost or cannot be opened, or the change cannot be rolled back: the version before it could not open what the new one has saved |
+| Minor | There is something new, or something works in a different way |
+| Patch | Something is repaired |
+
+- Raising `version` in `data/storage.ts` is always a major change, because a browser refuses to open a database with an older version number than it has. So is a new format of the stored paint.
+- Every pull request that changes the published site raises the version, because every merge is published. Changes to only documents or tests do not.
+- Set it with `npm version minor --no-git-tag-version` (or `major`, `patch`). That changes `package.json` and `package-lock.json`, the only places that hold the number. Add an entry at the top of `CHANGELOG.md` with the same number and the date, in words for people who paint. `tests/check.py` compares the three.
+- If `main` got a new version in the meantime, merge it and count up from there.
+- After the merge, `release.yml` makes the tag (`v1.2.0`) and the GitHub release, with the text of the changelog entry. Do not make them by hand.
 
 ## How to
 
@@ -202,10 +222,10 @@ Vercel tells search engines not to index preview deployments, so only the public
 - **Add a paint:** add it at the end of `PAINTS` in `data/paints.ts`, and give it a place in `rows` in `data/palette.ts`. Both rows are full, so also change `first` and `apart` there and the width of the names in `css/bench.css`. Piles must be more than 80 px apart, because a tap reaches 40 px.
 - **Add a component:** write it in `ui/`, or in `ui/components/` if more than one part of the page uses it. Give it what it needs as props, or let it watch state with `useStudio()` and `useWatch()`. Its styles go in `site/css/`, with the colours from `tokens.css`.
 - **Add a canvas size:** add it to `SIZES` in `data/canvas.ts`. Removing one does not affect saved paintings, because each keeps its own width and height.
-- **Change stored data:** raise `version` in `data/storage.ts` and add a block to `upgrade` in `saves/database.ts`. Never drop a store before its data has moved. Add a check like `check_upgrade`.
+- **Change stored data:** raise `version` in `data/storage.ts` and add a block to `upgrade` in `saves/database.ts`. Never drop a store before its data has moved. This is a new major version. Add a check like `check_upgrade`.
 - **Change the address or the name:** replace it in every file with the commands below, then run `tests/check.py`. It fails if any page, the sitemap or `robots.txt` still differs. Read "Hosting" in `HANDOFF.md` first: saved paintings do not move to a new address.
 
-      git grep -lI "wet-on-wet-studio.vercel.app" -- site tests README.md HANDOFF.md | xargs perl -pi -e 's/wet-on-wet-studio\.vercel\.app/NEW-ADDRESS/g'
+      git grep -lI "wet-on-wet-studio.stronghandssoftheart.com" -- site tests README.md HANDOFF.md | xargs perl -pi -e 's/wet-on-wet-studio\.stronghandssoftheart\.com/NEW-ADDRESS/g'
       git grep -lI "Sky First Oil Painting" -- site tests '*.md' | xargs perl -pi -e 's/Sky First Oil Painting/NEW FULL NAME/g'
       git grep -lI "Sky First" -- site tests '*.md' | xargs perl -pi -e 's/Sky First/NEW SHORT NAME/g'
 
@@ -216,6 +236,7 @@ Vercel tells search engines not to index preview deployments, so only the public
 `tests/check.py` builds the site and then runs everything in Chrome. It tests the pages as built, from `site/dist`. Vite serves the source, set up in `tests/vite.config.ts`, for the tests that import single modules: units, lesson renders and touch.
 
 - types and build
+- that `package.json`, `package-lock.json` and `CHANGELOG.md` give the same version, and that Help shows it
 - that imports follow the layers, that only `ui/` uses React, and that the names of paints, tools and lessons, the canvas width and the `wow-` keys are not repeated in the code
 - titles, descriptions, addresses, icons, sitemap and structured data of every page
 - `unit.ts`: data (values only, complete, every demo joined to a step), engine, palette piles, lesson data, sorting and grouping, packing
