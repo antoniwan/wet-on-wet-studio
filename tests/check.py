@@ -496,9 +496,13 @@ OFF_SCREEN = """() => [...document.querySelectorAll('button, #cv, #palbox')].fil
 def check_room(b, url):
     """Closed panels and zen mode: the canvas grows, everything stays within reach, and it can all be undone."""
     size = lambda p: p.page.locator('#cv').bounding_box()['width']
+    def stays(p, button, press):
+        spot = lambda: [round(v, 1) for v in p.page.locator(button).bounding_box().values()]
+        before = spot(); press(button); p.wait(100); after = spot(); press(button); p.wait(100)
+        assert after == before == spot(), f'{button} moves from {before} to {after} at {p.page.viewport_size}'
     def fits(p, what): p.wait(150); off = p.js(OFF_SCREEN); assert not off, f'{what} at {p.page.viewport_size}: {off} covered or off the screen'
-    for name, w, h in (('macbook', 1512, 860), ('windows', 1920, 950), ('small-laptop', 1280, 680), ('zoom-125', 1210, 688), ('zoom-150', 1008, 573)):
-        p = Page(b, url, viewport={'width': w, 'height': h}); p.click('[data-l="lake"]'); fits(p, 'open panels'); before = size(p)
+    for name, w, h in (('macbook', 1512, 860), ('windows', 1920, 950), ('small-laptop', 1280, 680), ('zoom-125', 1210, 688), ('zoom-150', 1008, 573), ('large', 2560, 1300)):
+        p = Page(b, url, viewport={'width': w, 'height': h}); p.click('[data-l="lake"]'); fits(p, 'open panels'); before = size(p); stays(p, '#zen', p.click); stays(p, '#brushToggle', p.click)
         p.click('#lessonToggle'); p.click('#brushToggle'); assert size(p) > before * 1.15, f'the canvas went from {before} to {size(p)} px at {w}x{h}'
         for step in range(10):
             fits(p, f'closed panels, step {step + 1}')
@@ -514,17 +518,17 @@ def check_room(b, url):
     p.click('#toBrush'); assert p.page.is_visible('#set'), 'the drawing of the brush did not open the settings'
     p.click('#lessonToggle'); assert p.page.is_visible('.reading'); p.click('[data-action="1"]'); assert p.page.get_attribute('[data-action="1"]', 'aria-current') == 'step'
     p.click('#chg'); p.click('[data-l="free"]'); p.click('#lessonToggle'); fits(p, 'free painting'); p.click('#lessonToggle'); p.click('#chg'); p.click('[data-l="lake"]')
-    p.page.keyboard.press('z'); assert p.page.is_visible('#leave') and not p.page.is_visible('#pLesson'); was = p.pixels()
+    p.page.keyboard.press('z'); assert p.page.get_attribute('#zen', 'aria-pressed') == 'true' and not p.page.is_visible('#pLesson'); was = p.pixels()
     p.click('[data-c="red"]'); p.stroke(); assert p.pixels() != was, 'no paint in zen mode'; p.click('#undo'); assert p.pixels() == was
     p.page.keyboard.press('Escape'); assert p.page.is_visible('#pLesson') and p.page.is_visible('#zen')
     p.click('#next'); p.click('[data-do="show"]'); p.page.keyboard.press('z'); assert p.page.is_visible('#stop'), 'a demo cannot be stopped in zen mode'
-    p.page.keyboard.press('Escape'); p.wait(100); assert p.page.is_visible('#leave') and p.page.is_visible('#undo'), 'the first Esc stops the demo, the second leaves'
-    p.click('#leave'); assert p.js('document.activeElement.id') == 'zen', 'the focus was lost'; p.close()
+    p.page.keyboard.press('Escape'); p.wait(100); assert not p.page.is_visible('#pLesson') and p.page.is_visible('#undo'), 'the first Esc stops the demo, the second leaves'
+    p.click('#zen'); assert p.js('document.activeElement.id') == 'zen', 'the focus was lost'; p.close()
     for w, h in ((390, 664), (375, 553), (750, 342), (844, 390), (820, 1106)):
         p = Page(b, url, viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=2); before = size(p)
         assert not p.page.is_visible('#lessonToggle') and not p.page.is_visible('#brushToggle')
-        fits(p, 'header'); p.page.tap('#zen'); fits(p, 'zen mode'); assert p.page.is_visible('#palbox') and size(p) >= before; p.page.screenshot(path=OUT / f'screen-zen-{w}x{h}.png')
-        p.page.tap('#toBrush'); assert p.page.is_visible('#set'); fits(p, 'zen mode, brush settings'); p.page.tap('#pBrush .toPalette'); p.page.tap('#leave'); assert p.page.is_visible('#zen')
+        fits(p, 'header'); stays(p, '#zen', p.page.tap); p.page.tap('#zen'); fits(p, 'zen mode'); assert p.page.is_visible('#palbox') and size(p) >= before; p.page.screenshot(path=OUT / f'screen-zen-{w}x{h}.png')
+        p.page.tap('#toBrush'); assert p.page.is_visible('#set'); fits(p, 'zen mode, brush settings'); p.page.tap('#pBrush .toPalette'); p.page.tap('#zen'); assert p.page.is_visible('#zen')
         p.close()
 
 
@@ -540,7 +544,7 @@ def check_sizes(b, url):
             p.new_canvas('clear', size); box = p.page.locator('#cv').bounding_box()
             assert abs(box['width'] / box['height'] - wide / high) < .02 and p.js("[cv.width, cv.height, over.width, over.height]") == [wide, high] * 2, f'{size} is shown as {box}'
             p.wait(150); off = p.js(OFF_SCREEN); assert not off, f'{size} at {w}x{h}: {off} covered or off the screen'
-            p.click('#zen'); p.wait(150); off = p.js(OFF_SCREEN); assert not off, f'{size} in zen mode at {w}x{h}: {off} covered or off the screen'; p.click('#leave')
+            p.click('#zen'); p.wait(150); off = p.js(OFF_SCREEN); assert not off, f'{size} in zen mode at {w}x{h}: {off} covered or off the screen'; p.click('#zen')
         p.page.screenshot(path=OUT / f'screen-size-{w}x{h}.png'); p.close()
     p = Page(b, url); p.dip('one', 'red'); p.stroke(); first = p.pixels(); kept = {}
     for size, dims in (('upright', [900, 1200]), ('wide', [1200, 600])):

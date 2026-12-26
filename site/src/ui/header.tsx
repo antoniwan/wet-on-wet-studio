@@ -15,7 +15,8 @@ interface HeaderProps {
   onSave: () => void;
 }
 
-/** The row above the canvas. In zen mode only what is needed while painting is left of it. */
+/** The row above the canvas. In zen mode only what is needed while painting is left of
+    it. The button for zen mode stays in the same place, so that the same click turns it on and off. */
 export function Header({zen, onZen, lessonShown, onLesson, onUnsaved, onPaintings, onNew, onSave}: HeaderProps) {
   const {studio} = useStudio(),
     {painting, player, course, keeper} = studio;
@@ -24,7 +25,7 @@ export function Header({zen, onZen, lessonShown, onLesson, onUnsaved, onPainting
   useWatch(course);
   useWatch(keeper);
   const element = useRef<HTMLElement>(null),
-    focus = useRefocus(element, ['id'], () => [zen ? '#leave' : '#zen']);
+    focus = useRefocus(element, ['id'], () => ['#zen']);
   const unsaved = (
       <button id="unsaved" hidden={!keeper.unsaved} onClick={onUnsaved}>
         Not saved
@@ -40,12 +41,19 @@ export function Header({zen, onZen, lessonShown, onLesson, onUnsaved, onPainting
         </button>
       </>
     );
+  const zenButton = (
+    <button
+      id="zen"
+      aria-pressed={zen}
+      title={zen ? 'Leave zen mode (Z or Esc)' : 'Show only the canvas, the brush and the palette (Z)'}
+      onClick={onZen}
+    >
+      Zen<span className="w"> mode</span>
+    </button>
+  );
   if (zen) {
     return (
       <header ref={element} className="zen" {...focus}>
-        <button id="leave" title="Leave zen mode (Esc)" onClick={onZen}>
-          Leave zen mode
-        </button>
         {unsaved}
         {player.playing ? (
           <button id="stop" title="Stop the demo (Esc)" onClick={() => player.stop()}>
@@ -54,6 +62,7 @@ export function Header({zen, onZen, lessonShown, onLesson, onUnsaved, onPainting
         ) : (
           history
         )}
+        {zenButton}
       </header>
     );
   }
@@ -78,9 +87,7 @@ export function Header({zen, onZen, lessonShown, onLesson, onUnsaved, onPainting
       <button id="save" onClick={onSave}>
         Save<span className="w"> picture</span>
       </button>
-      <button id="zen" title="Show only the canvas, the brush and the palette (Z)" onClick={onZen}>
-        Zen<span className="w"> mode</span>
-      </button>
+      {zenButton}
     </header>
   );
 }
