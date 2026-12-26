@@ -1,4 +1,5 @@
 import {LUT, LUT_MAX, LUT_SIZE} from './colour.ts';
+import type {Board} from './board.ts';
 import {Surface} from './surface.ts';
 
 const RISE = 5, // px that one unit of thickness stands up in the picture
@@ -7,13 +8,22 @@ const RISE = 5, // px that one unit of thickness stands up in the picture
   SHADE = 0.42; // how much light a full shadow takes away
 
 /* A surface seen at an angle from the front, so that thick paint stands up and casts a shadow to the right. The paint
-   itself is the same as on any Surface: only the picture differs. */
+   itself is the same as on any Surface: only the picture differs. With a Board, that draws the picture instead. */
 export class ReliefSurface extends Surface {
+  board: Board | null = null;
   #rows?: Float32Array; // which row of paint each pixel shows
   #shadow?: Float32Array; // height that the shadow reaches above the palette
   #tall?: Float32Array; // smoothed heights
 
+  override get picture() {
+    return this.board ?? super.picture;
+  }
+
   override render() {
+    if (this.board) {
+      this.board.render();
+      return;
+    }
     const box = this.dirty;
     if (!box) return;
     this.dirty = null;
@@ -87,8 +97,13 @@ export class ReliefSurface extends Surface {
 
   /** The paint that shows at a point of the picture, so that the brush meets what it appears to touch. */
   override locate(x: number, y: number): [number, number] {
+    if (this.board) return this.board.locate(x, y);
     const column = Math.max(0, Math.min(this.width - 1, Math.round(x))),
       row = Math.max(0, Math.min(this.height - 1, Math.round(y)));
     return [x, this.#rows ? y + this.#rows[row * this.width + column] - row : y];
+  }
+
+  override lean(x: number, y: number) {
+    return this.board ? this.board.lean(x, y) : super.lean(x, y);
   }
 }
