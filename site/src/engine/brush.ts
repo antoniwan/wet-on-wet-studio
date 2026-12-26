@@ -12,6 +12,12 @@ const MAX_LOAD = 1.2,
   CLEAN = 0.015, // average load below which a brush counts as clean
   SLACK = 0.08, // a bristle touches at this much less pressure than its reach
   CORNER_FROM = 0.3, // share of half the width where the corner of a tool begins
+  SOFT_RIM = 0.6, // a bristle's mark fades out this many px beyond its radius
+  TAP_CONTACTS = 9, // a tap is this many short contacts
+  TAP_STEP = 1.1, // px between them
+  TAP_DEPOSIT = 0.8, // thickness that a full bristle lays in a tap
+  TAP_SHORTEST = 0.35, // the shortest and longest mark of a bristle in a tap, as shares of the whole tap
+  TAP_LONGEST = 1.45,
   LIQUID_THINS = 0.9; // how thin liquid white makes paint, by its share of the mix
 
 /** On its edge, a tool touches with this share of its depth. */
@@ -29,11 +35,21 @@ export interface BrushPaint {
   load: Float32Array;
   thin: number;
 }
+/** How one contact differs from a full contact of a stroke. */
+export interface ContactOptions {
+  /** set in a tap: how far the tap has come, 0 to 1 */
+  tap?: number;
+  /** in a stroke, the part of a full contact that this one stands for */
+  share?: number;
+}
 /** Some paint: its colour and what it is mixed from. */
 export interface PaintSample {
   colour: Rgb;
   parts: Float32Array;
 }
+
+/** Strength of a bristle's mark, by the distance from its centre as a share of its reach. */
+const markStrength = (distance: number) => (distance >= 1 ? 0 : Math.min(1, (1 - distance) * 1.7));
 
 /* A brush or knife. Every bristle holds its own colour and load. On contact it drags wet paint along, lifts some,
    then lays some down. */
@@ -56,8 +72,9 @@ export class Brush {
   #hit: Uint8Array; // which bristles land in this tap, and how far they splay
   #splayX: Float32Array;
   #splayY: Float32Array;
+  #tapLength: Float32Array; // how much of a tap each bristle takes part in
   #edge: Float32Array; // where a knife's edge lets go of paint
-  #mark: [dx: number, dy: number, strength: number][] = []; // one bristle's mark
+  #mark: [dx: number, dy: number][] = []; // the pixels that one bristle's mark can reach
   #depositRate: number;
   #pickupRate: number;
   #smearRate: number;
@@ -83,20 +100,19 @@ export class Brush {
     this.#hit = new Uint8Array(n);
     this.#splayX = new Float32Array(n);
     this.#splayY = new Float32Array(n);
+    this.#tapLength = new Float32Array(n);
     this.#placeBristles();
     this.#edge = noise(n, 1, 6);
     for (let i = 0; i < n; i++) this.#edge[i] = Math.min(1, Math.max(0, this.#edge[i] * 1.3 - 0.15));
 
     let area = 0;
-    const R = Math.ceil(T.radius);
+    const rim = T.radius + SOFT_RIM,
+      R = Math.ceil(rim);
     for (let y = -R; y <= R; y++)
       for (let x = -R; x <= R; x++) {
-        const q = 1 - Math.hypot(x, y) / (T.radius + 0.6);
-        if (q > 0) {
-          const g = Math.min(1, q * 1.7);
-          this.#mark.push([x, y, g]);
-          area += g;
-        }
+        const from = Math.hypot(x, y);
+        area += markStrength(from / rim);
+        if (from < rim + Math.SQRT1_2) this.#mark.push([x, y]); // the centre can be half a pixel off, both ways
       }
     // TOOLS speaks of one pass over a spot; a pass is this many contacts
     const contacts = (n * area) / (T.width * T.spacing);
@@ -215,20 +231,23 @@ export class Brush {
     this.dragging.fill(0);
   }
 
-  /** A tap without movement: a few short bristle flicks. */
+  /** A tap without movement: every bristle that lands makes a short mark, which gets thinner to its end. */
   dab(surface: Surface, x: number, y: number, angle: number, press: number, part: ToolPart) {
     const T = this.tool;
     for (let i = 0; i < T.bristles; i++) {
       this.#hit[i] = random() < T.dabHits * (0.55 + press * 0.7) ? 1 : 0;
       this.#splayX[i] = (random() - 0.5) * 5;
       this.#splayY[i] = (random() - 0.5) * 5;
+      this.#tapLength[i] = TAP_SHORTEST + (TAP_LONGEST - TAP_SHORTEST) * random();
     }
-    const flicks = T.shape === 'knife' ? 1 : 4,
-      length = 2.2,
+    const contacts = T.shape === 'knife' ? 1 : TAP_CONTACTS,
       vx = -Math.sin(angle),
       vy = Math.cos(angle);
-    for (let k = 0; k < flicks; k++)
-      this.touch(surface, x + vx * (k - 1) * length, y + vy * (k - 1) * length, angle, press * (1 - k * 0.13), part, flicks);
+    for (let k = 0; k < contacts; k++) {
+      const along = (k - 2) * TAP_STEP,
+        tap = k / TAP_CONTACTS;
+      this.touch(surface, x + vx * along, y + vy * along, angle, press * (1 - tap * 0.5), part, {tap});
+    }
   }
 
   /** Does this bristle reach the surface? */
@@ -236,14 +255,15 @@ export class Brush {
     return this.reach[i] <= press + SLACK && (part !== 'corner' || this.u[i] >= (this.tool.width / 2) * CORNER_FROM);
   }
 
-  /** One contact with the surface.
-      @param flicks 0 in a stroke; in a tap, how many contacts share the paint */
-  touch(surface: Surface, x: number, y: number, angle: number, press: number, part: ToolPart, flicks = 0) {
+  /** One contact with the surface. */
+  touch(surface: Surface, x: number, y: number, angle: number, press: number, part: ToolPart, {tap, share = 1}: ContactOptions = {}) {
     const T = this.tool,
       knife = T.shape === 'knife',
       cos = Math.cos(angle),
       sin = Math.sin(angle),
-      half = T.width / 2;
+      half = T.width / 2,
+      inTap = tap != null,
+      tapShare = knife ? 1 : 4 / TAP_CONTACTS; // the rates for a tap below are for one of four contacts
     const {width: w, height: h, colour: A, thick: H, tooth, breaks} = surface,
       mark = this.#mark,
       marks = mark.length;
@@ -255,8 +275,9 @@ export class Brush {
     let liquidLifted = 0,
       allLifted = 0,
       allHeld = 0;
-    const dabDeposit = (0.62 * press) / (flicks || 1),
-      blend = knife ? 0.12 : flicks ? 0.16 : 0.85 - thin * 0.45;
+    const tapDeposit = (knife ? 0.62 : TAP_DEPOSIT / TAP_CONTACTS) * press,
+      blend = knife ? 0.12 : inTap ? 0.16 : 0.85 - thin * 0.45,
+      carry = inTap ? 0.2 * tapShare : 1 - (1 - this.#carryRate) ** share;
 
     for (let i = 0; i < T.bristles; i++) {
       if (this.reach[i] > press + SLACK) continue;
@@ -266,21 +287,32 @@ export class Brush {
         if (u < half * CORNER_FROM) continue;
         u -= half * 0.65;
       } else if (part === 'edge') v *= EDGE_DEPTH;
-      if (flicks && !this.#hit[i]) continue;
-      const cx = Math.round(x + cos * u - sin * v + (flicks ? this.#splayX[i] : 0)),
-        cy = Math.round(y + sin * u + cos * v + (flicks ? this.#splayY[i] : 0));
+      let rim = T.radius + SOFT_RIM;
+      if (inTap) {
+        if (!this.#hit[i]) continue;
+        const along = tap / this.#tapLength[i];
+        if (along > 1) continue;
+        if (!knife) rim *= 1.15 - 0.75 * along;
+      }
+      const atX = x + cos * u - sin * v + (inTap ? this.#splayX[i] : 0),
+        atY = y + sin * u + cos * v + (inTap ? this.#splayY[i] : 0),
+        cx = Math.round(atX),
+        cy = Math.round(atY);
       if (cx < -4 || cy < -4 || cx > w + 4 || cy > h + 4) continue;
 
       const load = this.load[i],
         b = i * 3,
         dragging = this.dragging[i];
-      const deposit = flicks ? dabDeposit * this.uneven[i] : this.#depositRate * (0.5 + press * 0.9);
+      const deposit = inTap ? tapDeposit * this.uneven[i] : share * this.#depositRate * (0.5 + press * 0.9);
       // never more than all of it: a knife on the palette would otherwise leave less than no paint, and wrong colours
       const pickup = Math.min(
         1,
-        (flicks ? 0.02 : this.#pickupRate) * (surface.grab || 1) * (1 - Math.min(1, load * (knife ? 1.4 : 0.95))) * (0.4 + press),
+        (inTap ? 0.02 * tapShare : share * this.#pickupRate) *
+          (surface.grab || 1) *
+          (1 - Math.min(1, load * (knife ? 1.4 : 0.95))) *
+          (0.4 + press),
       );
-      const smear = (flicks ? T.smear * 0.13 : this.#smearRate * (0.55 + press * 0.7)) * (1 - 0.6 * Math.min(1, load));
+      const smear = (inTap ? T.smear * 0.13 * tapShare : share * this.#smearRate * (0.55 + press * 0.7)) * (1 - 0.6 * Math.min(1, load));
       let laid = 0,
         lifted = 0,
         lift0 = 0,
@@ -303,7 +335,10 @@ export class Brush {
         const p = Y * w + X,
           j = p * 3,
           thick = H[p];
-        let g = m[2];
+        const ex = X - atX,
+          ey = Y - atY;
+        let g = markStrength(Math.sqrt(ex * ex + ey * ey) / rim);
+        if (!g) continue;
         if (knife) {
           if (load > 0.03 && breaks[p] * 0.55 + this.#edge[i] * 0.45 > 0.2 + press * 0.8) continue;
         } else if (thick < 0.07 && tooth[p] > press * 0.8 + thin * 0.5) g *= 0.08;
@@ -322,7 +357,7 @@ export class Brush {
             A[j] += (D[b] - A[j]) * f;
             A[j + 1] += (D[b + 1] - A[j + 1]) * f;
             A[j + 2] += (D[b + 2] - A[j + 2]) * f;
-            if (!flicks) H[p] += (this.#dragThick[i] - thick) * f * 0.6;
+            if (!inTap) H[p] += (this.#dragThick[i] - thick) * f * 0.6;
           }
         }
         metArea += g;
@@ -362,7 +397,7 @@ export class Brush {
 
       if (metThick > 0) {
         if (SP) {
-          const f = !dragging ? 1 : flicks ? 0.2 : this.#carryRate;
+          const f = dragging ? carry : 1;
           for (let c = 0; c < COUNT; c++) DP[bp + c] += (metParts[c] / metThick - DP[bp + c]) * f;
         }
         met0 /= metThick;
@@ -376,11 +411,10 @@ export class Brush {
           this.#dragThick[i] = mean;
           this.dragging[i] = 1;
         } else {
-          const f = flicks ? 0.2 : this.#carryRate;
-          D[b] += (met0 - D[b]) * f;
-          D[b + 1] += (met1 - D[b + 1]) * f;
-          D[b + 2] += (met2 - D[b + 2]) * f;
-          this.#dragThick[i] += (mean - this.#dragThick[i]) * f;
+          D[b] += (met0 - D[b]) * carry;
+          D[b + 1] += (met1 - D[b + 1]) * carry;
+          D[b + 2] += (met2 - D[b + 2]) * carry;
+          this.#dragThick[i] += (mean - this.#dragThick[i]) * carry;
         }
       }
       if (lifted > 0) {

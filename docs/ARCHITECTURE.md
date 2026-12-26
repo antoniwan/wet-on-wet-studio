@@ -77,7 +77,11 @@ Outside the layers:
 - Each bristle holds its own colour and load. On contact it drags wet paint, lifts some, then lays some down (`Brush.touch`).
 - `data/tools.ts` holds the physical values of each tool. Tune these before changing the calculations in `brush.ts`.
 - 50 px is one inch. The canvas is 24 x 18 inches, 1200 x 900 px.
-- A tap without movement calls `Brush.dab`: a few short bristle marks, used for trees and bushes.
+- A tap without movement calls `Brush.dab`: every bristle that lands makes a short mark, used for trees and bushes. The marks differ in length and get thinner to their end. A tap is several contacts, and `ContactOptions.tap` tells `touch` how far it has come.
+- A bristle's mark is placed between pixels, not on the nearest one, so slanted strokes have no steps.
+- Where a brush turns, `Stroke` splits a contact into several with a `share` of its paint each, because the outer bristles travel further than the centre.
+- By hand, `Stroke.curveTo` paints a curve through the pointer's positions, half a step behind the pointer, and `finish` paints the rest. Demos use `to`, which paints straight lines.
+- `Surface.render` lights the canvas from the top left (`light.ts`). It uses the height of the paint averaged over 3 x 3 pixels, plus the woven cloth. Flat paint keeps exactly its own colour. The light changes only the picture, not the stored paint. The palette has its own light.
 - Firm paint sticks poorly to thick wet paint, and thinned paint sticks well. This is the "thin over thick" rule.
 - `Surface.grab` is 7 on the palette, so brushes load faster there than on the canvas.
 - What a mix is made of is stored as one share per paint (`PARTS` in `colour.ts`, 14 paints and one entry for paint lifted from the canvas). Shares are averaged with the same weights as the colour, so they agree with it. Every bristle has them. A surface has them only after `recordParts()`, which the palette calls and the canvas does not, because of the memory. They never change the paint itself.

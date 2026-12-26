@@ -1,6 +1,16 @@
 import type {Mix} from '../data/paints.ts';
 import {absorb, mix, LUT, LUT_MAX, LUT_SIZE, PARTS, type Rgb} from './colour.ts';
+import {lightOn} from './light.ts';
 import {noise, random} from './random.ts';
+
+const RISE = 1.5, // px that one unit of thickness stands up, for the light
+  THREAD = 2.5, // width of a thread of the cloth, px
+  SHINE_DARK = 14, // how much a highlight adds, of 255: to black paint, and per unit of value to lighter paint
+  SHINE_LIGHT = 0.12;
+
+/** How much of the ground paint hides, by its thickness from 0 to 1. */
+const COVER_SIZE = 4096,
+  COVER = Float32Array.from({length: COVER_SIZE + 1}, (_, i) => 1 - Math.exp((-i / COVER_SIZE) * 9));
 
 /** x0, y0, x1, y1 */
 export type Box = [number, number, number, number];
@@ -18,9 +28,11 @@ export class Surface {
   readonly colour: Float32Array; // absorbance r, g, b
   readonly thick: Float32Array;
   readonly tooth: Float32Array; // cloth bumps: a dry canvas skips over them
+  readonly cloth: Float32Array; // height of the woven threads, 0 to 1, for the light only
   readonly breaks: Float32Array; // where a knife's paint breaks
   protected image: ImageData;
   protected ground!: Rgb;
+  #heights?: Float32Array; // working space for the light
   grab = 1; // how eagerly a brush loads from here
   parts: Float32Array | null = null; // what each pixel's paint is mixed from, if recorded: see recordParts
   dirty: Box | null = null; // box to redraw
@@ -38,11 +50,14 @@ export class Surface {
     this.thick = new Float32Array(width * height);
     this.tooth = new Float32Array(width * height);
     this.breaks = new Float32Array(width * height);
+    this.cloth = new Float32Array(width * height);
     const coarse = noise(width, height, 5.5),
       fine = noise(width, height, 2.6);
     for (let y = 0, i = 0; y < height; y++)
       for (let x = 0; x < width; x++, i++) {
         this.tooth[i] = 0.5 + 0.25 * Math.sin(x * 1.57) * Math.cos(y * 1.57) + 0.5 * (random() - 0.5);
+        const across = (Math.floor(x / THREAD) + Math.floor(y / THREAD)) & 1; // threads pass over and under each other
+        this.cloth[i] = Math.abs(Math.sin(((across ? x : y) / THREAD) * Math.PI));
         this.breaks[i] = Math.min(1, Math.max(0, (coarse[i] * 0.6 + fine[i] * 0.4 - 0.22) / 0.56));
       }
     this.setGround(groundHex);
@@ -97,38 +112,55 @@ export class Surface {
     this.span = grow(this.span, x0, y0, x1, y1);
   }
 
+  /** Height of the paint in px, with the cloth under it, averaged with its neighbours: single bristle marks would
+      look like spikes. */
+  #smooth(x0: number, y0: number, x1: number, y1: number) {
+    const {width: w, height: h, thick, cloth, weave} = this,
+      heights = (this.#heights ??= new Float32Array(w * h));
+    for (let y = y0; y < y1; y++) {
+      const u = y ? -w : 0,
+        d = y < h - 1 ? w : 0;
+      for (let x = x0, i = y * w + x0; x < x1; x++, i++) {
+        const l = x ? -1 : 0,
+          r = x < w - 1 ? 1 : 0,
+          sides = thick[i + l] + thick[i + r] + thick[i + u] + thick[i + d],
+          corners = thick[i + l + u] + thick[i + r + u] + thick[i + l + d] + thick[i + r + d],
+          mean = (thick[i] * 4 + sides * 2 + corners) / 16;
+        heights[i] = RISE * (mean + (cloth[i] * weave) / (1 + 6 * mean));
+      }
+    }
+    return heights;
+  }
+
   /** Draws the changed box, lit from the top left so that thick paint shows ridges. */
   render() {
     const box = this.dirty;
     if (!box) return;
     this.dirty = null;
-    const {width: w, height: h, colour, thick, tooth, weave, ground} = this,
+    const {width: w, height: h, colour, thick, ground} = this,
       px = this.image.data,
       scale = LUT_SIZE / LUT_MAX;
-    const x0 = Math.max(0, box[0] - 1),
-      y0 = Math.max(0, box[1] - 1),
-      x1 = Math.min(w, box[2] + 1),
-      y1 = Math.min(h, box[3] + 1);
-    for (let y = y0; y < y1; y++)
+    const x0 = Math.max(0, box[0] - 2), // the light on a pixel depends on the paint up to 2 px away
+      y0 = Math.max(0, box[1] - 2),
+      x1 = Math.min(w, box[2] + 2),
+      y1 = Math.min(h, box[3] + 2);
+    const heights = this.#smooth(Math.max(0, x0 - 1), Math.max(0, y0 - 1), Math.min(w, x1 + 1), Math.min(h, y1 + 1));
+    for (let y = y0; y < y1; y++) {
+      const u = y ? -w : 0,
+        d = y < h - 1 ? w : 0;
       for (let x = x0, i = y * w + x0; x < x1; x++, i++) {
-        const th = thick[i],
-          cover = 1 - Math.exp(-th * 9),
+        const cover = COVER[Math.min(COVER_SIZE, (thick[i] * COVER_SIZE) | 0)],
+          {dim, shine} = lightOn((heights[i + (x < w - 1 ? 1 : 0)] - heights[i - (x ? 1 : 0)]) / 2, (heights[i + d] - heights[i + u]) / 2),
           j = i * 3,
           p = i * 4;
-        const left = x > 0 ? thick[i - 1] : th,
-          right = x < w - 1 ? thick[i + 1] : th,
-          up = y > 0 ? thick[i - w] : th,
-          down = y < h - 1 ? thick[i + w] : th;
-        let slope = (right - left) * 0.55 + (down - up) * 0.75;
-        slope = slope > 0.3 ? 0.3 : slope < -0.22 ? -0.22 : slope;
-        const light = 1 + slope * 0.46 + ((tooth[i] - 0.5) * weave) / (1 + th * 2.5),
-          shine = slope > 0.1 ? (slope - 0.1) * 45 : 0;
         for (let k = 0; k < 3; k++) {
-          const q = (ground[k] + (colour[j + k] - ground[k]) * cover) * scale;
-          px[p + k] = LUT[q > LUT_SIZE ? LUT_SIZE : q | 0] * light + shine;
+          const q = (ground[k] + (colour[j + k] - ground[k]) * cover + dim) * scale,
+            value = LUT[q > LUT_SIZE ? LUT_SIZE : q > 0 ? q | 0 : 0];
+          px[p + k] = value + shine * cover * (SHINE_DARK + SHINE_LIGHT * value);
         }
         px[p + 3] = 255;
       }
+    }
     this.ctx.putImageData(this.image, 0, 0, x0, y0, x1 - x0, y1 - y0);
   }
 }

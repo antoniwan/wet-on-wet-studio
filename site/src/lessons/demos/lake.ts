@@ -2,6 +2,8 @@ import type {Point} from '../../data/lessons/common.ts';
 import {RIDGE} from '../../data/lessons/lake.ts';
 import {crissCross, sweep, cloud, evergreen, bush, heightAt, type DemoScript} from '../demo.ts';
 
+const KNIFE_CORNER = 17; // half the width of the knife's corner, px
+
 /* What each step of Mountain lake paints, by step id. D.kit(0) is the first kit of that step in data/lessons/lake.ts. */
 export const lakeDemos: Record<string, DemoScript> = {
   sky(D) {
@@ -67,15 +69,22 @@ export const lakeDemos: Record<string, DemoScript> = {
     D.kit(0);
     let n = 0;
     const sl = (x: number, e: number) => Math.atan2(heightAt(RIDGE, x + e) - heightAt(RIDGE, x - e), 2 * e);
+    // the highest place for the knife at which none of its edge stands above the ridge
+    const under = (x: number, angle: number) => {
+      let y = 0;
+      for (let u = -KNIFE_CORNER; u <= KNIFE_CORNER; u++) y = Math.max(y, heightAt(RIDGE, x + u * Math.cos(angle)) - u * Math.sin(angle));
+      return y;
+    };
     for (let x = 158; x < 1006; x += 4) {
-      const y = heightAt(RIDGE, x);
+      const angle = sl(x, 3),
+        y = under(x, angle);
       D.line(
         [
           [x, y + 2],
           [x + (x > 540 ? 4 : -4), y + Math.min(36, (552 - y) * 0.5)],
         ],
         1,
-        {angle: sl(x, 3) * 0.5, part: 'corner'},
+        {angle, part: 'corner'},
       );
       if (n++ % 3 === 2) D.reload();
     }

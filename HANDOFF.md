@@ -26,6 +26,7 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - DONE: lesson instructions rewritten as numbered actions with a check at the end of each step, after the owner followed the lessons and got different pictures. Guides mark the whole area that the demo paints. Trunk and branches are separate brush buttons. The demos paint the same as before. Tested with scripted strokes only, which used the demos' positions.
 - DONE: panels that close to one line, and zen mode (2026-12-26). The owner chose both from mock-ups. Phones keep their three views, because the lesson and the palette do not fit together in 664 px of height.
 - NEXT: a start screen where the canvas size is chosen. The owner chose it from mock-ups too. Every saved painting has to store its size first.
+- DONE: smoother strokes, new tap marks, light on thick paint, and corrected demos (2026-12-26), after an audit of the paint quality. Fast strokes by hand are curves, bends have no dots, and the ridge, tree trunks and Evening glow sky of the demos were repaired. This changed the paint, so the reference and all lesson pictures are new. Saved paintings keep their paint, but the new light changes how they look. Drawing the whole canvas takes about twice as long as before; a stroke only draws the part that changed.
 - PLANNED, rules not decided: two modes with the same paint behaviour and different consequences, for example no undo.
 - NOT STARTED: the items under "Known weak spots". Ask the owner first.
 
@@ -60,10 +61,10 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - Five paint names (Prussian Blue, Dark Sienna, Indian Yellow, Yellow Ochre, Phthalo Green) and all colour values come from general knowledge. Eight names were confirmed against a retail set.
 
 ## Known weak spots
-- Evergreen trunks show as a thin line through the foliage.
-- Mountain ridges have small stair steps at full size.
 - Mist at the mountain base looks a bit like vertical drips.
-- The Evening glow sky keeps horizontal bands, and its colour is stronger at the left edge.
+- Blending loses colour: a clean brush makes 17% (2-inch) to 39% (fan) of the added colour disappear in one pass, because dragging does not count how thick each paint is. Approved by the owner, not started.
+- Mixes with white are greyer than real paint, and blue with yellow gives olive, because mixing uses three colour values and not pigments. Approved, not started. Needs a conversion of saved paintings.
+- The canvas has 1200 x 900 px, so it is stretched on MacBook screens. Twice the size is about five times slower with this engine. Approved, not started.
 - The mixing palette, brush load and undo history reset on reload.
 - "Paint previous steps" repaints from a fresh coat.
 - After any pen input, touch is ignored on the canvas and palette until reload. A palm that lands before the pen makes a mark.

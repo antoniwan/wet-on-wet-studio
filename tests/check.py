@@ -24,6 +24,7 @@ START = ['main.tsx', 'create-studio.ts', 'print.tsx']   # these put the layers t
 
 PIXELS = """() => { const c = document.getElementById('cv'), d = c.getContext('2d').getImageData(0, 0, 1200, 900).data; let s = 0;
   for (let i = 0; i < d.length; i += 4) s = (s * 31 + d[i] + d[i + 1] * 7 + d[i + 2] * 13) % 1e9; return s }"""
+FRAME = "() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => ok())))"   # the end of a stroke is drawn on the next frame, which can be late in a tab behind another
 RECORDS = """() => new Promise((ok, no) => { const r = indexedDB.open('wow-studio'); r.onerror = no; r.onsuccess = () => {
   const q = r.result.transaction('paintings').objectStore('paintings').getAll(); q.onsuccess = () => { r.result.close(); ok(q.result) } } })"""
 
@@ -56,7 +57,7 @@ class Page:
     def wait(self, ms): self.page.wait_for_timeout(ms)
     def click(self, selector): self.page.click(selector)
     def js(self, code, *args): return self.page.evaluate(code, *args)
-    def pixels(self): self.wait(200); return self.js(PIXELS)
+    def pixels(self): self.wait(200); self.js(FRAME); return self.js(PIXELS)
     def stroke(self, y=200, dx=220):
         r = self.page.locator('#cv').bounding_box(); m = self.page.mouse
         m.move(r['x'] + 200, r['y'] + y); m.down(); m.move(r['x'] + 200 + dx, r['y'] + y + 30, steps=12); m.up()
@@ -273,7 +274,7 @@ def check_upgrade(b, url):
 
 def check_touch(b, url):
     p = Page(b, url, '/site/index.html', viewport={'width': 390, 'height': 664}, has_touch=True, is_mobile=True, device_scale_factor=2)
-    p.js("""async () => { const {Brush} = await import('/site/src/engine/index.ts'); window.log = []; for (const n of ['touch', 'dab']) { const o = Brush.prototype[n]; Brush.prototype[n] = function (...a) { if (n === 'dab' || !a[6]) log.push(n); return o.apply(this, a) } } }""")
+    p.js("""async () => { const {Brush} = await import('/site/src/engine/index.ts'); window.log = []; for (const n of ['touch', 'dab']) { const o = Brush.prototype[n]; Brush.prototype[n] = function (...a) { if (n === 'dab' || a[6]?.tap == null) log.push(n); return o.apply(this, a) } } }""")
     p.page.tap('#pLesson .toPalette:visible'); p.page.tap('[data-c="red"]')
     r = p.page.locator('#cv').bounding_box(); x, y = r['x'] + 150, r['y'] + 120; cdp = p.context.new_cdp_session(p.page)
     touch = lambda kind, *pts: cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': a, 'y': d, 'id': i} for i, (a, d) in enumerate(pts)]})
