@@ -22,7 +22,7 @@ export const dusk: Lesson = {
       ],
       kits: [
         {tool: 'two', mix: {cad: 3, white: 1}, amount: 0.6, does: 'Yellow for the horizon', hold: {part: 'full', press: [0.45, 0.6]}},
-        {tool: 'two', mix: {indian: 2, red: 1}, amount: 0.5, does: 'Orange above and below', hold: {part: 'full', press: [0.3, 0.5]}},
+        {tool: 'two', mix: {indian: 3, red: 1}, amount: 0.5, does: 'Orange above and below', hold: {part: 'full', press: [0.3, 0.5]}},
       ],
       actions: [
         'Yellow: paint three overlapping rows of crisscross strokes across the middle of the canvas. Paint each row from the left edge to the centre, reload, then paint from the right edge to the centre.',
@@ -79,10 +79,10 @@ export const dusk: Lesson = {
         ['The light area gets dark.', 'Wash the brush after each pass, and always blend from light to dark.'],
       ],
       kits: [
-        {tool: 'two', mix: {crimson: 2, pblue: 1}, amount: 0.55, does: 'Violet', hold: {part: 'full', press: [0.45, 0.6]}},
+        {tool: 'two', mix: {white: 8, crimson: 4, pblue: 1}, amount: 0.55, does: 'Violet', hold: {part: 'full', press: [0.45, 0.6]}},
         {
           tool: 'two',
-          mix: {prus: 2, crimson: 1, black: 1},
+          mix: {white: 4, crimson: 3, prus: 2, black: 1},
           amount: 0.7,
           does: 'Dark mix for the corners',
           hold: {part: 'full', press: [0.5, 0.7]},
@@ -161,7 +161,7 @@ export const dusk: Lesson = {
       kits: [
         {
           tool: 'one',
-          mix: {crimson: 2, prus: 1.5, white: 2.5, vandyke: 0.6},
+          mix: {white: 10, crimson: 4, prus: 2, vandyke: 1},
           amount: 0.8,
           does: 'Light violet for distant hills',
           hold: {part: 'corner', press: [0.45, 0.65], angle: 90},

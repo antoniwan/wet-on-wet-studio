@@ -29,6 +29,7 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - DONE: panels that close to one line, and zen mode (2026-12-26). The owner chose both from mock-ups. Phones keep their three views, because the lesson and the palette do not fit together in 664 px of height.
 - DONE: a start screen with five canvas sizes (2026-12-26), chosen by the owner from mock-ups. It replaces the New canvas dialog and opens on the first visit. Each painting stores its size. Lessons keep the 24 x 18 inch canvas.
 - DONE: smoother strokes, new tap marks, light on thick paint, and corrected demos (2026-12-26), after an audit of the paint quality. Fast strokes by hand are curves, bends have no dots, and the ridge, tree trunks and Evening glow sky of the demos were repaired. This changed the paint, so the reference and all lesson pictures are new. Saved paintings keep their paint, but the new light changes how they look. Drawing the whole canvas takes about twice as long as before; a stroke only draws the part that changed.
+- DONE: blending that keeps colour, and mixing closer to real pigment (2026-12-26), the second part of the paint quality work. Mixes with white are clearer, and dark paints are stronger than before. The lesson mixes have less dark paint or more white for that reason. Saved paintings are converted when opened and look the same.
 - PLANNED, rules not decided: two modes with the same paint behaviour and different consequences, for example no undo.
 - NOT STARTED: the items under "Known weak spots". Ask the owner first.
 
@@ -68,8 +69,6 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 
 ## Known weak spots
 - Mist at the mountain base looks a bit like vertical drips.
-- Blending loses colour: a clean brush makes 17% (2-inch) to 39% (fan) of the added colour disappear in one pass, because dragging does not count how thick each paint is. Approved by the owner, not started.
-- Mixes with white are greyer than real paint, and blue with yellow gives olive, because mixing uses three colour values and not pigments. Approved, not started. Needs a conversion of saved paintings.
 - The canvas has 1200 x 900 px, so it is stretched on MacBook screens. Twice the size is about five times slower with this engine. Approved, not started.
 - The mixing palette, brush load and undo history reset on reload.
 - "Paint previous steps" repaints from a fresh coat.

@@ -43,7 +43,7 @@ export const lake: Lesson = {
         ['The water stays white.', 'The brush is empty after the sky. Reload it with blue.'],
       ],
       kits: [
-        {tool: 'two', mix: {pblue: 1}, amount: 0.42, does: 'Blue for sky and water', hold: {part: 'full', press: [0.4, 0.6]}},
+        {tool: 'two', mix: {pblue: 1}, amount: 0.2, does: 'Blue for sky and water', hold: {part: 'full', press: [0.4, 0.6]}},
         {tool: 'two', mix: CLEAN, does: 'Clean brush for blending', hold: {part: 'full', press: [0.3, 0.45]}},
       ],
       actions: [
@@ -232,7 +232,7 @@ export const lake: Lesson = {
         {tool: 'k5', mix: {white: 1}, amount: 1, does: 'White for the lit side', hold: {part: 'full', press: [0.2, 0.4], angle: 45}},
         {
           tool: 'k5',
-          mix: {white: 5, pblue: 1, black: 0.3},
+          mix: {white: 12, pblue: 1, black: 0.5},
           amount: 1,
           does: 'Blue-grey for the shadow side',
           hold: {part: 'full', press: [0.2, 0.4], angle: -45},
@@ -314,11 +314,11 @@ export const lake: Lesson = {
         ['Vertical lines are left.', 'Use less pressure, and tap over the lines with a clean brush.'],
       ],
       kits: [
-        {tool: 'two', mix: {white: 1, pblue: 0.04}, amount: 0.5, does: 'Small amount of white', hold: {part: 'full', press: [0.5, 0.7]}},
+        {tool: 'two', mix: {white: 1}, amount: 1.2, does: 'White for the mist', hold: {part: 'full', press: [0.5, 0.7]}},
         {tool: 'two', mix: CLEAN, does: 'Clean brush for upward strokes', hold: {part: 'full', press: [0.1, 0.2], angle: 0}},
       ],
       actions: [
-        'White: tap four rows across the lower third of the mountain, starting at the base. Each row overlaps the one below. Reload for each row.',
+        'White: tap four rows across the lower third of the mountain, starting at the base. Keep the taps close together, about a quarter of an inch apart. Each row overlaps the one below. Reload for each row.',
         'Clean brush, lowest pressure: make short upward strokes from the base, side by side across the mountain.',
       ],
       check: 'The lower third is pale and soft. The snow has not changed.',
@@ -347,7 +347,7 @@ export const lake: Lesson = {
       kits: [
         {
           tool: 'one',
-          mix: {white: 4, sap: 2, prus: 1.4, black: 0.6},
+          mix: {white: 12, sap: 3, prus: 1, black: 0.5},
           amount: 0.8,
           does: 'Grey-green for distant trees',
           hold: {part: 'corner', press: [0.45, 0.65], angle: 90},

@@ -1,5 +1,5 @@
 import type {Mix} from '../data/paints.ts';
-import {absorb, mix, LUT, LUT_MAX, LUT_SIZE, PARTS, type Rgb} from './colour.ts';
+import {absorb, DEPTH, DEPTH_MAX, DEPTH_SIZE, mix, LUT, LUT_MAX, LUT_SIZE, PARTS, type Rgb} from './colour.ts';
 import {lightOn} from './light.ts';
 import {apart, noise, random} from './random.ts';
 
@@ -44,7 +44,7 @@ export class Surface {
   readonly element: HTMLCanvasElement;
   readonly ctx: CanvasRenderingContext2D;
   readonly weave: number;
-  colour!: Float32Array; // absorbance r, g, b
+  colour!: Float32Array; // absorption r, g, b
   thick!: Float32Array;
   tooth!: Float32Array;
   threads!: Float32Array;
@@ -52,7 +52,7 @@ export class Surface {
   #firstCloth: Cloth;
   protected image!: ImageData;
   #heights?: Float32Array; // working space for the light
-  ground!: Rgb; // colour under the paint, as absorbance: set it with setGround
+  ground!: Rgb; // colour under the paint, as absorption: set it with setGround
   grab = 1; // how eagerly a brush loads from here
   parts: Float32Array | null = null; // what each pixel's paint is mixed from, if recorded: see recordParts
   dirty: Box | null = null; // box to redraw
@@ -174,6 +174,7 @@ export class Surface {
     this.dirty = null;
     const {width: w, height: h, colour, thick, ground} = this,
       px = this.image.data,
+      deep = DEPTH_SIZE / DEPTH_MAX,
       scale = LUT_SIZE / LUT_MAX;
     const x0 = Math.max(0, box[0] - 2), // the light on a pixel depends on the paint up to 2 px away
       y0 = Math.max(0, box[1] - 2),
@@ -189,7 +190,7 @@ export class Surface {
           j = i * 3,
           p = i * 4;
         for (let k = 0; k < 3; k++) {
-          const q = (ground[k] + (colour[j + k] - ground[k]) * cover + dim) * scale,
+          const q = (DEPTH[Math.min(DEPTH_SIZE, ((ground[k] + (colour[j + k] - ground[k]) * cover) * deep) | 0)] + dim) * scale,
             value = LUT[q > LUT_SIZE ? LUT_SIZE : q > 0 ? q | 0 : 0];
           px[p + k] = value + shine * cover * (SHINE_DARK + SHINE_LIGHT * value);
         }

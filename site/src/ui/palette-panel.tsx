@@ -1,5 +1,5 @@
 import {memo, useCallback, useRef, useState} from 'react';
-import {ABSORBANCE, paintName, strength, type Board} from '../engine/index.ts';
+import {ABSORPTION, paintName, strength, type Board} from '../engine/index.ts';
 import {PALETTE} from '../data/palette.ts';
 import {PILES, type Pile} from '../studio/palette.ts';
 import {useStudio} from './context.ts';
@@ -7,7 +7,7 @@ import {mixInWords} from './mix-words.ts';
 import {useResize} from './use-resize.ts';
 import {useWatch} from './use-watch.ts';
 
-const STRONGEST = Math.max(...Object.values(ABSORBANCE).map(strength));
+const STRONGEST = Math.max(...Object.values(ABSORPTION).map(strength));
 const BELOW = 36, // px from the middle of a pile to its name
   BELOW_3D = 34;
 const share = (px: number) => `${(px / PALETTE.width) * 100}%`;
@@ -23,7 +23,7 @@ const Names = memo(function Names({board, shape, onTake}: {board: Board | null; 
           name = paintName(key),
           [left, top] = board ? board.place(x, y + BELOW_3D) : [x, y + BELOW],
           width = board ? board.place(x + PALETTE.apart.x, y)[0] - board.place(x, y)[0] : PALETTE.apart.x,
-          strong = strength(ABSORBANCE[key]) / STRONGEST;
+          strong = strength(ABSORPTION[key]) / STRONGEST;
         return (
           <button
             key={key}

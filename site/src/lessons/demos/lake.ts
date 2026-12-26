@@ -165,7 +165,7 @@ export const lakeDemos: Record<string, DemoScript> = {
   mist(D) {
     for (let r = 0; r < 4; r++) {
       D.kit(0);
-      for (let x = 230; x < 940; x += 22)
+      for (let x = 230; x < 940; x += 14)
         D.dab(x + D.jitter(12), 566 - r * 22 + D.jitter(8), 0.6, {angle: (x < 540 ? -0.3 : 0.3) + D.jitter(0.3)});
     }
     D.kit(1);

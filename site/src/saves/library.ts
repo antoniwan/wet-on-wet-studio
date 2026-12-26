@@ -2,7 +2,7 @@ import {DATABASE} from '../data/storage.ts';
 import {CANVAS, type Size} from '../data/canvas.ts';
 import {finished, openDatabase, result, STORES} from './database.ts';
 import type {Pixels} from '../studio/painting.ts';
-import {pack, unpack, type StoredPixels} from './packing.ts';
+import {pack, toStore, unpack, type StoredPixels} from './packing.ts';
 
 const {records, pixels: paint, pictures} = DATABASE.stores;
 
@@ -76,7 +76,7 @@ export class Library {
         if (saved.id !== id) this.#records.set(id, there);
       }
       paintings.put(saved);
-      tx.objectStore(paint).put(pixels, saved.id);
+      tx.objectStore(paint).put(toStore(pixels), saved.id);
       tx.objectStore(pictures).put(picture, saved.id);
     };
     await finished(tx);

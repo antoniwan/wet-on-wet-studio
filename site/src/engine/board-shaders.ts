@@ -12,6 +12,7 @@ const real = (n: number) => n.toFixed(1);
 const COMMON = `#version 300 es
 precision highp float; precision highp sampler2D;
 uniform sampler2D paint; uniform vec2 size; uniform float rise;
+vec3 reflected(vec3 a){ return 1. + a*a - a*sqrt(a*a + 2.); } // from absorption, as in colour.ts
 float high(vec2 p){ return textureLod(paint, p/size, 0.).a * rise; }
 `;
 const PLACE = `
@@ -81,7 +82,7 @@ void main(){
   // A flat, open piece of paint comes out at exactly its own colour, so that mixes can be judged.
   float key=max(0.,(dot(n,KEY)+.12)/(KEY.z+.12)), sky=(.5+.5*n.z)*open, fill=max(0.,dot(n,FILL))/FILL.z;
   vec3 light=vec3(1.,.985,.96)*key*lit*.58 + vec3(.97,1.,1.05)*sky*.30 + vec3(.98,1.01,1.04)*fill*open*.12;
-  vec3 albedo=exp(-mix(board, here.rgb, cover)); // blended as the studio blends paint over a ground
+  vec3 albedo=reflected(mix(board, here.rgb, cover)); // blended as the studio blends paint over a ground
   // light that enters pale paint comes out again nearby, so its shadows are not black
   light=mix(light, vec3(1.), .16*albedo*cover*open);
   vec3 c=albedo*light;
@@ -116,4 +117,4 @@ in vec4 at; out vec2 n; out float t; void main(){
   gl_Position=place(vec3(at.xy,-i*${real(BOARD)})); }`;
 export const SIDE_FRAGMENT = `#version 300 es
 precision highp float; in vec2 n; in float t; uniform vec3 board; out vec4 result;
-void main(){ vec3 c=exp(-board)*(.42+.2*max(0.,n.y)+.16*max(0.,-n.x))*(1.-.35*t)+.10*(1.-smoothstep(0.,.18,t)); result=vec4(1.055*pow(c,vec3(1./2.4))-.055,1.); }`;
+void main(){ vec3 r=1.+board*board-board*sqrt(board*board+2.), c=r*(.42+.2*max(0.,n.y)+.16*max(0.,-n.x))*(1.-.35*t)+.10*(1.-smoothstep(0.,.18,t)); result=vec4(1.055*pow(c,vec3(1./2.4))-.055,1.); }`;

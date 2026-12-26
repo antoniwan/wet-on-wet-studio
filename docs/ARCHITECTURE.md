@@ -73,7 +73,10 @@ Outside the layers:
 
 ## Paint model
 
-- Each pixel stores absorbance (-ln of linear reflectance) for r, g and b, plus thickness. Mixing is an average of absorbance weighted by thickness, so blue and yellow give green.
+- Each pixel stores absorption for r, g and b, plus thickness. Absorption is the square root of K/S from the Kubelka-Munk theory, `(1 - R) / sqrt(2R)` for a linear reflectance R. Mixing is an average of it weighted by thickness, so blue and yellow give green. The square root was chosen by comparing powers of K/S with spectral.js 3.0.0 on 14 pairs of paints: the mean difference in hue path is 1.4 (OKLab x 100), against 2.6 for the absorbance used before. That reference is a calculation too, not a measurement of these paints.
+- To draw, `DEPTH` turns absorption into absorbance, the light is added, and `LUT` gives the screen value.
+- Dragging conserves paint: a bristle gains exactly what the canvas gives, and the reverse. A bristle starts a stroke with a copy of the paint under it, and what it still drags at the end of the stroke is dropped. A new layer hides some of what it covers, so laying paint does not conserve the colour below.
+- Saved colour is marked `format: 'absorption'` (`saves/packing.ts`). Paintings without the mark hold absorbance and are converted when opened. They look the same. Versions of the site from before this change would show marked paintings in wrong colours.
 - Each bristle holds its own colour and load. On contact it drags wet paint, lifts some, then lays some down (`Brush.touch`).
 - `data/tools.ts` holds the physical values of each tool. Tune these before changing the calculations in `brush.ts`.
 - 50 px is one inch. The canvas is 24 x 18 inches, 1200 x 900 px.
@@ -85,7 +88,7 @@ Outside the layers:
 - Firm paint sticks poorly to thick wet paint, and thinned paint sticks well. This is the "thin over thick" rule.
 - `Surface.grab` is 7 on the palette, so brushes load faster there than on the canvas.
 - What a mix is made of is stored as one share per paint (`PARTS` in `colour.ts`, 14 paints and one entry for paint lifted from the canvas). Shares are averaged with the same weights as the colour, so they agree with it. Every bristle has them. A surface has them only after `recordParts()`, which the palette calls and the canvas does not, because of the memory. They never change the paint itself.
-- `describeMix` turns shares into amount and effect. Effect is a paint's share of the light that the mix absorbs: this is how the studio shows colour strength.
+- `describeMix` turns shares into amount and effect. Effect is a paint's share of the absorption of the mix: this is how the studio shows colour strength.
 - All randomness comes from `engine/random.ts`. The order of calls matters: an extra call changes every later stroke.
 
 ## Palette
