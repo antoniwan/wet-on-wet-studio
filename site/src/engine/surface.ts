@@ -1,7 +1,7 @@
 import type {Mix} from '../data/paints.ts';
 import {absorb, mix, LUT, LUT_MAX, LUT_SIZE, PARTS, type Rgb} from './colour.ts';
 import {lightOn} from './light.ts';
-import {noise, random} from './random.ts';
+import {apart, noise, random} from './random.ts';
 
 const RISE = 1.5, // px that one unit of thickness stands up, for the light
   THREAD = 2.5, // width of a thread of the cloth, px
@@ -18,19 +18,39 @@ export type Box = [number, number, number, number];
 const grow = (box: Box | null, x0: number, y0: number, x1: number, y1: number): Box =>
   box ? [Math.min(box[0], x0), Math.min(box[1], y0), Math.max(box[2], x1), Math.max(box[3], y1)] : [x0, y0, x1, y1];
 
+/** The cloth of a canvas. It decides where a dry brush and a knife leave gaps. */
+function weaveCloth(width: number, height: number) {
+  const tooth = new Float32Array(width * height), // cloth bumps: a dry canvas skips over them
+    threads = new Float32Array(width * height), // height of the woven threads, 0 to 1, for the light only
+    breaks = new Float32Array(width * height); // where a knife's paint breaks
+  const coarse = noise(width, height, 5.5),
+    fine = noise(width, height, 2.6);
+  for (let y = 0, i = 0; y < height; y++)
+    for (let x = 0; x < width; x++, i++) {
+      tooth[i] = 0.5 + 0.25 * Math.sin(x * 1.57) * Math.cos(y * 1.57) + 0.5 * (random() - 0.5);
+      const across = (Math.floor(x / THREAD) + Math.floor(y / THREAD)) & 1; // threads pass over and under each other
+      threads[i] = Math.abs(Math.sin(((across ? x : y) / THREAD) * Math.PI));
+      breaks[i] = Math.min(1, Math.max(0, (coarse[i] * 0.6 + fine[i] * 0.4 - 0.22) / 0.56));
+    }
+  return {width, height, tooth, threads, breaks};
+}
+type Cloth = ReturnType<typeof weaveCloth>;
+const CLOTH_SEED = 7;
+
 /* Wet paint on something flat: the canvas or the palette. Every pixel holds a colour and a thickness. */
 export class Surface {
-  readonly width: number;
-  readonly height: number;
+  width!: number;
+  height!: number;
   readonly element: HTMLCanvasElement;
   readonly ctx: CanvasRenderingContext2D;
   readonly weave: number;
-  readonly colour: Float32Array; // absorbance r, g, b
-  readonly thick: Float32Array;
-  readonly tooth: Float32Array; // cloth bumps: a dry canvas skips over them
-  readonly cloth: Float32Array; // height of the woven threads, 0 to 1, for the light only
-  readonly breaks: Float32Array; // where a knife's paint breaks
-  protected image: ImageData;
+  colour!: Float32Array; // absorbance r, g, b
+  thick!: Float32Array;
+  tooth!: Float32Array;
+  threads!: Float32Array;
+  breaks!: Float32Array;
+  #firstCloth: Cloth;
+  protected image!: ImageData;
   protected ground!: Rgb;
   #heights?: Float32Array; // working space for the light
   grab = 1; // how eagerly a brush loads from here
@@ -40,28 +60,34 @@ export class Surface {
 
   /** @param weave how strongly the cloth shows through, about 0 to .05 */
   constructor(element: HTMLCanvasElement, width: number, height: number, groundHex: string, weave: number) {
-    this.width = element.width = width;
-    this.height = element.height = height;
     this.element = element;
     this.ctx = element.getContext('2d')!;
-    this.image = this.ctx.createImageData(width, height);
     this.weave = weave;
-    this.colour = new Float32Array(width * height * 3);
-    this.thick = new Float32Array(width * height);
-    this.tooth = new Float32Array(width * height);
-    this.breaks = new Float32Array(width * height);
-    this.cloth = new Float32Array(width * height);
-    const coarse = noise(width, height, 5.5),
-      fine = noise(width, height, 2.6);
-    for (let y = 0, i = 0; y < height; y++)
-      for (let x = 0; x < width; x++, i++) {
-        this.tooth[i] = 0.5 + 0.25 * Math.sin(x * 1.57) * Math.cos(y * 1.57) + 0.5 * (random() - 0.5);
-        const across = (Math.floor(x / THREAD) + Math.floor(y / THREAD)) & 1; // threads pass over and under each other
-        this.cloth[i] = Math.abs(Math.sin(((across ? x : y) / THREAD) * Math.PI));
-        this.breaks[i] = Math.min(1, Math.max(0, (coarse[i] * 0.6 + fine[i] * 0.4 - 0.22) / 0.56));
-      }
+    this.#firstCloth = weaveCloth(width, height);
+    this.#stretch(this.#firstCloth);
     this.setGround(groundHex);
     this.clear();
+  }
+
+  /** Another size, with no paint on it. The same size always has the same cloth, so a saved painting looks the same when
+      it is opened again. Not for a surface that records parts. */
+  resize(width: number, height: number) {
+    if (width === this.width && height === this.height) return;
+    const first = this.#firstCloth;
+    this.#stretch(first.width === width && first.height === height ? first : apart(CLOTH_SEED, () => weaveCloth(width, height)));
+    this.span = null;
+    this.clear();
+  }
+  #stretch({width, height, tooth, threads, breaks}: Cloth) {
+    this.width = this.element.width = width;
+    this.height = this.element.height = height;
+    this.image = this.ctx.createImageData(width, height);
+    this.colour = new Float32Array(width * height * 3);
+    this.thick = new Float32Array(width * height);
+    this.#heights = undefined;
+    this.tooth = tooth;
+    this.threads = threads;
+    this.breaks = breaks;
   }
 
   /** Starts recording what the paint is mixed from: one share per entry of PARTS, for every pixel. */
@@ -115,7 +141,7 @@ export class Surface {
   /** Height of the paint in px, with the cloth under it, averaged with its neighbours: single bristle marks would
       look like spikes. */
   #smooth(x0: number, y0: number, x1: number, y1: number) {
-    const {width: w, height: h, thick, cloth, weave} = this,
+    const {width: w, height: h, thick, threads, weave} = this,
       heights = (this.#heights ??= new Float32Array(w * h));
     for (let y = y0; y < y1; y++) {
       const u = y ? -w : 0,
@@ -126,7 +152,7 @@ export class Surface {
           sides = thick[i + l] + thick[i + r] + thick[i + u] + thick[i + d],
           corners = thick[i + l + u] + thick[i + r + u] + thick[i + l + d] + thick[i + r + d],
           mean = (thick[i] * 4 + sides * 2 + corners) / 16;
-        heights[i] = RISE * (mean + (cloth[i] * weave) / (1 + 6 * mean));
+        heights[i] = RISE * (mean + (threads[i] * weave) / (1 + 6 * mean));
       }
     }
     return heights;

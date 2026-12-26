@@ -1,15 +1,31 @@
-/* The canvas, and the ways to begin one. Saved paintings hold 1200 x 900 px: changing the size makes them unreadable. */
+/* The canvas, its sizes, and the ways to begin one. */
 import type {Mix} from './paints.ts';
 
 const WHITE = '#f4f2ec',
   BLACK = '#141317';
 
+/** The canvas that the lessons are drawn for. Paintings saved without a size have this one, so it must not change. */
 export const CANVAS = {
   width: 1200, // px
   height: 900,
-  inch: 50, // px on the canvas that stand for one inch, so the canvas is 24 by 18 inches
+  inch: 50, // px on the canvas that stand for one inch, so this canvas is 24 by 18 inches
   ground: WHITE,
   weave: 0.05, // how strongly the cloth shows through
+};
+
+export interface Size {
+  width: number; // px
+  height: number;
+}
+export type SizeKey = 'standard' | 'upright' | 'wide' | 'square' | 'small';
+
+/** What the start screen offers. A saved painting keeps its own width and height, so this list can change. */
+export const SIZES: Record<SizeKey, Size & {label: string}> = {
+  standard: {width: CANVAS.width, height: CANVAS.height, label: 'Standard'},
+  upright: {width: CANVAS.height, height: CANVAS.width, label: 'Upright'},
+  wide: {width: 1200, height: 600, label: 'Wide'},
+  square: {width: 900, height: 900, label: 'Square'},
+  small: {width: 800, height: 600, label: 'Small'},
 };
 
 export interface Start {
@@ -22,7 +38,7 @@ export interface Start {
 }
 export type StartKey = 'white' | 'black' | 'clear' | 'dry';
 
-/** By key: the colour of the canvas, the wet layer on it, and the words of the New canvas dialog. */
+/** By key: the colour of the canvas, the wet layer on it, and the words of the start screen. */
 export const STARTS: Record<StartKey, Start> = {
   white: {
     ground: WHITE,

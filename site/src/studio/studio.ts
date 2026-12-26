@@ -1,6 +1,6 @@
 import type {ToolPart} from '../data/hold.ts';
 import type {Brush} from '../engine/index.ts';
-import {LESSON_START, STARTS, type StartKey} from '../data/canvas.ts';
+import {CANVAS, LESSON_START, STARTS, type Size, type StartKey} from '../data/canvas.ts';
 import {demoOps, type Op} from '../lessons/demo.ts';
 import {Course} from './course.ts';
 import {DIP, Hand, SMALL_DIP, type Held} from './hand.ts';
@@ -121,7 +121,7 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
     return {brush: hand.brush, press: hand.live?.press ?? hand.pressure, part: hand.part, angle: hand.live?.angle ?? hand.angle ?? 0};
   }
 
-  /** A new canvas. The one on the easel is saved first, never painted over. */
+  /** A new canvas for the same lesson. The one on the easel is saved first, never painted over. */
   async newCanvas(kind: StartKey) {
     this.player.stop();
     const kept = this.painting.touched;
@@ -169,6 +169,7 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
     this.keeper.placeChanged();
     this.#takeFirstKit();
   }
+  /** Another lesson for the canvas on the easel. A canvas of another size cannot be used for a lesson. */
   chooseLesson(id: string) {
     if (id === this.course.id) {
       this.course.choose(id, this.course.index);
@@ -177,17 +178,24 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
     if (this.#swapping) return;
     this.player.stop();
     this.course.choose(id);
+    if (this.course.lesson && !this.painting.fitsLessons) {
+      this.begin(id);
+      return;
+    }
     this.keeper.placeChanged();
     this.#takeFirstKit();
   }
-  /** Another lesson on a new canvas. The painting on the easel is saved first, under its own lesson. */
-  async startLesson(id: string) {
+  /** A lesson or free painting on a new canvas. The painting on the easel is saved first, under its own lesson. Lessons
+      have one size and one surface. */
+  async begin(id: string, kind: StartKey = LESSON_START, size: Size = CANVAS) {
     this.player.stop();
+    const kept = this.painting.touched;
     if (!(await this.keeper.setAside())) return;
     this.course.choose(id);
-    this.painting.start(LESSON_START);
+    if (this.course.lesson) this.painting.start(LESSON_START);
+    else this.painting.start(kind, size);
     this.#takeFirstKit();
-    this.say('New canvas. The previous painting is saved in Paintings.');
+    this.say(STARTS[this.course.lesson ? LESSON_START : kind].says + (kept ? '. The previous painting is saved in Paintings.' : ''));
   }
   takeKit(i: number) {
     const kit = this.course.step?.kits[i];

@@ -53,6 +53,8 @@ export class Stage {
     const {overCanvas, overPalette, pointer} = this,
       {player, course, hand} = this.#studio;
     for (const l of [overCanvas, overPalette]) {
+      if (l.element.width !== l.surface.width) l.element.width = l.surface.width;
+      if (l.element.height !== l.surface.height) l.element.height = l.surface.height;
       l.surface.render();
       l.ctx.clearRect(0, 0, l.surface.width, l.surface.height);
     }

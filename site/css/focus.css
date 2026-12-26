@@ -42,7 +42,7 @@
    178px: the header, the gap, a bar with an action, and the space below it. */
 #app[data-lesson='closed'] {
   grid-template:
-    'stage bench' minmax(0, 1fr) 'lesson bench' auto / minmax(0, min(100% - 428px, (100dvh - 178px) * 4 / 3))
+    'stage bench' minmax(0, 1fr) 'lesson bench' auto / minmax(0, min(100% - 428px, (100dvh - 178px) * max(1, var(--ratio))))
     minmax(400px, 1fr);
 }
 #pLesson.bar {
@@ -233,6 +233,26 @@
   }
 }
 
+/* An upright canvas on a phone or tablet takes height from the palette, so the brush gets one low row. */
+@media (max-width: 940px) and (orientation: portrait) {
+  [data-upright] #hand {
+    height: 64px;
+  }
+  [data-upright] #care {
+    flex-direction: row;
+  }
+  [data-upright] #held {
+    flex: 1;
+  }
+  [data-upright] #hand:not(.mixing) #mix {
+    display: none;
+  }
+  [data-upright] #strip button {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+}
+
 /* Zen mode: the canvas as high as the window, and the brush and the palette in the space that a 4:3 canvas leaves beside
    it. On a phone held upright there is no such space, so only the header and the lesson go. */
 [data-zen] #pLesson,
@@ -251,7 +271,7 @@ header.zen #leave {
 @media (min-width: 941px), (max-height: 520px) and (orientation: landscape) {
   header.zen,
   #app[data-zen] {
-    --strip: clamp(250px, 100vw - 100dvh * 4 / 3, 420px);
+    --strip: clamp(250px, 100vw - 100dvh * var(--ratio), 420px);
   }
   header.zen {
     position: fixed;
@@ -295,6 +315,11 @@ header.zen #leave {
   }
 }
 @media (max-height: 520px) and (orientation: landscape) {
+  /* beside an upright canvas the strip could be so wide that the palette would not fit under the brush */
+  header.zen,
+  #app[data-zen] {
+    --strip: clamp(250px, 100vw - 100dvh * var(--ratio), (100dvh - 162px) * 3 / 2 + 24px);
+  }
   [data-zen] #hand {
     height: 84px;
   }
@@ -309,7 +334,7 @@ header.zen #leave {
 @media (min-width: 941px) and (min-height: 521px) {
   header.zen,
   #app[data-zen] {
-    --strip: clamp(320px, 100vw - 100dvh * 4 / 3, 420px);
+    --strip: clamp(320px, 100vw - 100dvh * var(--ratio), 420px);
   }
   [data-zen] #hand {
     flex: 0 1 460px;

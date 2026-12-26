@@ -3,11 +3,12 @@ import {GROUPS, NAME_LENGTH, PICKER_FROM, SORTS} from '../data/paintings.ts';
 import type {Settings} from '../data/storage.ts';
 import {lessonName} from '../lessons/index.ts';
 import {arrange, folders, plan, type Section} from '../saves/arrange.ts';
-import type {PaintingRecord} from '../saves/library.ts';
+import {sizeOf, type PaintingRecord} from '../saves/library.ts';
 import {keysOf} from '../typed.ts';
 import {Button, IconButton} from './components/button.tsx';
 import {Field} from './components/field.tsx';
 import {useStudio} from './context.ts';
+import {ratioOf} from './numbers.ts';
 import {DeletePaintingDialog, EditPaintingDialog} from './painting-dialogs.tsx';
 import {PaintingPicture} from './painting-picture.tsx';
 import {useRefocus} from './use-refocus.ts';
@@ -91,7 +92,7 @@ export function Gallery({onNew, onClose}: {onNew: () => void; onClose: () => voi
       name = nameOf(record),
       open = id === keeper.current?.id;
     return (
-      <article key={id} aria-current={open || undefined}>
+      <article key={id} style={ratioOf(sizeOf(record))} aria-current={open || undefined}>
         <button
           className="art"
           data-act="open"

@@ -185,6 +185,17 @@ export const tests = {
       'the pictures differ',
     );
   },
+  'a canvas that changes size is lit over its whole new area'() {
+    const s = new Surface(document.createElement('canvas'), 100, 80, '#ffffff', 0);
+    s.render();
+    s.resize(200, 150);
+    s.render();
+    const {data} = s.ctx.getImageData(0, 0, 200, 150);
+    ok(
+      data.every(v => v === data[0] && v > 250),
+      'bare canvas is not one even colour',
+    );
+  },
   'the recorded mix gives the colour of the paint'() {
     const s = new Surface(document.createElement('canvas'), 300, 120, '#ffffff', 0),
       b = new Brush('one');
