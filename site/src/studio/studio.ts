@@ -1,0 +1,221 @@
+import type {ToolPart} from '../data/hold.ts';
+import type {Brush} from '../engine/index.ts';
+import {LESSON_START, STARTS, type StartKey} from '../data/canvas.ts';
+import {demoOps, type Op} from '../lessons/demo.ts';
+import {Course} from './course.ts';
+import {DIP, Hand, SMALL_DIP, type Held} from './hand.ts';
+import {Painting} from './painting.ts';
+import {Palette} from './palette.ts';
+import {Player} from './player.ts';
+import type {Say, SettingsStore} from './settings.ts';
+
+/** What the studio needs from saving. saves/keeper.ts does it. */
+export interface PaintingKeeper {
+  readonly busy: boolean;
+  readonly current: Place | null;
+  begin(): Promise<Place | null>;
+  setAside(): Promise<boolean>;
+  open(id: string): Promise<Place | null>;
+  remove(id: string): Promise<Place | null>;
+  loadNewer(idle: () => boolean): Promise<void>;
+  placeChanged(): void;
+}
+/** A saved painting, and the lesson and step that it belongs to. */
+interface Place {
+  id: string;
+  lesson: string;
+  step: number;
+}
+/** A brush and how it is held. */
+export interface BrushInUse {
+  brush: Brush;
+  press: number;
+  part: ToolPart;
+  angle: number;
+}
+interface StudioParts {
+  canvas: HTMLCanvasElement;
+  palette: HTMLCanvasElement;
+  settings: SettingsStore;
+  say: Say;
+}
+
+/* Everything the painter can do, in one place. The page calls these; nothing in here knows about buttons.
+   `say` shows a short message. `keeper` is attached by create-studio.ts, because saving needs the studio to exist first. */
+export class Studio<K extends PaintingKeeper = PaintingKeeper> {
+  keeper!: K;
+  readonly say: Say;
+  readonly painting: Painting;
+  readonly palette: Palette;
+  readonly hand: Hand;
+  readonly course: Course;
+  readonly player: Player;
+
+  constructor({canvas, palette, settings, say}: StudioParts) {
+    this.say = say;
+    this.painting = new Painting(canvas);
+    this.palette = new Palette(palette);
+    this.painting.start(LESSON_START);
+    this.hand = new Hand(settings);
+    this.course = new Course(settings);
+    this.player = new Player(this.painting);
+    this.#takeFirstKit();
+  }
+
+  /** While the keeper changes paintings, nothing else may change the canvas or the lesson. */
+  get #swapping() {
+    return this.keeper.busy;
+  }
+
+  /** Undo and redo also give the brush the paint it had, so that a stroke can be tried again with the same load.
+      Not during a stroke: its paint is not an undo step yet. */
+  undo() {
+    if (this.hand.live || this.#swapping) return;
+    this.player.stop();
+    const held = this.painting.undo();
+    if (held) this.hand.putBack(held);
+  }
+  redo() {
+    if (this.player.playing || this.hand.live || this.#swapping) return;
+    const held = this.painting.redo();
+    if (held) this.hand.putForward(held);
+  }
+
+  /** Something worth saying before a stroke with this brush, or nothing. */
+  get strokeAdvice() {
+    const {brush, kit, tool} = this.hand;
+    if (brush.clean && (!kit || kit.mix)) return 'The brush is clean. It moves wet paint but adds none.';
+    if (tool === 'liner' && brush.level() > 0.1 && brush.thin < 0.3)
+      return 'This paint is too thick for the liner. Add liquid white from the palette to thin it.';
+    return '';
+  }
+  /** After a stroke on the canvas. @param held from Hand.begin */
+  endStroke(held: Held) {
+    this.painting.commit(this.hand.finish(held));
+  }
+  /** After a stroke or a tap on the palette. */
+  endMixing() {
+    this.palette.used();
+    this.hand.rememberLoad();
+  }
+
+  wash() {
+    this.hand.wash();
+    this.say('Brush washed and dried');
+  }
+
+  /** Loads the brush from the palette. False where there is no paint. */
+  takePaint(x: number, y: number) {
+    if (this.player.playing) return true;
+    const {brush} = this.hand,
+      paint = this.palette.take(x, y, DIP * (this.hand.part === 'corner' ? SMALL_DIP : 1), brush.room);
+    if (paint) this.hand.load(paint);
+    return paint != null;
+  }
+
+  /** What is painting now: the demo's brush while one plays, otherwise the brush in hand. */
+  get inUse(): BrushInUse {
+    const {hand, player} = this,
+      {brush, at} = player;
+    if (brush && at) return {brush, press: at.press, part: at.part, angle: at.angle};
+    return {brush: hand.brush, press: hand.live?.press ?? hand.pressure, part: hand.part, angle: hand.live?.angle ?? hand.angle ?? 0};
+  }
+
+  /** A new canvas. The one on the easel is saved first, never painted over. */
+  async newCanvas(kind: StartKey) {
+    this.player.stop();
+    const kept = this.painting.touched;
+    if (await this.keeper.setAside()) {
+      this.painting.start(kind);
+      this.say(STARTS[kind].says + (kept ? '. The previous painting is saved in Paintings.' : ''));
+    }
+  }
+
+  /** At the start of a visit: the last painting, with its own lesson. Another tab may have chosen a different one. */
+  async openLast() {
+    const {id} = this.course,
+      record = await this.keeper.begin();
+    if (record && record.lesson !== id && this.course.id === id) this.#follow(record);
+  }
+  async openPainting(id: string) {
+    this.player.stop();
+    const record = await this.keeper.open(id);
+    if (record) this.#follow(record);
+  }
+
+  async deletePainting(id: string) {
+    const wasOpen = id === this.keeper.current?.id;
+    if (wasOpen) this.player.stop();
+    const record = await this.keeper.remove(id);
+    if (wasOpen && record) this.#follow(record);
+  }
+
+  /** Goes to the lesson and step of a painting. The brush in hand and its paint stay. */
+  #follow({lesson, step}: Place) {
+    if (lesson === this.course.id && step === this.course.index) return;
+    this.course.choose(lesson, step);
+    this.hand.leaveKit();
+  }
+
+  /** Another tab may have painted on this painting while this one was in the background. */
+  returnToTab() {
+    return this.keeper.loadNewer(() => !this.player.playing);
+  }
+
+  goTo(index: number) {
+    if (this.#swapping) return;
+    this.player.stop();
+    this.course.goTo(index);
+    this.keeper.placeChanged();
+    this.#takeFirstKit();
+  }
+  chooseLesson(id: string) {
+    if (id === this.course.id) {
+      this.course.choose(id, this.course.index);
+      return;
+    }
+    if (this.#swapping) return;
+    this.player.stop();
+    this.course.choose(id);
+    this.keeper.placeChanged();
+    this.#takeFirstKit();
+  }
+  /** Another lesson on a new canvas. The painting on the easel is saved first, under its own lesson. */
+  async startLesson(id: string) {
+    this.player.stop();
+    if (!(await this.keeper.setAside())) return;
+    this.course.choose(id);
+    this.painting.start(LESSON_START);
+    this.#takeFirstKit();
+    this.say('New canvas. The previous painting is saved in Paintings.');
+  }
+  takeKit(i: number) {
+    const kit = this.course.step?.kits[i];
+    if (kit && !this.player.playing) this.hand.take(kit);
+  }
+
+  showStep() {
+    const {lesson, index, step} = this.course;
+    if (!lesson || !step || this.#swapping) return;
+    this.player.play(demoOps(lesson, index), {
+      caption: 'Playing demo',
+      onDone: () => {
+        this.hand.take(step.kits[0]);
+        this.say('Demo finished. Undo removes it.');
+      },
+    });
+  }
+  paintPrevious() {
+    const {lesson, index} = this.course,
+      ops: Op[] = [];
+    if (!lesson || this.#swapping) return;
+    for (let i = 0; i < index; i++) ops.push(...demoOps(lesson, i));
+    this.player.play(ops, {caption: 'Painting the previous steps', instant: true, onDone: () => this.say('Previous steps painted')});
+  }
+
+  #takeFirstKit() {
+    const kit = this.course.step?.kits[0];
+    if (kit) this.hand.take(kit);
+    else this.hand.leaveKit();
+  }
+}

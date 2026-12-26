@@ -4,11 +4,11 @@
 <canvas id="c"></canvas>
 <script type="module">
 // Paints a lesson's demos one after another with the real engine. Used by check.py.
-import {CANVAS, LESSON_START, STARTS} from '../site/js/data/canvas.js';
-import {Surface} from '../site/js/engine/index.js';
-import {demoOps} from '../site/js/lessons/demo.js';
-import {LESSONS} from '../site/js/lessons/index.js';
-import {DemoRunner} from '../site/js/lessons/runner.js';
+import {CANVAS, LESSON_START, STARTS} from '../site/src/data/canvas.ts';
+import {Surface} from '../site/src/engine/index.ts';
+import {demoOps} from '../site/src/lessons/demo.ts';
+import {LESSONS} from '../site/src/lessons/index.ts';
+import {DemoRunner} from '../site/src/lessons/runner.ts';
 
 const COLUMNS = 24, ROWS = 18;
 

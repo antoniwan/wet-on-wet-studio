@@ -1,22 +1,26 @@
-"""Checks the studio in a real browser. Needs: pip install playwright && playwright install chromium
+"""Checks the studio in a real browser. Needs: npm ci, pip install playwright && playwright install chromium
+It builds the site first. The pages are tested as built, in site/dist. Vite serves the source for the tests of single modules.
 Run from anywhere: python3 tests/check.py   (images land in tests/out/)
   CHROME=/path/to/chrome   use an installed browser
   python3 tests/check.py --accept   after a deliberate change to the paint, record it as the new reference
                                     and as the pictures of the finished steps (site/images/steps)
 Passing does not prove that a painting looks right: look at the images."""
-import base64, functools, http.server, json, os, pathlib, re, sys, threading
+import base64, functools, http.server, json, os, pathlib, re, socket, subprocess, sys, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'tests' / 'out'
+DIST = ROOT / 'site' / 'dist'
 GOLDEN = ROOT / 'tests' / 'golden.json'
 TOLERANCE = 4   # of 255, per grid cell
 SETTLE = 1500   # ms: longer than the autosave delay
 ADDRESS = 'https://wet-on-wet-studio.vercel.app/'   # the public address and name: see "Search and link previews" in docs/ARCHITECTURE.md
 NAME = 'Wet-on-wet studio'
 LAYERS = ['data', 'engine', 'lessons', 'studio', 'saves', 'ui']
+BESIDE = ['observable.ts', 'typed.ts']   # every layer after data may use these
+START = ['main.tsx', 'create-studio.ts', 'print.tsx']   # these put the layers together
 
 PIXELS = """() => { const c = document.getElementById('cv'), d = c.getContext('2d').getImageData(0, 0, 1200, 900).data; let s = 0;
   for (let i = 0; i < d.length; i += 4) s = (s * 31 + d[i] + d[i + 1] * 7 + d[i + 2] * 13) % 1e9; return s }"""
@@ -39,7 +43,7 @@ def browser():
 
 class Page:
     """One visitor with their own storage. Any error or outside request on the page fails the check."""
-    def __init__(self, b, url, path='/site/index.html', before=None, **options):
+    def __init__(self, b, url, path='/', before=None, **options):
         self.url, self.problems = url, []
         self.context = b.new_context(**{'viewport': {'width': 1360, 'height': 860}, **options})
         self.page = self.context.new_page()
@@ -48,7 +52,7 @@ class Page:
         if before: before(self)
         self.go(path)
 
-    def go(self, path='/site/index.html'): self.page.goto(self.url + path); self.wait(600)
+    def go(self, path='/'): self.page.goto(self.url + path); self.wait(600)
     def wait(self, ms): self.page.wait_for_timeout(ms)
     def click(self, selector): self.page.click(selector)
     def js(self, code, *args): return self.page.evaluate(code, *args)
@@ -61,45 +65,50 @@ class Page:
     def close(self): self.context.close(); assert not self.problems, self.problems
 
 
+def sources(folder=ROOT / 'site/src'): return [f for f in sorted(folder.rglob('*')) if f.suffix in ('.ts', '.tsx')]
+
+
 def check_layers():
-    """A module may import from its own layer and the ones before it. main.js and observable.js stand outside the layers."""
-    js = ROOT / 'site/js'
-    for f in js.rglob('*.js'):
-        layer = f.relative_to(js).parts[0]
-        if layer == 'main.js': continue
-        if layer == 'observable.js': assert 'import' not in f.read_text(), 'observable.js belongs to no layer, so it imports nothing'; continue
+    """A module may import from its own layer and the ones before it. BESIDE and START stand outside the layers."""
+    src = ROOT / 'site/src'
+    for f in sources():
+        layer, code = f.relative_to(src).parts[0], f.read_text()
+        if layer in START: continue
+        if layer in BESIDE: assert 'import' not in code, f'{layer} belongs to no layer, so it imports nothing'; continue
         assert layer in LAYERS, f'{f.relative_to(ROOT)} is in no layer'
-        for link in re.findall(r"""\b(?:from|import)\s*\(?\s*["'`](\.[^"'`]+)["'`]""", f.read_text()):
+        assert layer == 'ui' or f.suffix == '.ts' and not re.search(r"""from ["']react""", code), f'{f.relative_to(ROOT)}: only ui/ uses React'
+        for line, link in re.findall(r"""^(.*?\b(?:from|import)\s*\(?\s*["'`](\.[^"'`]+)["'`].*)$""", code, re.M):
             target = (f.parent / link).resolve(); assert target.is_file(), f'{f.relative_to(ROOT)} imports {link}, which does not exist'
-            target = target.relative_to(js).parts[0]
-            if target == 'observable.js' and layer != 'data': continue
+            target = target.relative_to(src).parts[0]
+            if target in BESIDE and layer != 'data': continue
+            if target == 'create-studio.ts' and layer == 'ui' and line.startswith('import type'): continue   # the type of what App is given
             assert target in LAYERS and LAYERS.index(target) <= LAYERS.index(layer), f'{f.relative_to(ROOT)} ({layer}) imports from {target}'
 
 
 def check_data_in_one_place():
-    """Names, sizes and keys that belong to site/js/data are not repeated in the code, and the styles and pages agree with them."""
-    js, css = ROOT / 'site/js', ROOT / 'site/css'
-    data = lambda name: (js / 'data' / name).read_text()
-    names = re.findall(r"name: '([^']+)'", data('paints.js') + data('tools.js') + ''.join(data(f'lessons/{f.name}') for f in sorted((js / 'data/lessons').glob('*.js'))))
+    """Names, sizes and keys that belong to site/src/data are not repeated in the code, and the styles and pages agree with them."""
+    src, css = ROOT / 'site/src', ROOT / 'site/css'
+    data = lambda name: (src / 'data' / name).read_text()
+    names = re.findall(r"name: '([^']+)'", data('paints.ts') + data('tools.ts') + ''.join(data(f'lessons/{f.name}') for f in sorted((src / 'data/lessons').glob('*.ts'))))
     assert len(names) > 20, 'the names in data/ were not found'
     copies = [re.escape(n) for n in names] + [r"""['"`]wow-""", r'\b1200\b']
-    for f in js.rglob('*.js'):
-        inside = f.relative_to(js).parts
+    for f in sources():
+        inside = f.relative_to(src).parts
         if inside[0] == 'data' or 'demos' in inside: continue   # a demo's coordinates belong to it
         code = re.sub(r'/\*.*?\*/|(?<!:)//[^\n]*', '', f.read_text(), flags=re.S)
-        for copy in copies: assert not re.search(copy, code), f'{f.relative_to(ROOT)} repeats {copy}, which belongs in site/js/data'
-    ground = re.search(r"WHITE = '(#\w+)'", data('canvas.js'))[1]
-    assert f'--canvas: {ground};' in (css / 'base.css').read_text(), 'the canvas colour in base.css is not the one in data/canvas.js'
+        for copy in copies: assert not re.search(copy, code), f'{f.relative_to(ROOT)} repeats {copy}, which belongs in site/src/data'
+    ground = re.search(r"WHITE = '(#\w+)'", data('canvas.ts'))[1]
+    assert f'--canvas: {ground};' in (css / 'base.css').read_text(), 'the canvas colour in base.css is not the one in data/canvas.ts'
     ratios = set(re.findall(r'aspect-ratio: ([^;]+);', ''.join(f.read_text() for f in css.glob('*.css')))); assert ratios == {'4/3', '3/2'}, f'the shapes of the canvas and the palette in css/: {ratios}'
-    wide, high = (int(re.search(rf'{k}: (\d+)', data('palette.js'))[1]) for k in ('width', 'height')); assert wide * 2 == high * 3, 'the styles draw the palette 3 wide by 2 high'
-    width, height = (int(re.search(rf'{k}: (\d+)', data('canvas.js'))[1]) for k in ('width', 'height'))
+    wide, high = (int(re.search(rf'{k}: (\d+)', data('palette.ts'))[1]) for k in ('width', 'height')); assert wide * 2 == high * 3, 'the styles draw the palette 3 wide by 2 high'
+    width, height = (int(re.search(rf'{k}: (\d+)', data('canvas.ts'))[1]) for k in ('width', 'height'))
     assert width * 3 == height * 4, 'the styles draw the canvas 4 wide by 3 high'
     assert f'{width} by {height} pixels' in (ROOT / 'site/credits.html').read_text(), 'credits.html gives another canvas size'
 
 
 def check_search_tags():
     """Every page tells search engines and link previews the same name, address and text as the page itself."""
-    site, listed, seen = ROOT / 'site', [], set()
+    site, listed, seen = DIST, [], set()   # the pages as published
     local = lambda link: site / (link.removeprefix(ADDRESS) or 'index.html')
     for f in sorted(site.glob('*.html')):
         page, address = f.read_text(), ADDRESS + ('' if f.name == 'index.html' else f.name)
@@ -116,7 +125,7 @@ def check_search_tags():
         assert og('title') == title and og('description') == text, f'{f.name}: the link preview text differs from the page'
         assert one('<link rel="canonical" href="([^"]+)">') == og('url') == address, f'{f.name}: the address is not {address}'
         assert og('image').startswith(ADDRESS) and local(og('image')).is_file(), f'{f.name}: the preview picture is missing'
-        for icon in ('icon" type="image/png" sizes="192x192', 'apple-touch-icon'): assert (site / one(f'<link rel="{icon}" href="([^"]+)">')).is_file(), f'{f.name}: an icon is missing'
+        for icon in ('icon" type="image/png" sizes="192x192', 'apple-touch-icon'): assert (site / one(f'<link rel="{icon}" href="/([^"]+)">')).is_file(), f'{f.name}: an icon is missing'
         assert len(re.findall('<h1[ >]', page)) == 1, f'{f.name}: a page needs one h1'
         listed.append(address)
     assert ADDRESS in listed, 'the home page is hidden from search engines'
@@ -131,7 +140,7 @@ def check_search_tags():
 
 def check_units(b, url):
     p = Page(b, url, '/tests/render.html')
-    failed = p.js("""async () => { const {tests} = await import('/tests/unit.js'), bad = [];
+    failed = p.js("""async () => { const {tests} = await import('/tests/unit.ts'), bad = [];
       for (const [name, run] of Object.entries(tests)) try { await run() } catch (e) { bad.push(name + ': ' + e.message) } return bad }""")
     assert not failed, '\n'.join(failed)
     p.close()
@@ -143,7 +152,7 @@ def paint_lesson(url, index):
         name, steps = p.js('lessonIds')[index], p.js('i => paintLesson(i)', index)
         p.close()
     if '--accept' in sys.argv:
-        for s in steps: (ROOT / 'site/images/steps' / f"{name}-{s['step']}.jpg").write_bytes(base64.b64decode(s['small'].split(',')[1]))
+        for s in steps: (ROOT / 'site/public/images/steps' / f"{name}-{s['step']}.jpg").write_bytes(base64.b64decode(s['small'].split(',')[1]))
     for s in steps: (OUT / f"{name}-{s['step']}.jpg").write_bytes(base64.b64decode(s['jpeg'].split(',')[1]))
     return {f"{name}-{s['step']}": s['grid'] for s in steps}, [f"{name} step {s['step']}: {s['ms']:.0f} ms" for s in steps]
 
@@ -248,7 +257,7 @@ def check_upgrade(b, url):
     old = """() => new Promise(ok => { localStorage.setItem('wow-lesson', '"dusk"'); localStorage.setItem('wow-step', '2');
       const r = indexedDB.open('wow-studio', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => { const db = r.result, t = db.transaction('s', 'readwrite');
       t.objectStore('s').put({a: new Float32Array(1200 * 900 * 3).fill(1.5), t: new Float32Array(1200 * 900).fill(1), g: '#141317'}, 'cv'); t.oncomplete = () => { db.close(); ok() } } })"""
-    p = Page(b, url, '/tests/render.html'); p.js(old); p.go(); p.wait(600)
+    p = Page(b, url, '/legal.html'); p.js(old); p.go(); p.wait(600)
     records = p.js(RECORDS); assert len(records) == 1 and records[0]['lesson'] == 'dusk' and records[0]['ground'] == '#141317', records
     assert p.js("[...document.getElementById('cv').getContext('2d').getImageData(600, 450, 1, 1).data].slice(0, 3).every(v => v > 110 && v < 150)"), 'the old painting is not on the canvas'
     p.new_canvas(); p.click('#open'); p.wait(400); assert p.page.locator('#paintings img').first.evaluate('i => i.naturalWidth') == 1200, 'the old painting has no picture'
@@ -256,8 +265,8 @@ def check_upgrade(b, url):
 
 
 def check_touch(b, url):
-    p = Page(b, url, viewport={'width': 390, 'height': 664}, has_touch=True, is_mobile=True, device_scale_factor=2)
-    p.js("""async () => { const {Brush} = await import('/site/js/engine/index.js'); window.log = []; for (const n of ['touch', 'dab']) { const o = Brush.prototype[n]; Brush.prototype[n] = function (...a) { if (n === 'dab' || !a[6]) log.push(n); return o.apply(this, a) } } }""")
+    p = Page(b, url, '/site/index.html', viewport={'width': 390, 'height': 664}, has_touch=True, is_mobile=True, device_scale_factor=2)
+    p.js("""async () => { const {Brush} = await import('/site/src/engine/index.ts'); window.log = []; for (const n of ['touch', 'dab']) { const o = Brush.prototype[n]; Brush.prototype[n] = function (...a) { if (n === 'dab' || !a[6]) log.push(n); return o.apply(this, a) } } }""")
     p.page.tap('#pLesson .toPalette:visible'); p.page.tap('[data-c="red"]')
     r = p.page.locator('#cv').bounding_box(); x, y = r['x'] + 150, r['y'] + 120; cdp = p.context.new_cdp_session(p.page)
     touch = lambda kind, *pts: cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': a, 'y': d, 'id': i} for i, (a, d) in enumerate(pts)]})
@@ -377,7 +386,7 @@ def check_practice(b, url):
     p.js("() => { window.put = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError') } }")
     p.stroke(500); p.wait(SETTLE); p.click('#wash'); assert p.page.is_visible('#unsaved'), 'nothing says that the painting is not saved'
     p.js("() => { IDBObjectStore.prototype.put = window.put }"); p.problems.clear(); p.click('#unsaved'); p.click('#dunsaved [value="again"]'); p.wait(700); assert not p.page.is_visible('#unsaved')
-    p.go('/site/print.html?lesson=lake'); assert p.page.locator('section').count() == 10 and p.js("[...document.images].every(i => i.naturalWidth === 800)"); p.page.screenshot(path=OUT / 'screen-print.png', full_page=True)
+    p.go('/print.html?lesson=lake'); assert p.page.locator('section').count() == 10 and p.js("[...document.images].every(i => i.naturalWidth === 800)"); p.page.screenshot(path=OUT / 'screen-print.png', full_page=True)
     p.close()
 
 
@@ -458,13 +467,33 @@ def check_bench(b, url):
     p.close()
 
 
+@contextmanager
+def source_server():
+    """Vite, serving the source one module at a time."""
+    with socket.socket() as s: s.bind(('127.0.0.1', 0)); port = s.getsockname()[1]
+    vite = subprocess.Popen(['node', ROOT / 'node_modules/vite/bin/vite.js', '--config', ROOT / 'tests/vite.config.ts', '--port', str(port), '--strictPort', '--bypass-lock'], cwd=ROOT, stdout=subprocess.DEVNULL)
+    url = f'http://127.0.0.1:{port}'
+    try:
+        for _ in range(100):
+            assert vite.poll() is None, 'Vite did not start'
+            try: urllib.request.urlopen(url + '/tests/render.html').close(); break
+            except OSError: time.sleep(.1)
+        yield url
+    finally: vite.terminate()
+
+
 def main():
     OUT.mkdir(exist_ok=True)
-    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
+    subprocess.run(['npm', 'run', '--silent', 'build', '--', '--logLevel', 'warn'], cwd=ROOT, check=True); print('ok types and build')
+    with source_server() as source: run_checks(source)
+
+
+def run_checks(source):
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(DIST)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f'http://127.0.0.1:{server.server_port}'
 
-    def group(*checks):
+    def group(*checks, url=url):
         with browser() as b:
             for check in checks: check(b, url); print('ok', check.__name__.replace('check_', '').replace('_', ' '))
 
@@ -472,8 +501,8 @@ def main():
     check_data_in_one_place(); print('ok data in one place')
     check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
-        lessons = [pool.submit(paint_lesson, url, i) for i in range(len(list((ROOT / 'site/js/lessons/demos').glob('*.js'))))]
-        groups = [pool.submit(group, check_units, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_touch, check_screens, check_practice), pool.submit(group, check_recovery, check_mix_room)]
+        lessons = [pool.submit(paint_lesson, source, i) for i in range(len(list((ROOT / 'site/src/lessons/demos').glob('*.ts'))))]
+        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_screens, check_practice), pool.submit(group, check_recovery, check_mix_room)]
         grids = {}
         for f in lessons: grid, times = f.result(); grids |= grid; print('\n'.join(times))
         if '--accept' in sys.argv: GOLDEN.write_text(json.dumps(grids, separators=(',', ':')) + '\n'); print('recorded a new reference')
