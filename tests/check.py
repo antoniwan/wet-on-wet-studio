@@ -553,7 +553,7 @@ def check_board(b, url):
               return all.filter((e, i) => i % 7 < 6 && box(e).right > box(all[i + 1]).left + 1).map(e => e.innerText) }""")
             assert not covered, f'names run into the next one on a {name}{mode}: {covered}'
             p.page.screenshot(path=OUT / f'palette-3d-{name}{mode}.png')
-        p.click('#leave'); p.wait(300)
+        p.click('#zen'); p.wait(300)
         if name != 'laptop': p.close(); continue
         # a tap on a pile, above its name, and a stroke in the free space
         mix, load, m = (lambda: p.page.get_attribute('#mix', 'title')), (lambda: float(p.page.get_attribute('#hand', 'data-load'))), p.page.mouse
