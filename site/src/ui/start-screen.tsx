@@ -8,6 +8,7 @@ import {LESSONS} from '../lessons/index.ts';
 import {keysOf} from '../typed.ts';
 import {Button} from './components/button.tsx';
 import {Dialog} from './components/dialog.tsx';
+import {Name} from './components/name.tsx';
 import {Options} from './components/options.tsx';
 import {useStudio} from './context.ts';
 
@@ -57,6 +58,7 @@ interface StartScreenProps {
 /** What to paint, on which canvas. It opens on the first visit and from New canvas. */
 export function StartScreen({onBegin, onPaintings, onClose}: StartScreenProps) {
   const {course, painting, keeper} = useStudio().studio,
+    [isFirst] = useState(!painting.touched && !keeper.library.all.length), // a phone shows the name only here
     [id, setId] = useState(course.id),
     [chosenSize, setSize] = useState<SizeKey>('standard'),
     [chosenKind, setKind] = useState<StartKey>(LESSON_START);
@@ -66,7 +68,7 @@ export function StartScreen({onBegin, onPaintings, onClose}: StartScreenProps) {
   return (
     <Dialog
       id="dnew"
-      title="New canvas"
+      title={isFirst ? <Name /> : 'New canvas'}
       size="full"
       onClose={answer => {
         onClose();

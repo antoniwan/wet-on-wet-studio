@@ -1,6 +1,7 @@
 import {useRef} from 'react';
 import {PICKER_FROM} from '../data/paintings.ts';
 import {Button, IconButton} from './components/button.tsx';
+import {Name} from './components/name.tsx';
 import {useStudio} from './context.ts';
 import {useRefocus} from './use-refocus.ts';
 import {useWatch} from './use-watch.ts';
@@ -64,8 +65,7 @@ export function Header({zen, onZen, onUnsaved, onPaintings, onNew, onSave, onHel
   return (
     <header ref={element} {...focus}>
       <h1>
-        <img src="images/logo.svg" alt="" width={28} height={28} />
-        Sky First
+        <Name />
       </h1>
       {unsaved}
       {history}

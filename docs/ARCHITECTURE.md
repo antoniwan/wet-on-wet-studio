@@ -167,9 +167,9 @@ The interface is light grey (`--bg`), without a tint, so that it does not change
 
 ## Search and link previews
 
-Each page in `site/` has its own title, description, canonical address, Open Graph tags (link previews) and icons in its head. They are in the HTML file and not added by React, because many search engines and link previews do not run code. `index.html` also holds the heading and a message for browsers without JavaScript, which React replaces. `index.html` also has structured data (JSON-LD) with the site's name and what the application is. `sitemap.xml` lists the pages and `robots.txt` points to it. The home page address is `/`, so link to it as `./`, not `index.html`.
+Each page in `site/` has its own title, description, canonical address, Open Graph tags (link previews) and icons in its head. They are in the HTML file and not added by React, because many search engines and link previews do not run code. `index.html` also holds the heading and a message for browsers without JavaScript, which React replaces. `index.html` also has structured data (JSON-LD) with the site's name and what the application is. The full name, Sky First Oil Painting, is in all of these. The header, and the start screen of a first visit, show it with `ui/components/name.tsx`; the letters of "Oil Painting" come from their own small font file, which must be made again if those words change. The short name, Sky First, is in `alternateName` and in `apple-mobile-web-app-title`, the name under the icon on an iPhone home screen. `sitemap.xml` lists the pages and `robots.txt` points to it. The home page address is `/`, so link to it as `./`, not `index.html`.
 
-`site/public/images/` holds the pictures below. `link-preview.jpg` is a 1200 x 630 part of the last Mountain lake test image, with the logo and the name on it.
+`site/public/images/` holds the pictures below. `link-preview.jpg` is a 1200 x 630 part of the last Mountain lake test image, with the logo and the full name on it.
 
 `logo.svg` is the logo. `icon.png` (192 px) is made from it, and `apple-touch-icon.png` (180 px) too, without the rounded corners because iOS adds its own. Make both again when the logo changes.
 
@@ -185,7 +185,8 @@ Vercel tells search engines not to index preview deployments, so only the public
 - **Change the address or the name:** replace it in every file with the commands below, then run `tests/check.py`. It fails if any page, the sitemap or `robots.txt` still differs. Read "Hosting" in `HANDOFF.md` first: saved paintings do not move to a new address.
 
       git grep -lI "wet-on-wet-studio.vercel.app" -- site tests README.md HANDOFF.md | xargs perl -pi -e 's/wet-on-wet-studio\.vercel\.app/NEW-ADDRESS/g'
-      git grep -lI "Sky First" -- site tests '*.md' | xargs perl -pi -e 's/Sky First/NEW NAME/g'
+      git grep -lI "Sky First Oil Painting" -- site tests '*.md' | xargs perl -pi -e 's/Sky First Oil Painting/NEW FULL NAME/g'
+      git grep -lI "Sky First" -- site tests '*.md' | xargs perl -pi -e 's/Sky First/NEW SHORT NAME/g'
 
 - **Add a page:** copy the head of `privacy.html`, change its text and address, and add the page to `site/public/sitemap.xml`. The build finds it by itself. A page that should not appear in search results gets `<meta name="robots" content="noindex">` instead, and stays out of the sitemap.
 

@@ -17,7 +17,7 @@ GOLDEN = ROOT / 'tests' / 'golden.json'
 TOLERANCE = 4   # of 255, per grid cell
 SETTLE = 1500   # ms: longer than the autosave delay
 ADDRESS = 'https://wet-on-wet-studio.vercel.app/'   # the public address and name: see "Search and link previews" in docs/ARCHITECTURE.md
-NAME = 'Sky First'
+NAME = 'Sky First Oil Painting'
 LAYERS = ['data', 'engine', 'lessons', 'studio', 'saves', 'ui']
 BESIDE = ['observable.ts', 'typed.ts']   # every layer after data may use these
 START = ['main.tsx', 'create-studio.ts', 'print.tsx']   # these put the layers together
@@ -586,11 +586,12 @@ def check_sizes(b, url):
     record = lambda p: [r for r in p.js(RECORDS) if json.dumps(r['id']) == p.js("localStorage.getItem('wow-current')")][0]
     for w, h in ((1512, 860), (1008, 573), (820, 1106), (390, 664), (750, 342)):
         p = Page(b, url, path='/print.html', viewport={'width': w, 'height': h}); p.go(start=True); assert p.page.is_visible('#dnew'), 'the start screen does not open on the first visit'
+        assert p.page.inner_text('#dnew-title') == NAME, 'the first visit does not show the name'
         p.page.screenshot(path=OUT / f'screen-start-{w}x{h}.png'); assert p.page.is_checked('#what [value="lake"]') and p.page.is_disabled('#size [value="small"]') and p.page.is_disabled('#surface [value="dry"]')
         p.page.check('#what [value="free"]'); assert not p.page.is_visible('#locked'); p.page.press('#what [value="free"]', 'Enter'); assert p.page.is_visible('#dnew'), 'Enter closed the start screen'
         assert p.js("document.querySelector('#dnew').scrollWidth <= innerWidth"); p.click('[value="begin"]'); p.wait(300); assert not p.page.is_visible('#pick')
         for size, (wide, high) in {'upright': (900, 1200), 'wide': (1200, 600), 'square': (900, 900), 'small': (800, 600)}.items():
-            p.new_canvas('clear', size); box = p.page.locator('#cv').bounding_box()
+            p.new_canvas('clear', size); assert p.page.inner_text('header h1') == NAME if w > 800 else not p.page.is_visible('header h1'); box = p.page.locator('#cv').bounding_box()
             assert abs(box['width'] / box['height'] - wide / high) < .02 and p.js("[cv.width, cv.height, over.width, over.height]") == [wide, high] * 2, f'{size} is shown as {box}'
             p.wait(150); off = p.js(OFF_SCREEN); assert not off, f'{size} at {w}x{h}: {off} covered or off the screen'
             p.click('#zen'); p.wait(150); off = p.js(OFF_SCREEN); assert not off, f'{size} in zen mode at {w}x{h}: {off} covered or off the screen'; p.click('#zen')

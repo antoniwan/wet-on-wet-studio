@@ -108,6 +108,25 @@ h3,
 p {
   margin: 0;
 }
+/* ui/components/name.tsx */
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 500 24px/1.15 var(--title);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.wordmark > span {
+  margin-top: 0.14em; /* centres the capitals on the logo */
+}
+.wordmark em {
+  color: var(--dim);
+  font:
+    italic 400 22px 'Newsreader Name',
+    var(--title);
+  letter-spacing: 0;
+}
 h1,
 h2 {
   font-family: var(--title);
