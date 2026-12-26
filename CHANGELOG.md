@@ -2,7 +2,7 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
-## 1.2.0 (2026-12-26)
+## 1.3.0 (2026-12-26)
 
 New:
 
@@ -15,6 +15,11 @@ Changed:
 
 - The start screen shows the lessons in smaller pictures, so that all of them fit in one row on a computer
 - The list of lessons in the lesson panel has smaller pictures, so that all of them fit on a phone
+
+## 1.2.0 (2026-12-26)
+
+- The site counts visits with Stats, a counter that sets no cookies and never sees your paintings. The Privacy page says what it receives.
+- AI assistants can read a short guide to the studio at /llms.txt, and search engines see who made the studio and who publishes it.
 
 ## 1.1.1 (2026-12-26)
 

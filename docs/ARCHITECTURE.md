@@ -39,9 +39,10 @@ React tidies its buttons when it is over. Only the drawings of the brush and the
 | `site/*.html` | The pages. Each is an entry of the build |
 | `site/src/` | The code, in TypeScript |
 | `site/css/` | Styles: `tokens.css` has the fonts and colours of every page, six more files are for the studio, `print.css` for the print page, `pages.css` for the text pages |
-| `site/public/` | Files published as they are: pictures, font, licenses, `robots.txt`, `sitemap.xml` |
+| `site/public/` | Files published as they are: pictures, font, licenses, `robots.txt`, `sitemap.xml`, `llms.txt` (a Markdown guide to the site for AI agents; change it with the pages) |
 | `site/dist/` | The built site. Not in git |
-| `site/vercel.json` | How Vercel builds the site |
+| `site/vercel.json` | How Vercel builds the site. It also sends an AI agent that asks for Markdown (`Accept: text/markdown`) at a missing address to `site/api/agent-404.js`, a short Markdown 404 |
+| `site/middleware.ts` | Answers `/` with `llms.txt` when the request asks for Markdown. Browsers get the normal page |
 | `package.json` | The version, the libraries and the commands |
 | `CHANGELOG.md` | What changed in each version |
 | `.github/workflows/release.yml` | Makes the GitHub release of a new version |
@@ -168,7 +169,7 @@ localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself)
 
 ## Search and link previews
 
-How strangers find the door. Each page in `site/` has its own title, description, canonical address, Open Graph tags (link previews) and icons in its head. They are in the HTML file and not added by React, because many search engines and link previews do not run code. `index.html` also holds the heading and a message for browsers without JavaScript, which React replaces. `index.html` also has structured data (JSON-LD) with the site's name and what the application is. The full name, Sky First Oil Painting, is in all of these. The header, and the start screen of a first visit, show it with `ui/components/name.tsx`; the letters of "Oil Painting" come from their own small font file, which must be made again if those words change. The short name, Sky First, is in `alternateName` and in `apple-mobile-web-app-title`, the name under the icon on an iPhone home screen. `sitemap.xml` lists the pages and `robots.txt` points to it. The home page address is `/`, so link to it as `./`, not `index.html`.
+How strangers find the door. Each page in `site/` has its own title, description, canonical address, Open Graph tags (link previews) and icons in its head. They are in the HTML file and not added by React, because many search engines and link previews do not run code. `index.html` also holds the heading and a message for browsers without JavaScript, which React replaces. `index.html` also has structured data (JSON-LD) with the site's name, what the application is, its author (Antonio, by the `@id` his other sites use) and its publisher (Strong Hands, Soft Heart, by its `@id`). They sit inside the two items, because `tests/check.py` expects every item of the graph to carry the site's name and address. The full name, Sky First Oil Painting, is in all of these. The header, and the start screen of a first visit, show it with `ui/components/name.tsx`; the letters of "Oil Painting" come from their own small font file, which must be made again if those words change. The short name, Sky First, is in `alternateName` and in `apple-mobile-web-app-title`, the name under the icon on an iPhone home screen. `sitemap.xml` lists the pages and `robots.txt` points to it. The home page address is `/`, so link to it as `./`, not `index.html`.
 
 `site/public/images/` holds the pictures below. `link-preview.jpg` is a 1200 x 630 part of the last Mountain lake test image, with the logo and the full name on it.
 
