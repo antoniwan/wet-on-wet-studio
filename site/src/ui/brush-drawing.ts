@@ -2,6 +2,7 @@ import type {ToolPart} from '../data/hold.ts';
 import {TOOLS, type Tool} from '../data/tools.ts';
 import {cssColour, EDGE_DEPTH, isKnife, type Brush} from '../engine/index.ts';
 import type {BrushInUse} from '../studio/studio.ts';
+import {BLADE, GROOVE, STEEL, WOOD, type Shades} from './tool-colours.ts';
 
 /** A drawing cleared and ready, with its size in CSS px. */
 interface Sheet {
@@ -10,11 +11,6 @@ interface Sheet {
   h: number;
 }
 
-const WOOD = '#b48255',
-  WOOD_DARK = '#8a5f3a',
-  STEEL = '#b9bec4',
-  STEEL_DARK = '#83898f',
-  BLADE = '#d3d8dc';
 const HAIR = [226, 208, 170];
 const CORNER_TILT = 0.24, // radians the brush leans when only a corner touches
   LARGEST = Math.max(...Object.values(TOOLS).map(t => t.width)), // px on the canvas
@@ -82,23 +78,35 @@ interface SideView {
   lineAt: number; // the canvas
 }
 
+/** A fill that goes from one x to another through the shades of a material. */
+function material(g: CanvasRenderingContext2D, from: number, to: number, shades: Shades) {
+  const fill = g.createLinearGradient(from, 0, to, 0);
+  for (const [at, colour] of shades) fill.addColorStop(at, colour);
+  return fill;
+}
+
 function drawBristles(g: CanvasRenderingContext2D, {brush, press, part, across, half, w, h, lineAt}: SideView) {
   const T = brush.tool,
     middle = w / 2,
     length = h * (T.shape === 'fan' ? 0.36 : 0.4),
     ferrule = lineAt - length * (1 - 0.3 * press),
     neck = T.shape === 'fan' ? half * 0.24 : half * 0.94,
-    handle = Math.max(2.5, Math.min(half * 0.34, 9));
-  // handle and ferrule
-  g.fillStyle = WOOD;
+    [share, most] = T.shape === 'oval' ? [0.48, 15] : [0.34, 9],
+    handle = Math.max(2.5, Math.min(half * share, most)),
+    top = ferrule - h * 0.16,
+    metal = Math.max(neck * (T.shape === 'oval' ? 0.6 : 0.9), handle), // half the width of the ferrule at its top
+    start = -h * 0.2;
+  // the handle: on a flat brush it widens to the ferrule
+  const shoulder = T.shape === 'flat' ? metal : handle;
+  g.fillStyle = material(g, middle - shoulder, middle + shoulder, WOOD);
   g.beginPath();
-  g.moveTo(middle - handle * 0.7, -h * 0.2);
-  g.lineTo(middle + handle * 0.7, -h * 0.2);
-  g.lineTo(middle + handle, ferrule - h * 0.15);
-  g.lineTo(middle - handle, ferrule - h * 0.15);
+  g.moveTo(middle - handle * 0.8, start);
+  g.lineTo(middle + handle * 0.8, start);
+  g.lineTo(middle + handle, top - h * 0.16);
+  g.bezierCurveTo(middle + handle, top - h * 0.08, middle + shoulder, top - h * 0.1, middle + shoulder, top + 1);
+  g.lineTo(middle - shoulder, top + 1);
+  g.bezierCurveTo(middle - shoulder, top - h * 0.1, middle - handle, top - h * 0.08, middle - handle, top - h * 0.16);
   g.fill();
-  g.fillStyle = WOOD_DARK;
-  g.fillRect(middle + handle * 0.35, -h * 0.2, handle * 0.5, ferrule - h * 0.15 + h * 0.2);
 
   g.lineWidth = Math.max(1, Math.min(2.4, ((half * 2) / Math.sqrt(T.bristles)) * 0.5));
   for (const i of drawOrder(brush)) {
@@ -128,38 +136,61 @@ function drawBristles(g: CanvasRenderingContext2D, {brush, press, part, across, 
     g.quadraticCurveTo(bendX + (to - bendX) * up, bendY + (end - bendY) * up, to, end);
     g.stroke();
   }
-  const top = ferrule - h * 0.16,
-    metal = g.createLinearGradient(middle - neck, 0, middle + neck, 0);
-  metal.addColorStop(0, STEEL_DARK);
-  metal.addColorStop(0.3, '#e3e6e9');
-  metal.addColorStop(1, STEEL_DARK);
-  g.fillStyle = metal;
+  // the ferrule, over the start of the bristles
+  g.fillStyle = material(g, middle - neck, middle + neck, STEEL);
   g.beginPath();
-  g.moveTo(middle - Math.max(neck * 0.9, handle), top);
-  g.lineTo(middle + Math.max(neck * 0.9, handle), top);
+  g.moveTo(middle - metal, top);
+  g.lineTo(middle + metal, top);
   g.lineTo(middle + neck + 1, ferrule);
   g.lineTo(middle - neck - 1, ferrule);
   g.fill();
+  g.lineCap = 'butt';
+  g.lineWidth = 1;
+  for (const at of [0.2, 0.75]) {
+    const y = top + (ferrule - top) * at,
+      side = metal + (neck + 1 - metal) * at;
+    for (const [colour, lower] of [
+      [GROOVE, 0],
+      ['#ffffff80', 1],
+    ] as const) {
+      g.strokeStyle = colour;
+      g.beginPath();
+      g.moveTo(middle - side, y + lower);
+      g.lineTo(middle + side, y + lower);
+      g.stroke();
+    }
+  }
 }
 
 function drawKnife(g: CanvasRenderingContext2D, {brush, press, half, w, h, lineAt}: SideView) {
   const middle = w / 2,
     y = lineAt - 1,
     top = y - h * 0.42 * (1 - 0.2 * press);
-  g.fillStyle = WOOD;
-  g.fillRect(middle - 6, -h * 0.2, 12, top);
-  g.strokeStyle = STEEL;
-  g.lineWidth = 4;
+  const neck = half * 0.2 + 2,
+    collar = top - h * 0.18,
+    start = -h * 0.2;
+  // the handle, the collar and the stem
+  g.fillStyle = material(g, middle - 8, middle + 8, WOOD);
   g.beginPath();
-  g.moveTo(middle, top - h * 0.2);
-  g.lineTo(middle, top + 4);
-  g.stroke();
-  g.fillStyle = BLADE;
+  g.moveTo(middle - 7, start);
+  g.lineTo(middle + 7, start);
+  g.quadraticCurveTo(middle + 9, collar - h * 0.12, middle + 5, collar);
+  g.lineTo(middle - 5, collar);
+  g.quadraticCurveTo(middle - 9, collar - h * 0.12, middle - 7, start);
+  g.fill();
+  g.fillStyle = material(g, middle - 5, middle + 5, STEEL);
+  g.fillRect(middle - 5, collar - 2, 10, h * 0.05);
+  g.fillRect(middle - 2.5, collar, 5, top - collar + 2);
+  // the blade
+  g.fillStyle = material(g, middle - half, middle + half, BLADE);
   g.beginPath();
-  g.moveTo(middle - half * 0.3, top);
-  g.lineTo(middle + half * 0.3, top);
+  g.moveTo(middle - 2.5, top - 3);
+  g.lineTo(middle + 2.5, top - 3);
+  g.quadraticCurveTo(middle + neck, top - 2, middle + neck + 1, top + 4);
   g.lineTo(middle + half, y);
   g.lineTo(middle - half, y);
+  g.lineTo(middle - neck - 1, top + 4);
+  g.quadraticCurveTo(middle - neck, top - 2, middle - 2.5, top - 3);
   g.fill();
   const n = brush.load.length,
     step = (half * 2) / n;
