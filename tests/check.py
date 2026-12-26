@@ -231,7 +231,7 @@ def check_upgrade(b, url):
 def check_touch(b, url):
     p = Page(b, url, viewport={'width': 390, 'height': 664}, has_touch=True, is_mobile=True, device_scale_factor=2)
     p.js("""async () => { const {Brush} = await import('/site/js/engine/index.js'); window.log = []; for (const n of ['touch', 'dab']) { const o = Brush.prototype[n]; Brush.prototype[n] = function (...a) { if (n === 'dab' || !a[6]) log.push(n); return o.apply(this, a) } } }""")
-    p.page.tap('#pLesson .toPalette'); p.page.tap('[data-c="red"]')
+    p.page.tap('#pLesson .toPalette:visible'); p.page.tap('[data-c="red"]')
     r = p.page.locator('#cv').bounding_box(); x, y = r['x'] + 150, r['y'] + 120; cdp = p.context.new_cdp_session(p.page)
     touch = lambda kind, *pts: cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': a, 'y': d, 'id': i} for i, (a, d) in enumerate(pts)]})
     seen = lambda: p.js('() => { const l = log; log = []; return [l.filter(n => n === "dab").length, l.filter(n => n === "touch").length] }')
@@ -260,6 +260,19 @@ def check_screens(b, url):
             assert t['y'] + (min(t['height'], 44) if tab == 'lesson' else t['height']) <= h, f'{tab} at {w}x{h} needs scrolling: {t}'
             assert p.js('document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight'), f'the page scrolls at {w}x{h}'
         p.close()
+    # on a phone, every step shows its demo button and the first two brushes to load
+    p = Page(b, url, viewport={'width': 390, 'height': 664}, has_touch=True, is_mobile=True, device_scale_factor=2)
+    for i, lesson in enumerate(('lake', 'dusk')):
+        if i: p.page.locator('#chg').scroll_into_view_if_needed(); p.page.tap('#chg')
+        p.page.tap(f'[data-l="{lesson}"]')
+        while True:
+            hidden = p.js("""() => { const v = document.getElementById('pLesson').getBoundingClientRect();
+              return [...document.querySelectorAll('.actions button'), ...[...document.querySelectorAll('.kit')].slice(0, 2)].filter(e => { const r = e.getBoundingClientRect(); return !r.width || r.top < v.top || r.bottom > v.bottom || r.left < v.left || r.right > v.right }).map(e => e.innerText) }""")
+            assert not hidden, f'{lesson}, {p.page.inner_text("#steps b")}: {hidden} need scrolling'
+            if p.page.is_disabled('#next'): break
+            p.page.tap('#next')
+    p.page.tap('.actions .toPalette'); assert p.page.is_visible('#palbox'), 'Palette in the lesson does not open the palette'
+    p.close()
     for name, w, h in (('macbook', 1512, 860), ('windows', 1920, 950), ('small-laptop', 1280, 680), ('zoom-125', 1210, 688), ('zoom-150', 1008, 573)):
         p = Page(b, url, viewport={'width': w, 'height': h})
         p.click('[data-l="lake"]'); p.click('#next'); p.wait(100); p.page.screenshot(path=OUT / f'screen-{name}.png')
