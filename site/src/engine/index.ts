@@ -20,3 +20,4 @@ export {Brush, EDGE_DEPTH, isKnife} from './brush.ts';
 export type {MixPart, PartKey, Rgb} from './colour.ts';
 export type {BrushPaint, PaintSample} from './brush.ts';
 export {Stroke} from './stroke.ts';
+export {enlarge} from './enlarge.ts';

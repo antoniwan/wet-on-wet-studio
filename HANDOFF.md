@@ -31,6 +31,7 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - DONE: a start screen with five canvas sizes (2026-12-26), chosen by the owner from mock-ups. It replaces the New canvas dialog and opens on the first visit. Each painting stores its size. Lessons keep the 24 x 18 inch canvas.
 - DONE: smoother strokes, new tap marks, light on thick paint, and corrected demos (2026-12-26), after an audit of the paint quality. Fast strokes by hand are curves, bends have no dots, and the ridge, tree trunks and Evening glow sky of the demos were repaired. This changed the paint, so the reference and all lesson pictures are new. Saved paintings keep their paint, but the new light changes how they look. Drawing the whole canvas takes about twice as long as before; a stroke only draws the part that changed.
 - DONE: blending that keeps colour, and mixing closer to real pigment (2026-12-26), the second part of the paint quality work. Mixes with white are clearer, and dark paints are stronger than before. The lesson mixes have less dark paint or more white for that reason. Saved paintings are converted when opened and look the same.
+- DONE: twice the resolution (2026-12-26), the third part of the paint quality work, chosen by the owner after a test. The canvas has 2400 x 1800 pixels, and so have saved pictures. The paint calculation was rewritten and still runs on the processor, not the graphics processor: it is fast enough, and it works the same on every device. Older paintings are enlarged when opened. They look the same, not sharper.
 - PLANNED, rules not decided: two modes with the same paint behaviour and different consequences, for example no undo.
 - NOT STARTED: the items under "Known weak spots". Ask the owner first.
 
@@ -64,14 +65,14 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 
 ## Not verified
 - Safari, Firefox, and any real device. Touch and phone sizes were simulated in Chrome.
-- Speed on the owner's devices, also of the palette in 3D.
-- How many paintings each browser can hold. A painting takes about 10 MB, plus its picture. Safari can delete site data after seven days of Safari use without a visit.
+- Speed and memory on the owner's devices, also of the palette in 3D. The canvas needs about four times the memory it did before the resolution was doubled. An iPhone could run out.
+- How many paintings each browser can hold. A painting takes about 22 MB (35 MB while it is open), plus its picture. Safari can delete site data after seven days of Safari use without a visit.
 - Pen pressure and palm rejection. None of the owner's devices uses a pen.
 - Five paint names (Prussian Blue, Dark Sienna, Indian Yellow, Yellow Ochre, Phthalo Green) and all colour values come from general knowledge. Eight names were confirmed against a retail set.
 
 ## Known weak spots
 - Mist at the mountain base looks a bit like vertical drips.
-- The canvas has 1200 x 900 px, so it is stretched on MacBook screens. Twice the size is about five times slower with this engine. Approved, not started.
+- Demos take about 1.5 to 2 times as long to calculate as before the resolution was doubled. The longest step takes 21 to 30 s on a 2.1 GHz server, against 14.
 - The mixing palette, brush load and undo history reset on reload.
 - "Paint previous steps" repaints from a fresh coat.
 - After any pen input, touch is ignored on the canvas and palette until reload. A palm that lands before the pen makes a mark.

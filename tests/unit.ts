@@ -13,9 +13,10 @@ import {
   Brush,
   cssColour,
   describeMix,
-  fromAbsorbance,
+  enlarge,
   mix,
   PARTS,
+  reseed,
   shares,
   Stroke,
   Surface,
@@ -126,6 +127,21 @@ export const tests = {
       s.thick.every(t => t === 0),
       'paint appeared',
     );
+  },
+  'a stroke lays the same paint at every density'() {
+    for (const id of ['two', 'one', 'fan', 'k10'] as const) {
+      const [plain, fine] = [1, 2].map(density => {
+        reseed(3);
+        const s = new Surface(document.createElement('canvas'), 500, 200, '#ffffff', 0, density),
+          b = new Brush(id);
+        b.fill({red: 1});
+        const k = new Stroke(s, b);
+        k.to(100, 100, 0.6);
+        k.to(400, 100, 0.6);
+        return s.thick.reduce((sum, t) => sum + t, 0) / density ** 2;
+      });
+      ok(plain > 100 && Math.abs(fine / plain - 1) < 0.03, `${id}: ${plain.toFixed()} and ${fine.toFixed()}`);
+    }
   },
   'a loaded brush lays paint and empties'() {
     const s = new Surface(document.createElement('canvas'), 200, 200, '#ffffff', 0),
@@ -362,26 +378,44 @@ export const tests = {
       'folders',
     );
   },
-  async 'a painting from before the new mixing looks the same'() {
-    const thick = new Float32Array(1),
-      old = Float32Array.from([0.05, 1, 5.88]),
-      {colour} = await unpack({colour: old, thick});
-    is(
-      rgb([...colour] as Rgb),
-      [...old].map(a => Math.round(255 * (1.055 * Math.exp(-a) ** (1 / 2.4) - 0.055))),
-      'colour',
+  async 'a painting from before the new mixing keeps its colours, on more pixels'() {
+    const old = [0.05, 1, 5.88],
+      size = {width: 6, height: 4},
+      back = await unpack({colour: Float32Array.from({length: 72}, (_, i) => old[i % 3]), thick: new Float32Array(24).fill(0.5)}, size);
+    ok(back && back.thick.length === 24 * canvas.CANVAS.density ** 2, 'number of pixels');
+    ok(
+      back.thick.every(t => Math.abs(t - 0.5) < 1e-5),
+      'thickness',
     );
-    is([...(await unpack(toStore({colour, thick}))).colour], [...colour], 'colour stored again');
-    is([...colour], [...old.map(fromAbsorbance)], 'conversion');
+    const seen = old.map(a => Math.round(255 * (1.055 * Math.exp(-a) ** (1 / 2.4) - 0.055)));
+    for (let i = 0; i < back.colour.length; i += 3) is(rgb([...back.colour.subarray(i, i + 3)] as Rgb), seen, 'colour');
   },
-  async 'packing loses nothing'() {
-    const from = {colour: Float32Array.from({length: 300}, Math.random), thick: Float32Array.from({length: 100}, Math.random)};
+  'enlarging mixes neighbours by how much paint there is'() {
+    const {colour, thick} = enlarge({colour: Float32Array.of(1, 1, 1, 5, 5, 5), thick: Float32Array.of(1, 0)}, 2, 2);
+    ok(
+      [1, 0.75, 0.25, 0].every((t, i) => Math.abs(thick[i] - t) < 1e-5),
+      `thickness ${thick}`,
+    );
+    ok(Math.abs(colour[3] - 1) < 1e-3 && Math.abs(colour[6] - 1) < 1e-3 && Math.abs(colour[9] - 5) < 1e-3, `colour ${colour}`);
+  },
+  async 'stored paint comes back as it was'() {
+    const size = {width: 10, height: 5},
+      pixels = size.width * size.height * canvas.CANVAS.density ** 2,
+      from = {
+        colour: Float32Array.from({length: pixels * 3}, () => Math.random() * 13.4),
+        thick: Float32Array.from({length: pixels}, () => Math.random() * 2.3),
+      };
     const packed = await pack(toStore(from));
     ok(packed, 'this browser cannot pack');
-    const back = await unpack(packed);
-    ok(
-      packed.packed && back.colour.every((v, i) => v === from.colour[i]) && back.thick.every((v, i) => v === from.thick[i]),
-      'values changed',
-    );
+    for (const stored of [toStore(from), packed]) {
+      const back = await unpack(stored, size);
+      ok(back, 'it was not read');
+      ok(
+        back.colour.every((v, i) => Math.abs(v - from.colour[i]) < 0.0002) &&
+          back.thick.every((v, i) => Math.abs(v - from.thick[i]) < 0.0001),
+        'values changed',
+      );
+      is(await unpack(stored, {width: 9, height: 5}), null, 'paint of the wrong size');
+    }
   },
 };

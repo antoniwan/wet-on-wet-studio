@@ -11,6 +11,7 @@ export const CANVAS = {
   inch: 50, // px on the canvas that stand for one inch, so this canvas is 24 by 18 inches
   ground: WHITE,
   weave: 0.05, // how strongly the cloth shows through
+  density: 2, // pixels of paint per px, across and down: lessons, tools and sizes are in px
 };
 
 export interface Size {
