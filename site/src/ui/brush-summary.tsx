@@ -26,8 +26,17 @@ function facts({width, run, follow}: Tool) {
   return `${size}. One load paints about ${Math.round(run / CANVAS.inch)} in. ${follow ? 'Turns with the stroke.' : 'Stays level.'}`;
 }
 
-/** The brush in use and the paint on it. On compact screens its drawing opens the brush settings. */
-export function BrushSummary({settingsShown, onSettings}: {settingsShown: boolean; onSettings: () => void}) {
+interface SummaryProps {
+  /** Whether the settings are on screen where they share the space with the palette. */
+  settingsShown: boolean;
+  onSettings: () => void;
+  /** Whether the settings beside the summary are closed. */
+  closed: boolean;
+  onToggle: () => void;
+}
+
+/** The brush in use and the paint on it. Its drawing opens the brush settings, where they are not always on screen. */
+export function BrushSummary({settingsShown, onSettings, closed, onToggle}: SummaryProps) {
   const {studio, stage} = useStudio(),
     {hand, player} = studio,
     section = useRef<HTMLElement>(null),
@@ -49,6 +58,9 @@ export function BrushSummary({settingsShown, onSettings}: {settingsShown: boolea
     <section id="hand" ref={section} aria-label="Brush in use" className={target ? 'mixing' : ''} data-load={brush.level().toFixed(4)}>
       <button id="toBrush" aria-label="Brush settings" aria-pressed={settingsShown} onClick={onSettings}>
         <canvas id="mini" ref={mini} />
+      </button>
+      <button id="brushToggle" aria-expanded={!closed} onClick={onToggle}>
+        {closed ? 'Settings ▾' : 'Hide ▴'}
       </button>
       <div id="held">
         <h2 id="heldn">{brush.tool.name}</h2>

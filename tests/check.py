@@ -482,6 +482,48 @@ def check_bench(b, url):
     p.close()
 
 
+OFF_SCREEN = """() => [...document.querySelectorAll('button, #cv, #palbox')].filter(e => { const r = e.getBoundingClientRect();
+  if (!e.checkVisibility() || !r.width || e.closest('.scrolls')) return false;
+  const on = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+  return r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || e.tagName === 'BUTTON' && on && !e.contains(on) && !on.contains(e) })
+  .map(e => e.id || e.innerText)"""
+
+
+def check_room(b, url):
+    """Closed panels and zen mode: the canvas grows, everything stays within reach, and it can all be undone."""
+    size = lambda p: p.page.locator('#cv').bounding_box()['width']
+    def fits(p, what): p.wait(150); off = p.js(OFF_SCREEN); assert not off, f'{what} at {p.page.viewport_size}: {off} covered or off the screen'
+    for name, w, h in (('macbook', 1512, 860), ('windows', 1920, 950), ('small-laptop', 1280, 680), ('zoom-125', 1210, 688), ('zoom-150', 1008, 573)):
+        p = Page(b, url, viewport={'width': w, 'height': h}); p.click('[data-l="lake"]'); fits(p, 'open panels'); before = size(p)
+        p.click('#lessonToggle'); p.click('#brushToggle'); assert size(p) > before * 1.15, f'the canvas went from {before} to {size(p)} px at {w}x{h}'
+        for step in range(10):
+            fits(p, f'closed panels, step {step + 1}')
+            while p.page.locator('#actionNext').count() and p.page.is_enabled('#actionNext'): p.click('#actionNext')
+            if step == 4: p.page.screenshot(path=OUT / f'screen-closed-{name}.png'); assert p.page.inner_text('.one b') == 'Check'
+            if step < 9: p.click('#next')
+        small = size(p); p.click('#zen'); fits(p, 'zen mode'); assert size(p) > small, 'zen mode did not enlarge the canvas'; p.page.screenshot(path=OUT / f'screen-zen-{name}.png')
+        p.click('#toBrush'); assert p.page.is_visible('#set'); fits(p, 'zen mode, brush settings'); p.click('#pBrush .toPalette'); assert p.page.is_visible('#palbox') and not p.page.is_visible('#set')
+        p.close()
+    p = Page(b, url); p.click('[data-l="lake"]'); p.click('#next'); p.click('#lessonToggle'); p.click('#brushToggle'); p.go()
+    assert p.page.inner_text('#lessonToggle') == 'Show lesson' and not p.page.is_visible('#set'), 'closed panels were not kept'
+    p.click('.kit'); assert p.page.inner_text('#heldt').startswith('Loaded'), 'a colour in the closed lesson did not load the brush'
+    p.click('#toBrush'); assert p.page.is_visible('#set'), 'the drawing of the brush did not open the settings'
+    p.click('#lessonToggle'); assert p.page.is_visible('.reading'); p.click('[data-action="1"]'); assert p.page.get_attribute('[data-action="1"]', 'aria-current') == 'step'
+    p.click('#chg'); p.click('[data-l="free"]'); p.click('#lessonToggle'); fits(p, 'free painting'); p.click('#lessonToggle'); p.click('#chg'); p.click('[data-l="lake"]')
+    p.page.keyboard.press('z'); assert p.page.is_visible('#leave') and not p.page.is_visible('#pLesson'); was = p.pixels()
+    p.click('[data-c="red"]'); p.stroke(); assert p.pixels() != was, 'no paint in zen mode'; p.click('#undo'); assert p.pixels() == was
+    p.page.keyboard.press('Escape'); assert p.page.is_visible('#pLesson') and p.page.is_visible('#zen')
+    p.click('#next'); p.click('[data-do="show"]'); p.page.keyboard.press('z'); assert p.page.is_visible('#stop'), 'a demo cannot be stopped in zen mode'
+    p.page.keyboard.press('Escape'); p.wait(100); assert p.page.is_visible('#leave') and p.page.is_visible('#undo'), 'the first Esc stops the demo, the second leaves'
+    p.click('#leave'); assert p.js('document.activeElement.id') == 'zen', 'the focus was lost'; p.close()
+    for w, h in ((390, 664), (375, 553), (750, 342), (844, 390), (820, 1106)):
+        p = Page(b, url, viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=2); before = size(p)
+        assert not p.page.is_visible('#lessonToggle') and not p.page.is_visible('#brushToggle')
+        fits(p, 'header'); p.page.tap('#zen'); fits(p, 'zen mode'); assert p.page.is_visible('#palbox') and size(p) >= before; p.page.screenshot(path=OUT / f'screen-zen-{w}x{h}.png')
+        p.page.tap('#toBrush'); assert p.page.is_visible('#set'); fits(p, 'zen mode, brush settings'); p.page.tap('#pBrush .toPalette'); p.page.tap('#leave'); assert p.page.is_visible('#zen')
+        p.close()
+
+
 @contextmanager
 def source_server():
     """Vite, serving the source one module at a time."""
@@ -517,7 +559,7 @@ def run_checks(source):
     check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
         lessons = [pool.submit(paint_lesson, source, i) for i in range(len(list((ROOT / 'site/src/lessons/demos').glob('*.ts'))))]
-        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_screens, check_practice), pool.submit(group, check_recovery, check_mix_room)]
+        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_screens, check_practice), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room)]
         grids = {}
         for f in lessons: grid, times = f.result(); grids |= grid; print('\n'.join(times))
         if '--accept' in sys.argv: GOLDEN.write_text(json.dumps(grids, separators=(',', ':')) + '\n'); print('recorded a new reference')

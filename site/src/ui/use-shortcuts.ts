@@ -9,8 +9,15 @@ import {clamp, DEGREE, percent} from './numbers.ts';
 const ACTION_OF: Record<string, Action | undefined> = Object.assign({}, ...SHORTCUTS.map(s => s.keys)),
   TOOL_IDS = keysOf(TOOLS);
 
-/** The keys in data/keys.ts, the number keys, undo and redo. `toggleValues` must not change between draws. */
-export function useShortcuts(studio: Studio, toggleValues: () => void) {
+/** The actions of the page and not of the studio. They must not change between draws. */
+export interface PageActions {
+  toggleValues: () => void;
+  toggleZen: () => void;
+  leaveZen: () => void;
+}
+
+/** The keys in data/keys.ts, the number keys, undo and redo. */
+export function useShortcuts(studio: Studio, {toggleValues, toggleZen, leaveZen}: PageActions) {
   useEffect(() => {
     const {hand, player} = studio;
     const turn = (by: number) => hand.turn(clamp(Math.round((hand.angle ?? 0) / DEGREE) + by, ANGLE) * DEGREE);
@@ -18,13 +25,14 @@ export function useShortcuts(studio: Studio, toggleValues: () => void) {
       hand.press(clamp(Math.round((hand.pressure + by) / PRESSURE.step) * PRESSURE.step, PRESSURE));
       studio.say(`Pressure ${percent(hand.pressure)}`);
     };
-    const actions: Record<Exclude<Action, 'stopDemo'>, () => void> = {
+    const actions: Record<Exclude<Action, 'escape'>, () => void> = {
       wash: () => studio.wash(),
       reload: () => hand.reload(),
       corner: () => hand.hold(hand.part === 'corner' ? 'full' : 'corner'),
       turnBack: () => turn(-ANGLE.keyStep),
       turnOn: () => turn(ANGLE.keyStep),
       values: toggleValues,
+      zen: toggleZen,
       pressMore: () => press(PRESSURE.step),
       pressLess: () => press(-PRESSURE.step),
     };
@@ -38,17 +46,19 @@ export function useShortcuts(studio: Studio, toggleValues: () => void) {
         tool = TOOL_IDS[Number(key) - 1];
       if (hand.live && !key.startsWith('arrow')) return; // finish the stroke first
       if (key.startsWith('arrow') && on?.closest('.scrolls')) return;
-      if (player.playing && action === 'stopDemo') player.stop();
-      else if (e.ctrlKey || e.metaKey) {
+      if (action === 'escape') {
+        if (player.playing) player.stop();
+        else leaveZen();
+      } else if (e.ctrlKey || e.metaKey) {
         if (key !== 'z' && key !== 'y') return;
         e.preventDefault();
         if (key === 'y' || e.shiftKey) studio.redo();
         else studio.undo();
-      } else if (player.playing) return;
+      } else if (player.playing && action !== 'zen') return;
       else if (tool) hand.pick(tool);
-      else if (action && action !== 'stopDemo') actions[action]();
+      else if (action) actions[action]();
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [studio, toggleValues]);
+  }, [studio, toggleValues, toggleZen, leaveZen]);
 }

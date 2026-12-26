@@ -8,12 +8,12 @@ import {LIQUID, LIQUID_WHITE, PAINTS, type MixKey} from '../site/src/data/paints
 import {PALETTE} from '../site/src/data/palette.ts';
 import {SETTINGS} from '../site/src/data/storage.ts';
 import {TOOLS} from '../site/src/data/tools.ts';
-import {ABSORBANCE, Brush, cssColour, describeMix, mix, PARTS, shares, Surface, type Rgb} from '../site/src/engine/index.ts';
+import {ABSORBANCE, Brush, cssColour, describeMix, mix, PARTS, shares, Stroke, Surface, type Rgb} from '../site/src/engine/index.ts';
 import {demoOps} from '../site/src/lessons/demo.ts';
 import {trace} from '../site/src/ui/guides.ts';
 import {partsOf} from '../site/src/ui/kit-words.ts';
 import {DEMOS, LESSONS} from '../site/src/lessons/index.ts';
-import {Palette} from '../site/src/studio/palette.ts';
+import {Palette, PILES} from '../site/src/studio/palette.ts';
 import {FOLDERS_FROM, SORT_FROM} from '../site/src/data/paintings.ts';
 import {arrange, plan} from '../site/src/saves/arrange.ts';
 import type {PaintingRecord} from '../site/src/saves/library.ts';
@@ -105,6 +105,21 @@ export const tests = {
     const thin = b.thin;
     dip('red');
     ok(thin > 0.3 && b.thin < thin, `thin ${thin}, then ${b.thin}`);
+  },
+  'a clean tool dragged through a pile never takes more paint than there is'() {
+    for (const id of keysOf(TOOLS)) {
+      const {surface} = new Palette(document.createElement('canvas')),
+        stroke = new Stroke(surface, new Brush(id));
+      for (let i = 0; i <= 40; i++) stroke.to(PILES[0].x + i * 6, PILES[0].y + Math.sin(i / 2) * 8, 0.5);
+      ok(
+        surface.thick.every(t => t >= 0),
+        `${id}: less than no paint`,
+      );
+      ok(
+        surface.colour.every(a => a >= 0 && a <= 6),
+        `${id}: a colour that does not exist`,
+      );
+    }
   },
   'the recorded mix gives the colour of the paint'() {
     const s = new Surface(document.createElement('canvas'), 300, 120, '#ffffff', 0),

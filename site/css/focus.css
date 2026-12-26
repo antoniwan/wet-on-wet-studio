@@ -1,0 +1,366 @@
+/* More room for the canvas: a closed lesson, closed brush settings, and zen mode. ui/app.tsx sets data-lesson, data-brush
+   and data-zen on #app. A panel can only be closed on a wide screen. */
+#brushToggle,
+#lessonToggle {
+  display: none;
+}
+@media (min-width: 941px) and (min-height: 521px) {
+  #brushToggle,
+  #lessonToggle {
+    display: block;
+    white-space: nowrap;
+  }
+}
+
+/* The lesson open: Hide lesson stands between the steps and Help. */
+@media (min-width: 941px) and (min-height: 521px) {
+  #lessonbar #lessonToggle {
+    position: absolute;
+    right: 50px;
+  }
+  #pLesson:not(.bar) .nav {
+    right: 160px;
+  }
+  #lessonbar {
+    padding-right: calc(38% + 170px);
+  }
+}
+@media (min-width: 941px) and (max-width: 1120px) and (min-height: 521px) {
+  #lessonToggle span {
+    display: none;
+  }
+  #pLesson:not(.bar) .nav {
+    right: 104px;
+    width: 28%;
+  }
+  #lessonbar {
+    padding-right: calc(28% + 112px);
+  }
+}
+
+/* The lesson as a bar. The canvas gets the height, and the brush and the palette get the width that is left.
+   178px: the header, the gap, a bar with an action, and the space below it. */
+#app[data-lesson='closed'] {
+  grid-template:
+    'stage bench' minmax(0, 1fr) 'lesson bench' auto / minmax(0, min(100% - 428px, (100dvh - 178px) * 4 / 3))
+    minmax(400px, 1fr);
+}
+#pLesson.bar {
+  container-type: inline-size;
+  display: grid;
+  grid-template: 'nav kits actions toggle' auto 'one one one one' auto / minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 0 6px;
+  padding: 3px 6px;
+  border-radius: 10px;
+  background: var(--panel);
+}
+.bar .name {
+  grid-column: 1/4;
+  padding-left: 8px;
+  font-weight: 600;
+}
+.bar .nav {
+  position: static;
+  width: auto;
+  grid-area: nav;
+}
+.bar #steps b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bar #dots button {
+  min-height: 16px;
+}
+.bar .kits {
+  display: flex;
+}
+.bar .kit {
+  display: grid;
+  width: 40px;
+  padding: 0;
+  grid-template-columns: auto;
+  place-items: center;
+}
+/* still there for screen readers */
+.bar .kit .words {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.bar .actions {
+  flex-wrap: nowrap;
+}
+.bar .actions button {
+  white-space: nowrap;
+}
+.bar #lessonToggle {
+  grid-area: toggle;
+}
+.one {
+  grid-area: one;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 42px;
+  padding-left: 12px;
+}
+.one p {
+  max-height: 100%;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.one b {
+  color: var(--on);
+  font-weight: 600;
+  margin-right: 4px;
+}
+.one button {
+  min-height: 40px;
+  width: 40px;
+  padding: 0;
+  font-size: 22px;
+  line-height: 1;
+}
+@container (max-width: 760px) {
+  .bar [data-do='result'],
+  .bar [data-do='guides'] {
+    display: none;
+  }
+  .bar .kit {
+    width: 34px;
+  }
+  .bar button {
+    padding-inline: 8px;
+  }
+}
+
+/* The brush settings closed: the tools, and the brush in one row. */
+#app[data-brush='closed'] #bench {
+  grid-template: 'tools' auto 'hand' 84px 'palette' minmax(0, 1fr) / minmax(0, 1fr);
+}
+[data-brush='closed'] #set,
+[data-brush='closed'] #partrow,
+[data-brush='closed'] #facts,
+[data-brush='closed'] .effect,
+[data-brush='closed'] .mounds span,
+[data-brush='closed'] .compare small {
+  display: none;
+}
+[data-brush='closed'] #hand {
+  display: grid;
+  grid-template: 'drawing held mix toggle' 1fr 'drawing held mix care' 1fr / 84px minmax(110px, max-content) minmax(0, 1fr) auto;
+  gap: 0 8px;
+  align-items: center;
+  padding: 0 6px 0 0;
+  border-radius: 10px;
+}
+[data-brush='closed'] #toBrush {
+  display: block;
+  grid-area: drawing;
+  height: 84px;
+  padding: 4px 0;
+}
+#mini {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+[data-brush='closed'] #held {
+  grid-area: held;
+}
+[data-brush='closed'] #heldn {
+  font-size: 16px;
+}
+[data-brush='closed'] #heldt {
+  font-size: 14px;
+}
+[data-brush='closed'] #aim {
+  font-size: 12px;
+  line-height: 1.2;
+}
+[data-brush='closed'] #mix {
+  grid-area: mix;
+  align-self: center;
+}
+[data-brush='closed'] #mix .mounds svg {
+  height: 40px;
+}
+/* while mixing, the comparison with the target matters more than how to hold the brush */
+[data-brush='closed'] .mixing :is(#aim, .mounds) {
+  display: none;
+}
+[data-brush='closed'] .mixing .compare {
+  grid-template: 22px auto / 1fr 1fr;
+  margin: 0;
+}
+[data-brush='closed'] .mixing .compare p {
+  grid-area: 2/1/3/3;
+}
+[data-brush='closed'] #care {
+  grid-area: care;
+  margin: 0;
+}
+[data-brush='closed'] #brushToggle {
+  grid-area: toggle;
+  justify-self: end;
+}
+[data-brush='closed'] #hand button:not(#toBrush) {
+  min-height: 40px;
+  padding: 4px 8px;
+}
+#hand {
+  position: relative;
+}
+/* beside Wash and Reload */
+#app:not([data-brush]) #brushToggle {
+  position: absolute;
+  z-index: 1;
+  right: 4px;
+  bottom: 8px;
+  padding-inline: 8px;
+}
+@media (min-width: 941px) and (max-width: 1300px) {
+  [data-brush='closed'] #hand:not(.mixing) #mix {
+    display: none;
+  }
+  [data-brush='closed'] #hand:not(.mixing) {
+    grid-template: 'drawing held toggle' 1fr 'drawing held care' 1fr / 84px minmax(0, 1fr) auto;
+  }
+}
+
+/* Zen mode: the canvas as high as the window, and the brush and the palette in the space that a 4:3 canvas leaves beside
+   it. On a phone held upright there is no such space, so only the header and the lesson go. */
+[data-zen] #pLesson,
+[data-zen] #brushToggle {
+  display: none;
+}
+header.zen #leave {
+  margin-right: auto;
+}
+@media (max-width: 620px) {
+  header.zen button {
+    flex: none;
+    padding: 8px 12px;
+  }
+}
+@media (min-width: 941px), (max-height: 520px) and (orientation: landscape) {
+  header.zen,
+  #app[data-zen] {
+    --strip: clamp(250px, 100vw - 100dvh * 4 / 3, 420px);
+  }
+  header.zen {
+    position: fixed;
+    z-index: 1;
+    top: 0;
+    right: 0;
+    width: var(--strip);
+    padding: 6px 8px 0 2px;
+  }
+  #app[data-zen] {
+    max-width: none;
+    padding: 0;
+    gap: 0;
+    grid-template: 'stage strip' minmax(0, 1fr) / minmax(0, 1fr) var(--strip);
+  }
+  [data-zen] #stage {
+    height: auto;
+    place-items: center;
+  }
+  [data-zen] #bench {
+    grid-area: strip;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 56px 12px 12px;
+  }
+  #app[data-zen] #pPalette {
+    flex: none;
+    width: 100%;
+    aspect-ratio: 3/2;
+  }
+  [data-zen] #hand {
+    flex: none;
+  }
+  [data-zen] #pBrush {
+    flex: 1;
+    display: grid;
+  }
+  #app[data-zen]:not([data-show='brush']) #pBrush {
+    display: none;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  [data-zen] #hand {
+    height: 84px;
+  }
+  [data-zen] #care {
+    flex-direction: column;
+    gap: 0;
+  }
+  [data-zen] #care button {
+    min-height: 40px;
+  }
+}
+@media (min-width: 941px) and (min-height: 521px) {
+  header.zen,
+  #app[data-zen] {
+    --strip: clamp(320px, 100vw - 100dvh * 4 / 3, 420px);
+  }
+  [data-zen] #hand {
+    flex: 0 1 460px;
+    min-height: 0;
+    padding: 12px 14px 8px;
+    border-radius: 10px;
+  }
+  [data-zen] #toBrush {
+    display: block;
+    flex: 1;
+    min-height: 0;
+    padding: 0;
+  }
+  [data-zen] #facts {
+    display: none;
+  }
+  [data-zen] #mix {
+    flex: none;
+  }
+  /* the settings, with the drawing that opened them left out: they have a larger one */
+  [data-zen][data-show='brush'] #hand {
+    flex: none;
+  }
+  [data-zen][data-show='brush'] :is(#toBrush, #mix) {
+    display: none;
+  }
+  [data-zen] #pBrush {
+    flex: 0 1 330px;
+    min-height: 0;
+    grid-template: auto minmax(0, 1fr) 44px / minmax(0, 1fr);
+    gap: 4px;
+  }
+  [data-zen] :is(#tools, #set, #partrow) {
+    grid-area: auto;
+  }
+  [data-zen] #set {
+    border-radius: 10px;
+    padding: 8px 8px 0;
+  }
+  [data-zen] #partrow {
+    align-self: auto;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+  }
+  [data-zen] .toPalette {
+    display: block;
+  }
+}
+/* no room for the settings and the palette together */
+@media (min-width: 941px) and (min-height: 521px) and (max-height: 779px) {
+  [data-zen][data-show='brush'] #pPalette {
+    display: none;
+  }
+}

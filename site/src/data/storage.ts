@@ -25,6 +25,8 @@ export interface Settings {
   mix: boolean;
   /** id of the open painting */
   current: string | null;
+  /** which panels beside the canvas are open, on wide screens */
+  panels: {lesson: boolean; brush: boolean};
   /** choices on the Paintings screen */
   view: {sort?: Sort; group?: Group};
 }
@@ -36,5 +38,6 @@ export const SETTINGS: Settings = {
   press: 50,
   mix: false,
   current: null,
+  panels: {lesson: true, brush: true},
   view: {},
 };
