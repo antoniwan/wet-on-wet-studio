@@ -1,0 +1,85 @@
+# Around the easel
+
+Everything you can see, click, pinch or accidentally close. The rule of the room: the canvas is the star, everything else holds its coat.
+
+A warning for writers. This page may be playful. **The studio itself may not.** Its buttons, messages and lessons use simple, honest, technical words and the standard name for each tool, because somebody halfway through a cloud does not want a joke.
+
+## Where things stand
+
+**The page does not scroll.** You should never lose your brush below the fold.
+
+- **Wide screens** show everything: the canvas with the lesson below it, and the brush and palette beside it.
+- **Compact screens** show the brush in use below the canvas, and under it one of three things: the palette, the brush settings or the lesson (the `view` of `ui/app.tsx`). The tabs for them (`ui/views.tsx`) are at the bottom, or in the header on a phone held sideways.
+- **Phones held upright** (up to 620 px wide) put the buttons and brushes of a lesson step first and the row with the lesson name below them, so that the demo button and the first two brushes fit at 390 x 664. `tests/check.py` checks every step.
+
+A lesson step shows one of four texts at a time, because the space is small and hidden text was missed.
+
+The media query for compact screens is in `css/layout.css`, `css/bench.css` and `css/lesson.css`, and the opposite of it in `css/focus.css` and `ui/use-wide.ts`. They are quintuplets: change them all together.
+
+## The header
+
+Paintings and New canvas come first, and a line separates them from the buttons for the current canvas (`check_header` in `tests/check.py`). The Paintings button is always there, because it is the way back from a lesson.
+
+Where there is little room the style sheet hides the words of a button and leaves its icon. Screen readers still read the words.
+
+## Clearing the table
+
+On wide screens the lesson and the brush settings can be closed.
+
+- **The closed lesson** is a bar with the step, its colours, the demo buttons and one action at a time (`StepBar` in `ui/lesson-panel.tsx`).
+- **The closed brush settings** are one row (`ui/brush-summary.tsx`).
+- **The open lesson** shows one action in full and one line of each of the others. Compact screens and the print page show the whole list.
+
+**Zen mode** is you, the canvas, and as little else as we could get away with. It shows the canvas at full height with a strip beside it for the brush and the palette, on wide screens and on phones held sideways. On other compact screens it only removes the lesson and most of the header.
+
+Closed panels are remembered. Zen is not: it has to be found again each visit, as is traditional.
+
+The button that opens zen mode also closes it and does not move (`stays` in `tests/check.py`), and the same goes for the button of the brush settings. The styles for all this are in `css/focus.css`.
+
+## Starting something
+
+`ui/start-screen.tsx` opens on the first visit and from New canvas. It asks for a lesson or free painting, the size and the surface.
+
+- Lessons are drawn for 1200 x 900 (`CANVAS`) and always use it, so the size and the surface can only be chosen for free painting.
+- `Painting.start` and `Painting.load` set the size of the canvas.
+- `ratioOf` in `ui/numbers.ts` gives its shape to the style sheets as `--ratio`. Nothing else in `css/` may assume 4:3 for the canvas.
+
+## The brush and the mix
+
+The brush on the screen is not a picture of a brush. It is the brush.
+
+- `ui/brush-summary.tsx` and `ui/brush-settings.tsx` show `studio.inUse`: the brush in hand, or the demo's brush while a demo plays.
+- `ui/brush-drawing.ts` draws it from the bristles' own data, so colour, load and contact are what the engine uses.
+- `ui/mix-view.tsx` shows amounts as mounds and effect as a band.
+- `ui/components/tool-icon.tsx` draws the row of tools as SVG. Those drawings *are* pictures: they are fixed and do not show paint. Both take the colours of wood and steel from `ui/tool-colours.ts`.
+- While a step's colour is being mixed on a wide screen, the target takes the place of the "Effect on colour" band, because the brush area is at most 300 px high.
+
+## Dialogs
+
+`ui/components/dialog.tsx` is the window that every dialog except Paintings uses.
+
+- The title and the X stay in place at the top, the content scrolls, and the actions are at the bottom with the main one last.
+- The X, Escape and a click outside give the answer `''`, which changes nothing. So a dialog needs no Close or Cancel button: walking away is always safe.
+- With `onSubmit` a dialog holds fields. Enter or the main button sends them, and it stays open if they were not saved.
+- On a phone held upright it is attached to the bottom edge.
+
+`button.tsx`, `field.tsx`, `choices.tsx`, `notice.tsx` and `icon.tsx` in the same folder are the parts it is filled with. The buttons of the header and the panels are the same `Button` and `IconButton`. Their styles are in `css/base.css` (buttons and icons) and `css/dialogs.css`.
+
+`ui/toast.ts` puts its message inside the open dialog, if there is one, because a dialog covers the rest of the page and a message nobody sees is only a diary.
+
+## Send feedback
+
+`ui/feedback-dialog.tsx` is opened from the header on wide screens and from Help everywhere, because a phone header has no room.
+
+It sends nothing. `issueAddress` in `ui/feedback-issue.ts` makes the address of a new GitHub issue with the title and text in it, and the visitor posts it there. The dialog stays open afterwards, and `App` keeps the text until the page is reloaded.
+
+The technical details are shown before they are added. When they change, change `privacy.html` too. The address has no `labels`, because GitHub answers with an error page if the visitor may not set them.
+
+## Colours and letters
+
+The interface is light grey (`--bg`), and deliberately dull. A grey without a tint does not change how the colour beside it looks.
+
+- The area behind the brush is darker (`--grey`), so that white and dark paint both show. There `css/bench.css` gives the colours other values for text on a dark ground.
+- Titles use Newsreader (`--title`), other text Instrument Sans (`--text`).
+- `ui/components/icon.tsx` lists the Phosphor icons in use by what they mean here: outlined, or filled when a button is on.
+- **Brushes and knives are never icons.** They are the drawings in `tool-icon.tsx`, and they know it.
