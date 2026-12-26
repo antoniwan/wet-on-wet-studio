@@ -54,7 +54,7 @@ header h1 {
   background: var(--canvas);
 }
 #frame canvas,
-#palbox canvas {
+#board canvas {
   position: absolute;
   inset: 0;
   width: 100%;

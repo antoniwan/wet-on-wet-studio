@@ -5,7 +5,7 @@ import {Observable} from '../observable.ts';
 import type {Studio} from '../studio/studio.ts';
 import {trace, type Trace} from './guides.ts';
 
-/** Where the visitor's brush is over something. */
+/** Where the visitor's brush is over something, in the units of the surface's picture. */
 export interface PointerPlace {
   surface: Surface;
   x: number;
@@ -54,7 +54,9 @@ export class Stage {
       {player, course, hand} = this.#studio;
     for (const l of [overCanvas, overPalette]) {
       l.surface.render();
-      l.ctx.clearRect(0, 0, l.surface.width, l.surface.height);
+      const {width, height} = l.surface.picture;
+      if (l.element.height !== Math.round(height)) l.element.height = height;
+      l.ctx.clearRect(0, 0, width, height);
     }
     if (course.guides && !player.playing) for (const guide of course.step?.guide ?? []) this.#guide(trace(guide));
     if (player.playing) {
@@ -126,7 +128,7 @@ export class Stage {
       full = Math.max(T.depth, 5),
       d = part === 'edge' ? Math.max(4, full * 0.25) : full;
     g.save();
-    g.translate(x, y);
+    g.transform(...layer.surface.lean(x, y), x, y);
     g.rotate(angle);
     g.beginPath();
     if (T.shape === 'oval') g.ellipse(0, 0, w / 2 + 1, d / 2 + 1, 0, 0, 7);
@@ -135,6 +137,7 @@ export class Stage {
       g.quadraticCurveTo(0, -20, w / 2, 11);
       g.quadraticCurveTo(0, -6, -w / 2, 11);
     } else g.rect(-w / 2, -d / 2, w, d);
+    g.restore(); // the lines are equally wide on every side, however the surface leans
     for (const [colour, width] of [
       ['#fffc', 3.4],
       ['#111', 1.5],
@@ -143,6 +146,5 @@ export class Stage {
       g.lineWidth = width * s;
       g.stroke();
     }
-    g.restore();
   }
 }
