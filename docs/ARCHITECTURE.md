@@ -140,6 +140,8 @@ The page does not scroll. On wide screens everything is visible: the canvas with
 
 While a step's colour is being mixed on a wide screen, the target takes the place of the "Effect on colour" band, because the brush area is at most 300 px high.
 
+`ui/components/dialog.tsx` is the window that every dialog except Paintings uses. The title and the X stay in place at the top, the content scrolls, and the actions are at the bottom with the main one last. The X, Escape and a click outside give the answer `''`, which changes nothing, so a dialog needs no Close or Cancel button. `button.tsx`, `choices.tsx`, `notice.tsx` and `icon.tsx` in the same folder are the parts it is filled with. Their styles are in `css/base.css` (buttons and icons) and `css/dialogs.css`.
+
 `ui/toast.ts` puts its message inside the open dialog, if there is one, because a dialog covers the rest of the page.
 
 `ui/brush-summary.tsx` and `ui/brush-settings.tsx` show `studio.inUse`: the brush in hand, or the demo's brush while a demo plays. `ui/brush-drawing.ts` draws it from the bristles' own data, so colour, load and contact are what the engine uses. `ui/mix-view.tsx` shows amounts as mounds and effect as a band. `ui/components/tool-icon.tsx` draws the row of tools as SVG. Those drawings are fixed and do not show paint. Both take the colours of wood and steel from `ui/tool-colours.ts`.

@@ -1,41 +1,186 @@
+/* ui/components/dialog.tsx: the title and the X above, content that scrolls, actions below */
 dialog {
   background: var(--panel);
   color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 20px;
-  width: min(460px, calc(100vw - 32px));
 }
 dialog::backdrop {
-  background: #000b;
+  background: #000000b8;
 }
-dialog form,
-#starts {
+.dialog {
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.dialog.wide {
+  width: min(640px, calc(100vw - 32px));
+}
+.dialog[open],
+.dialog form {
+  display: flex;
+  flex-direction: column;
+}
+.dialog form {
+  flex: 1;
+  min-height: 0;
+}
+.dialog header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 20px;
+}
+.dialog h2 {
+  flex: 1;
+  font-size: 20px;
+  line-height: 1.2;
+}
+.dialog h2:focus {
+  outline: none;
+}
+.dialog .body {
   display: grid;
-  gap: 9px;
+  gap: 12px;
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 20px 20px;
 }
-dialog button {
+.dialog footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+}
+.dialog nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-right: auto;
+}
+.dialog nav a {
+  padding: 8px 0;
+  font-size: 15px;
+}
+.dialog dl {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+.dialog dt {
+  font-weight: 600;
+}
+.dialog dd {
+  margin: 0;
+}
+/* as wide as the dialog, and small enough that the button below it fits on the screen */
+#shot {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(100dvh - 234px);
+  margin: 0 auto;
+  border-radius: 4px;
+}
+/* ui/components/choices.tsx: each row is one action */
+.choices {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.choices button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 10px 14px;
+  border-radius: 0;
+  font-size: 16px;
+  line-height: 1.25;
   text-align: left;
 }
-dialog small {
+.choices button + button {
+  border-top: 1px solid var(--line);
+}
+.choices button:hover {
+  background: var(--raised);
+}
+.choices button:focus-visible {
+  outline-offset: -3px; /* the rounded box cuts off what is outside it */
+}
+.choices span {
+  flex: 1;
+}
+.choices b {
   display: block;
-  font-weight: 400;
-  font-size: 14px;
-  opacity: 0.75;
+  font-weight: 500;
+}
+.choices small {
+  display: block;
   margin-top: 2px;
+  font-size: 14px;
+  color: var(--dim);
+}
+.choices .icon {
+  color: var(--dim);
+}
+.surface {
+  width: 40px;
+  height: 30px;
+  flex: none;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+}
+/* ui/components/notice.tsx */
+.notice {
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--warn);
+  border-radius: 8px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.notice .icon {
+  color: var(--warn);
 }
 @media (hover: none) {
   .keys {
     display: none;
   }
 }
-#dhelp h2:focus {
-  outline: none;
+@media (hover: hover) {
+  .touch {
+    display: none;
+  }
 }
-#shot {
-  width: 100%;
-  display: block;
-  margin: 10px 0;
+/* on a phone held upright a dialog is attached to the bottom edge */
+@media (max-width: 620px) {
+  .dialog,
+  .dialog.wide {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    border-width: 1px 0 0;
+    border-radius: 12px 12px 0 0;
+  }
+  .dialog header {
+    padding-left: 16px;
+  }
+  .dialog .body,
+  .dialog footer {
+    padding-inline: 16px;
+  }
+  .dialog footer .button {
+    flex: 1;
+  }
 }
 /* The Paintings screen fills the screen, and pictures are shown whole. data-size grows with the collection: few, some, many. */
 #gallery {
@@ -59,6 +204,9 @@ dialog small {
   gap: 8px 12px;
   align-items: center;
   padding: 10px 16px;
+}
+#gallery button:not(.art, .icon-button, .danger) {
+  background: var(--raised);
 }
 #gcount {
   margin-right: auto;

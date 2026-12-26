@@ -6,6 +6,7 @@ import {lessonName} from '../lessons/index.ts';
 import {arrange, folders, plan, type Section} from '../saves/arrange.ts';
 import type {PaintingRecord} from '../saves/library.ts';
 import {keysOf} from '../typed.ts';
+import {IconButton} from './components/button.tsx';
 import {useStudio} from './context.ts';
 import {useRefocus} from './use-refocus.ts';
 import {useWatch} from './use-watch.ts';
@@ -267,9 +268,7 @@ export function Gallery({onNew, onClose}: {onNew: () => void; onClose: () => voi
         >
           New<span className="w"> canvas</span>
         </button>
-        <button id="gclose" onClick={() => dialog.current?.close()}>
-          Close
-        </button>
+        <IconButton id="gclose" icon="close" label="Close" onClick={() => dialog.current?.close()} />
       </div>
       <div
         id="paintings"

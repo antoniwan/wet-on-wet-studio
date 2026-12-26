@@ -1,30 +1,54 @@
-import {useLayoutEffect, useRef, type ReactNode} from 'react';
+import {useLayoutEffect, useRef, type MouseEvent, type PointerEvent, type ReactNode} from 'react';
+import {IconButton} from './button.tsx';
 
 interface DialogProps {
   id: string;
   title: string;
   children: ReactNode;
+  /** Buttons at the bottom, the main one last. Leave it out if there is nothing to do but close. */
+  actions?: ReactNode;
+  /** Wider, for a picture or long text. */
+  wide?: boolean;
   /** @param answer the value of the button that closed it, or '' */
   onClose: (answer: string) => void;
-  /** Gives the title the focus, for a dialog to read from the top. */
-  readFromTop?: boolean;
 }
 
-/** A dialog that is open for as long as it is drawn. A button in it closes it and gives its value as the answer. */
-export function Dialog({id, title, children, onClose, readFromTop = false}: DialogProps) {
+/** A dialog that is open for as long as it is drawn. A button in it closes it and gives its value as the answer. The X,
+    the Escape key and a click outside close it with the answer ''. Only the content scrolls. */
+export function Dialog({id, title, children, actions, wide = false, onClose}: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null),
-    heading = useRef<HTMLHeadingElement>(null);
+    heading = useRef<HTMLHeadingElement>(null),
+    pressedOutside = useRef(false);
   useLayoutEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal();
-    if (readFromTop) heading.current?.focus();
-  }, [readFromTop]);
+    heading.current?.focus(); // a screen reader starts at the title, and Enter presses nothing by accident
+  }, []);
+  // the content covers the whole dialog, so an event on the dialog itself was outside it
+  const isOutside = (e: MouseEvent | PointerEvent) => e.target === e.currentTarget;
   return (
-    <dialog id={id} ref={dialog} aria-labelledby={`${id}-title`} onClose={e => onClose(e.currentTarget.returnValue)}>
+    <dialog
+      id={id}
+      ref={dialog}
+      className={wide ? 'dialog wide' : 'dialog'}
+      aria-labelledby={`${id}-title`}
+      onClose={e => onClose(e.currentTarget.returnValue)}
+      onPointerDown={e => {
+        pressedOutside.current = isOutside(e);
+      }}
+      onClick={e => {
+        // selecting text and letting go outside does not close it
+        if (pressedOutside.current && isOutside(e)) e.currentTarget.close('');
+      }}
+    >
       <form method="dialog">
-        <h2 id={`${id}-title`} ref={heading} tabIndex={readFromTop ? -1 : undefined}>
-          {title}
-        </h2>
-        {children}
+        <header>
+          <h2 id={`${id}-title`} ref={heading} tabIndex={-1}>
+            {title}
+          </h2>
+          <IconButton icon="close" label="Close" value="" />
+        </header>
+        <div className="body">{children}</div>
+        {actions && <footer>{actions}</footer>}
       </form>
     </dialog>
   );
