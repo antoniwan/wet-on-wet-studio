@@ -5,7 +5,7 @@ import {$, NO_PAINT, onButton} from './dom.js';
 import {holdWords, recipe, toolName} from './kit-words.js';
 
 const kitButton = (kit, i) =>
-  `<button class="kit" data-k="${i}"><span class="sw" style="background:${kit.mix ? cssColour(mix(kit.mix)) : NO_PAINT}"></span><span>${kit.does}<small>${[toolName(kit), holdWords(kit)].filter(Boolean).join(', ')}</small><small>${recipe(kit)}</small></span></button>`;
+  `<button class="kit" data-k="${i}"><span class="sw" style="background:${kit.mix ? cssColour(mix(kit.mix)) : NO_PAINT}"></span><span>${kit.does}<small class="tool">${[toolName(kit), holdWords(kit)].filter(Boolean).join(', ')}</small><small>${recipe(kit)}</small></span></button>`;
 
 const FREE_TEXT = `<div class="how"><p>There are no steps or guides. Select a brush, tap a colour on the palette to load it, and paint. New canvas lets you choose a white, black or dry canvas.</p>
   <p class="more"><b>Order of work.</b> Paint the sky from light to dark. Paint the land from far to near. Put thin paint over thick paint.</p></div>`;
@@ -50,7 +50,7 @@ function stepText(course, {playing, paused, slow}, {part, showing}) {
   <div class="how"><div class="texts" role="group" aria-label="Text to show">${TEXTS.map(([name], i) => `<button data-part="${i}" aria-pressed="${i === part}">${name}</button>`).join('')}</div>
   <div class="scrolls" tabindex="0" role="region" aria-label="${TEXTS[part][0]}">${TEXTS[part][1](course)}</div></div>
   ${step.kits.length ? `<div class="kits scrolls">${step.kits.map(kitButton).join('')}</div>` : ''}
-  <div class="row actions">${actions.join('')}</div>`;
+  <div class="row actions">${actions.join('')}<button class="toPalette">Palette</button></div>`;
 }
 
 /* The lesson: which painting, which step, what to load, and the demo buttons. */
@@ -84,7 +84,7 @@ export function lessonPanel(studio) {
         slow: () => player.toggleSlow(),
         guides: () => course.toggleGuides(),
         result: () => showResult(!showing),
-      })[b.dataset.do]();
+      })[b.dataset.do]?.();
   });
   $('dlesson').onclose = () => {
     const answer = $('dlesson').returnValue;

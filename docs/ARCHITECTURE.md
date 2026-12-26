@@ -81,7 +81,7 @@ localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself)
 
 ## Layout
 
-The page does not scroll. On wide screens everything is visible: the canvas with the lesson below it, and the brush and palette beside it. On compact screens the brush in use is below the canvas, and under it the palette, the brush settings or the lesson (`ui/views.js`). A lesson step shows one of four texts at a time, because the space is small and hidden text was missed. The media query for compact screens is in `css/layout.css`, `css/bench.css` and `css/lesson.css`: change all three together.
+The page does not scroll. On wide screens everything is visible: the canvas with the lesson below it, and the brush and palette beside it. On compact screens the brush in use is below the canvas, and under it the palette, the brush settings or the lesson (`ui/views.js`). A lesson step shows one of four texts at a time, because the space is small and hidden text was missed. On phones held upright (up to 620 px wide) a lesson step puts its buttons and brushes first and the row with the lesson name below them, so that the demo button and the first two brushes fit at 390 x 664; `tests/check.py` checks every step. The media query for compact screens is in `css/layout.css`, `css/bench.css` and `css/lesson.css`: change all three together.
 
 `ui/brush-panel.js` shows `studio.inUse`: the brush in hand, or the demo's brush while a demo plays. `ui/brush-drawing.js` draws it from the bristles' own data, so colour, load and contact are what the engine uses. `ui/mix-view.js` shows amounts as mounds and effect as a band.
 
