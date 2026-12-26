@@ -51,16 +51,18 @@ player.onFrame = () => {
 
 const pointers = new PointerPainter(studio, stage);
 pointers.attach($('cv'), canvas, {
-  onEnd: () => painting.commit(),
+  onEnd: held => painting.commit(hand.finish(held)),
   onCancel: () => painting.cancel(),
   warn: () => {
-    if (hand.tool === 'liner' && hand.brush.level() > 0.1 && hand.brush.thin < 0.3)
+    if (hand.brush.level() < 0.015 && (!hand.kit || hand.kit.mix)) say('The brush is clean. It moves wet paint but adds none.');
+    else if (hand.tool === 'liner' && hand.brush.level() > 0.1 && hand.brush.thin < 0.3)
       say('This paint is too thick for the liner. Add liquid white from the palette to thin it.');
   },
 });
 pointers.attach($('pal'), palette.surface, {
   onEnd: () => {
     palette.surface.span = null;
+    palette.used();
     paletteView.use();
     hand.rememberLoad();
   },

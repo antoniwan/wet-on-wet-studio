@@ -18,6 +18,7 @@ export class Keeper extends Observable {
     this.current = null; // record of the painting on the easel, once it has one
     this.busy = false; // true while paintings are being swapped
     this.ready = false;
+    this.unsaved = ''; // why the last save failed, until one succeeds
   }
 
   /** Opens the library and puts back the last painting, unless painting has already begun. */
@@ -31,7 +32,7 @@ export class Keeper extends Observable {
       else if (this.#dirty) this.#changed();
       navigator.storage?.persist?.(); // ask the browser not to clear paintings when space is short
     } catch (e) {
-      this.#problem(e);
+      this.unsaved = this.#problem(e);
     }
     this.notify();
   }
@@ -70,9 +71,11 @@ export class Keeper extends Observable {
       record = await this.library.save(record, {colour, thick}, this.picture(), seen);
     } catch (e) {
       this.#dirty = true;
-      this.#problem(e);
+      this.unsaved = this.#problem(e);
+      this.notify();
       return false;
     }
+    this.unsaved = '';
     this.#continueFrom(record);
     if (record.id !== id && !record.blank)
       this.say('This painting was also changed in another tab. Both versions are saved in Paintings.', true);
@@ -184,11 +187,11 @@ export class Keeper extends Observable {
 
   #problem(e) {
     console.error(e);
-    this.say(
+    const text =
       e?.name === 'QuotaExceededError'
         ? 'Not saved: browser storage is full. Delete a painting to free space.'
-        : `Not saved: ${e?.message || 'storage is not available'}`,
-      true,
-    );
+        : `Not saved: ${e?.message || 'storage is not available'}`;
+    this.say(text, true);
+    return text;
   }
 }

@@ -2,6 +2,7 @@
 Run from anywhere: python3 tests/check.py   (images land in tests/out/)
   CHROME=/path/to/chrome   use an installed browser
   python3 tests/check.py --accept   after a deliberate change to the paint, record it as the new reference
+                                    and as the pictures of the finished steps (site/images/steps)
 Passing does not prove that a painting looks right: look at the images."""
 import base64, functools, http.server, json, os, pathlib, re, sys, threading
 from concurrent.futures import ThreadPoolExecutor
@@ -114,6 +115,8 @@ def paint_lesson(url, index):
         p = Page(b, url, '/tests/render.html')
         name, steps = p.js('lessonIds')[index], p.js('i => paintLesson(i)', index)
         p.close()
+    if '--accept' in sys.argv:
+        for s in steps: (ROOT / 'site/images/steps' / f"{name}-{s['step']}.jpg").write_bytes(base64.b64decode(s['small'].split(',')[1]))
     for s in steps: (OUT / f"{name}-{s['step']}.jpg").write_bytes(base64.b64decode(s['jpeg'].split(',')[1]))
     return {f"{name}-{s['step']}": s['grid'] for s in steps}, [f"{name} step {s['step']}: {s['ms']:.0f} ms" for s in steps]
 
@@ -257,14 +260,68 @@ def check_screens(b, url):
             assert t['y'] + (min(t['height'], 44) if tab == 'lesson' else t['height']) <= h, f'{tab} at {w}x{h} needs scrolling: {t}'
             assert p.js('document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight'), f'the page scrolls at {w}x{h}'
         p.close()
-    for name, w, h in (('macbook', 1512, 860), ('windows', 1920, 950), ('small-laptop', 1280, 680)):
+    for name, w, h in (('macbook', 1512, 860), ('windows', 1920, 950), ('small-laptop', 1280, 680), ('zoom-125', 1210, 688), ('zoom-150', 1008, 573)):
         p = Page(b, url, viewport={'width': w, 'height': h})
         p.click('[data-l="lake"]'); p.click('#next'); p.wait(100); p.page.screenshot(path=OUT / f'screen-{name}.png')
         inside = "s => { const r = document.querySelector(s).getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }"
+        assert p.js("document.getElementById('where').getBoundingClientRect().right <= document.getElementById('prev').getBoundingClientRect().left"), f'the title covers Back at {w}x{h}'
         for thing in ('#cv', '#tools', '#set', '#care', '#palbox', '.kit', '.actions'): assert p.js(inside, thing), f'{thing} is not fully on screen at {w}x{h}'
-        overlap = p.js("() => { const a = document.getElementById('mix').getBoundingClientRect(), e = document.querySelector('.effect').getBoundingClientRect(), c = document.getElementById('care').getBoundingClientRect(); return e.bottom > c.top }")
+        overlap = p.js("() => { const a = document.getElementById('mix').getBoundingClientRect(), e = document.querySelector('.effect').getBoundingClientRect(), c = document.getElementById('care').getBoundingClientRect(); return e.bottom > c.top || document.querySelector('.mounds').getBoundingClientRect().bottom > c.top + 4 }")
         assert not overlap, f'the mix covers the buttons at {w}x{h}'
+        assert p.js("document.getElementById('pressure').getBoundingClientRect().bottom <= document.getElementById('part').getBoundingClientRect().top + 1"), f'the pressure covers the buttons at {w}x{h}'
+        assert p.js("parseFloat(getComputedStyle(document.querySelector('#names button')).fontSize) > 10"), f'no paint names at {w}x{h}'
         p.close()
+
+
+def check_practice(b, url):
+    """Trying a stroke again, palette reset, changing lessons, mixing a step's colour, demos, focus, and a failed save."""
+    p = Page(b, url); load = lambda: float(p.page.get_attribute('#hand', 'data-load')); m = p.page.mouse; key = p.page.keyboard.press
+    start = p.pixels(); p.dip('one', 'red'); p.click('[data-c="red"]'); full = load()
+    p.stroke(); once, left = p.pixels(), load(); assert left < full
+    p.click('#undo'); assert load() == full, 'undo did not give the brush its paint back'
+    p.click('#redo'); assert p.pixels() == once and load() == left, 'redo did not take the paint again'
+    p.click('#wash'); p.click('#undo'); assert load() == 0, 'undo loaded a brush that was washed'
+    p.click('#redo'); assert load() == 0 and p.pixels() == once
+    # undo during a stroke waits
+    r = p.page.locator('#cv').bounding_box(); p.click('[data-c="red"]')
+    m.move(r['x'] + 100, r['y'] + 400); m.down(); m.move(r['x'] + 300, r['y'] + 400, steps=8); key('Control+z'); m.move(r['x'] + 500, r['y'] + 420, steps=8); m.up()
+    assert p.pixels() != once; p.click('#undo'); assert p.pixels() == once, 'half a stroke was left'
+    p.click('#undo'); assert p.pixels() == start
+    p.click('#redo')
+    # a small amount, and a palette reset that can be taken back
+    p.click('#wash'); p.click('[data-c="pblue"]'); whole = load(); p.click('#wash'); p.click('[data-p="corner"]'); p.click('[data-c="pblue"]')
+    assert .08 < load() / whole < .17, f'a corner took {load() / whole} of a load'
+    p.click('[data-p="full"]'); s = p.page.locator('#pal').bounding_box(); at = lambda x, y: (s['x'] + x * s['width'] / 720, s['y'] + y * s['height'] / 480)
+    m.move(*at(250, 330)); m.down(); m.move(*at(420, 370), steps=8); m.up()
+    look = "() => { const d = document.getElementById('pal').getContext('2d').getImageData(0, 0, 720, 480).data; return [...d.filter((_, i) => i % 4 === 0)] }"
+    far = lambda a, b: sum(abs(x - y) > 12 for x, y in zip(a, b))
+    p.wait(100); mixed = p.js(look); p.click('#scrape'); p.wait(100); assert far(p.js(look), mixed) > 3000; p.click('#scrape'); p.wait(100)
+    assert far(p.js(look), mixed) < 50, f'{far(p.js(look), mixed)} pixels of the palette did not come back'; assert p.page.inner_text('#scrape') == 'Reset palette'
+    # another lesson: the painting keeps its own
+    p.click('[data-l="dusk"]'); assert p.page.is_visible('#dlesson'); p.click('#dlesson [value=""]'); assert 'Mountain' in p.page.inner_text('#chg')
+    p.click('[data-l="dusk"]'); p.click('#dlesson [value="new"]'); p.wait(SETTLE); p.stroke(); p.wait(SETTLE)
+    assert sorted(r['lesson'] for r in p.js(RECORDS)) == ['dusk', 'lake'], 'the painting changed its lesson'
+    # mixing the colour of a step
+    p.click('#next'); assert load() > 0; p.click('#wash'); p.click('#own'); p.click('[data-k="1"]'); assert load() == 0, 'the step loaded a mix'
+    assert p.page.inner_text('.compare p') == 'No paint yet'; p.click('[data-c="white"]'); p.wait(100); assert 'Too light' in p.page.inner_text('.compare p')
+    p.click('#wash'); [p.click(f'[data-c="{c}"]') for c in ('indian', 'indian', 'red')]; p.wait(100); assert p.page.inner_text('.compare p') == 'Close to the target', p.page.inner_text('.compare p')
+    p.page.screenshot(path=OUT / 'screen-mixing.png'); p.click('#own')
+    # keyboard: focus stays, arrows set the pressure, Escape stops a demo
+    focus = lambda: p.js("(document.activeElement.id || '') + (document.activeElement.dataset.do || '')")
+    p.page.focus('#next'); key('Enter'); assert focus() == 'next', focus()
+    key('ArrowUp'); assert p.page.inner_text('#pressure') == 'Pressure 55%'
+    p.page.focus('[data-do="show"]'); key('Enter'); p.wait(500); assert focus() == 'stop', focus()
+    p.click('[data-do="pause"]'); p.wait(150); still = p.pixels(); p.wait(300); assert p.pixels() == still, 'the demo did not pause'
+    p.click('[data-do="pause"]'); p.wait(400); assert p.pixels() != still, 'the demo did not go on'
+    key('Escape'); p.wait(100); assert focus() == 'show', focus()
+    p.click('[data-do="result"]'); p.page.wait_for_function("document.getElementById('result').naturalWidth === 800"); p.page.screenshot(path=OUT / 'screen-finished-step.png')
+    p.click('#result'); assert not p.page.is_visible('#result')
+    # a failed save stays visible until one works
+    p.js("() => { window.put = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError') } }")
+    p.stroke(500); p.wait(SETTLE); p.click('#wash'); assert p.page.is_visible('#unsaved'), 'nothing says that the painting is not saved'
+    p.js("() => { IDBObjectStore.prototype.put = window.put }"); p.problems.clear(); p.click('#unsaved'); p.click('#dunsaved [value="again"]'); p.wait(700); assert not p.page.is_visible('#unsaved')
+    p.go('/site/print.html?lesson=lake'); assert p.page.locator('section').count() == 10 and p.js("[...document.images].every(i => i.naturalWidth === 800)"); p.page.screenshot(path=OUT / 'screen-print.png', full_page=True)
+    p.close()
 
 
 def check_bench(b, url):
@@ -306,7 +363,7 @@ def main():
     check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
         lessons = [pool.submit(paint_lesson, url, i) for i in (0, 1)]
-        groups = [pool.submit(group, check_units, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_touch, check_screens)]
+        groups = [pool.submit(group, check_units, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_touch, check_screens, check_practice)]
         grids = {}
         for f in lessons: grid, times = f.result(); grids |= grid; print('\n'.join(times))
         if '--accept' in sys.argv: GOLDEN.write_text(json.dumps(grids, separators=(',', ':')) + '\n'); print('recorded a new reference')

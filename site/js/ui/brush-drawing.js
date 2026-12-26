@@ -142,9 +142,34 @@ function drawKnife(g, {brush, press, half, w, h, lineAt}) {
   }
 }
 
+/* The pressure as a scale beside the brush: a mark for the pressure now, and a band for what the step asks. */
+export function drawPressure({g, w, h}, {press}, range, colour) {
+  const x = w - 7,
+    y = v => h - 16 - v * (h - 32);
+  g.lineCap = 'round';
+  g.strokeStyle = '#ffffff55';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(x, y(0));
+  g.lineTo(x, y(1));
+  g.stroke();
+  if (range) {
+    g.strokeStyle = colour;
+    g.lineWidth = 7;
+    g.beginPath();
+    g.moveTo(x, y(range[0]));
+    g.lineTo(x, y(range[1]));
+    g.stroke();
+  }
+  g.fillStyle = '#fff';
+  g.beginPath();
+  g.arc(x, y(press), 5, 0, 7);
+  g.fill();
+}
+
 /* The contact area from above: where each bristle meets the canvas, turned to the brush angle. Bristles that touch are
    drawn in their own colour, and the rest as faint marks. */
-export function drawContact({g, w, h}, {brush, press, part, angle}, {fixed}) {
+export function drawContact({g, w, h}, {brush, press, part, angle}, {fixed, target = null, colour}) {
   const T = brush.tool,
     radius = Math.min(w, h) / 2 - 9,
     k = magnify(T, radius * 1.72);
@@ -156,6 +181,17 @@ export function drawContact({g, w, h}, {brush, press, part, angle}, {fixed}) {
   g.beginPath();
   g.arc(0, 0, radius, 0, 7);
   g.stroke();
+  if (target != null) {
+    // the angle that the step asks for, at both ends of the brush
+    g.strokeStyle = colour;
+    g.lineWidth = 7;
+    g.lineCap = 'round';
+    for (const end of [0, Math.PI]) {
+      g.beginPath();
+      g.arc(0, 0, radius, target + end - 0.2, target + end + 0.2);
+      g.stroke();
+    }
+  }
   g.rotate(angle);
   g.fillStyle = fixed ? '#fff' : '#ffffff88';
   g.beginPath();

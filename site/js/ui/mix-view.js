@@ -1,4 +1,4 @@
-import {cssColour, describeMix, LIQUID, PAINTS} from '../engine/index.js';
+import {cssColour, describeMix, difference, LIQUID, mix, PAINTS} from '../engine/index.js';
 
 const WIDE = 50, // width of one mound in the drawing
   TALL = 58,
@@ -21,6 +21,26 @@ function together(list) {
     effect = list.reduce((s, p) => s + p.effect, 0),
     colour = [0, 1, 2].map(k => list.reduce((s, p) => s + p.colour[k] * p.amount, 0) / amount);
   return {key: OTHER, amount, effect, colour};
+}
+
+const CLOSE = {light: 0.035, hue: 0.02}; // smaller differences than these are hard to see
+
+/** What is wrong with a mix, in words. The larger of the two hue differences is named, because one is corrected at a time. */
+export function differenceInWords(colour, target) {
+  const {light, red, yellow} = difference(colour, target),
+    words = [];
+  if (Math.abs(light) > CLOSE.light) words.push(light > 0 ? 'too light' : 'too dark');
+  if (Math.max(Math.abs(red), Math.abs(yellow)) > CLOSE.hue)
+    words.push(Math.abs(red) > Math.abs(yellow) ? (red > 0 ? 'too red' : 'too green') : yellow > 0 ? 'too yellow' : 'too blue');
+  return words.length ? words.join(', ').replace(/^t/, 'T') : 'Close to the target';
+}
+
+/* The colour to mix, touching the colour on the brush. */
+export function compareView(brush, target) {
+  const wanted = mix(target),
+    colour = brush.averageColour();
+  return `<div class="compare"><span style="background:${cssColour(wanted)}"></span><span style="${colour ? `background:${cssColour(colour)}` : ''}"></span>
+    <small>Target</small><small>Brush</small><p>${colour ? differenceInWords(colour, wanted) : 'No paint yet'}</p></div>`;
 }
 
 /* What is on the brush, as mounds of paint. The height of a mound is the amount of that paint on the brush. The band

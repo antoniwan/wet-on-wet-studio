@@ -1,5 +1,6 @@
 import {TOOLS} from '../engine/index.js';
 import {$} from './dom.js';
+import {trace} from './guides.js';
 
 /* Draws what is on the easel: the paint, and over it the guide marks and the brush outline. */
 export class Stage {
@@ -35,7 +36,7 @@ export class Stage {
       l.surface.render();
       l.ctx.clearRect(0, 0, l.surface.width, l.surface.height);
     }
-    if (course.guides && !player.playing) for (const line of course.step?.guide ?? []) this.#guide(line);
+    if (course.guides && !player.playing) for (const guide of course.step?.guide ?? []) this.#guide(trace(guide));
     if (player.playing) {
       if (player.at) this.#outline(overCanvas, player.at);
     } else if (pointer) {
@@ -55,16 +56,30 @@ export class Stage {
     return surface.width / (element.clientWidth || surface.width);
   }
 
-  #guide(line) {
+  #guide({line, dots, solid}) {
     const {ctx: g} = this.overCanvas,
       s = this.#scale(this.overCanvas);
+    if (dots) {
+      for (const [colour, radius] of [
+        ['#fffd', 5.5],
+        ['#c01f4a', 3.5],
+      ]) {
+        g.fillStyle = colour;
+        for (const p of dots) {
+          g.beginPath();
+          g.arc(...p, radius * s, 0, 7);
+          g.fill();
+        }
+      }
+      return;
+    }
     const [a, b] = line.slice(-2),
       t = Math.atan2(b[1] - a[1], b[0] - a[0]),
       head = 14 * s;
     g.lineJoin = g.lineCap = 'round';
     for (const [colour, width, dash] of [
-      ['#fffd', 5.5, []],
-      ['#c01f4a', 2.6, [13 * s, 9 * s]],
+      ['#fffd', solid ? 4 : 5.5, []],
+      ['#c01f4a', solid ? 2 : 2.6, solid ? [] : [13 * s, 9 * s]],
     ]) {
       g.strokeStyle = colour;
       g.lineWidth = width * s;

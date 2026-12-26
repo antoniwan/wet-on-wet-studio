@@ -24,15 +24,36 @@ const COUNT = PARTS.length;
 
 /* The mixing palette: a second wet surface, with a pile of every paint. Height is the amount of paint. */
 export class Palette {
+  #before = null; // the paint before the last reset, until the palette is used again
+
   constructor(element) {
     this.surface = new ReliefSurface(element, WIDTH, HEIGHT, '#dedcd6', 0.012);
     this.surface.grab = 7; // brushes load faster from piles than from the canvas
     this.surface.recordParts();
-    this.reset();
+    this.#fresh();
   }
 
-  /** Scrapes clean and puts out new piles. */
+  /** Scrapes clean and puts out new piles. restore() brings the old paint back. */
   reset() {
+    const {thick, colour, parts} = this.surface;
+    this.#before = {thick: thick.slice(), colour: colour.slice(), parts: parts.slice()};
+    this.#fresh();
+  }
+  get canRestore() {
+    return this.#before != null;
+  }
+  restore() {
+    if (!this.#before) return;
+    for (const key in this.#before) this.surface[key].set(this.#before[key]);
+    this.#before = null;
+    this.surface.redrawAll();
+  }
+  /** The palette was used after a reset, so there is nothing to bring back. */
+  used() {
+    this.#before = null;
+  }
+
+  #fresh() {
     this.surface.clear();
     for (const pile of PILES) this.#putOut(pile);
     this.fresh = Object.fromEntries(PILES.map(p => [p.key, this.#sum(p.x, p.y, REACH).amount]));
@@ -52,6 +73,7 @@ export class Palette {
       }
     } else found = this.#sum(x, y, SPOT);
     if (found.amount < LEAST) return null;
+    this.used();
     const wanted = load * room * TAKEN,
       share = Math.min(MOST, wanted / found.amount),
       spot = pile ? [pile.x, pile.y, REACH] : [x, y, SPOT];

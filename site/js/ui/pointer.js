@@ -11,7 +11,7 @@ const PEN_GAIN = 1.25,
 
 /* Paints by hand with a mouse, finger or pen, on the canvas and on the palette. One stroke at a time. */
 export class PointerPainter {
-  #stroke = null; // {stroke, surface, pointerId, type, x0, y0, t0, before, press, moved}
+  #stroke = null; // {stroke, surface, pointerId, type, x0, y0, t0, held, press, moved}
   #penSeen = false;
 
   constructor(studio, stage) {
@@ -20,7 +20,7 @@ export class PointerPainter {
   }
 
   /** @param onTap may handle a tap itself, and then returns true. Gets the place on the surface
-      @param onEnd after a stroke or tap   @param onCancel to take back unfinished paint   @param warn may say something first */
+      @param onEnd after a stroke or tap, with the brush record from Hand.begin   @param onCancel to take back unfinished paint   @param warn may say something first */
   attach(element, surface, {onEnd, onTap = () => false, onCancel = () => {}, warn = () => {}}) {
     const at = e => {
       const r = element.getBoundingClientRect();
@@ -53,7 +53,8 @@ export class PointerPainter {
       warn();
       const {hand} = this.studio,
         [x, y] = surface.locate(...at(e)),
-        press = this.#press(e);
+        press = this.#press(e),
+        held = hand.begin(press);
       const stroke = new Stroke(surface, hand.brush, hand);
       stroke.to(x, y, press);
       this.#stroke = {
@@ -64,7 +65,7 @@ export class PointerPainter {
         x0: e.clientX,
         y0: e.clientY,
         t0: e.timeStamp,
-        before: hand.brush.snapshot(),
+        held,
         press,
         moved: false,
         onCancel,
@@ -84,6 +85,7 @@ export class PointerPainter {
           s.moved = true;
           s.stroke.to(...surface.locate(...at(c)), this.#press(c));
         }
+        this.studio.hand.live = {press: this.#press(e), angle: s.stroke.angle ?? this.studio.hand.angle ?? 0};
       }
       point(e);
       this.stage.refresh();
@@ -95,7 +97,7 @@ export class PointerPainter {
       if (!s.moved && !onTap(s.stroke.x, s.stroke.y)) s.stroke.dab(s.press);
       this.#stroke = null;
       if (e.pointerType === 'touch') this.stage.pointer = null;
-      onEnd();
+      onEnd(s.held);
       this.stage.refresh();
     };
     element.addEventListener('pointerup', end);
@@ -124,7 +126,7 @@ export class PointerPainter {
     if (e.pointerType !== 'touch' || s.type !== 'touch' || e.timeStamp - s.t0 > PINCH_MS) return;
     this.#stroke = null;
     this.stage.pointer = null;
-    s.stroke.brush.restore(s.before);
+    this.studio.hand.cancel(s.held);
     s.onCancel();
     this.stage.refresh();
   }

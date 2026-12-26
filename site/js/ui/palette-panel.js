@@ -24,9 +24,27 @@ export function palettePanel(studio, stage) {
     stage.refresh();
   });
   $('scrape').onclick = () => {
-    palette.reset();
+    if (palette.canRestore) palette.restore();
+    else palette.reset();
     stage.refresh();
   };
+  $('values').onclick = () => {
+    const on = document.body.classList.toggle('values');
+    $('values').setAttribute('aria-pressed', on);
+  };
+  $('own').onclick = () => {
+    const {hand} = studio;
+    hand.setMixing(!hand.mixing);
+    if (hand.kit && !studio.player.playing) hand.take(hand.kit);
+    studio.say(hand.mixing ? 'Mix the colour of the step on the palette. Wash the brush yourself.' : 'The step loads its mix for you.');
+  };
+  const mixing = () => {
+    $('own').setAttribute('aria-pressed', studio.hand.mixing);
+    $('own').disabled = !studio.course.step;
+  };
+  studio.hand.subscribe(mixing);
+  studio.course.subscribe(mixing);
+  mixing();
 
   let shown = '',
     used = false; // the hint stays until the palette is used
@@ -45,6 +63,9 @@ export function palettePanel(studio, stage) {
         paint = p?.surface === surface ? palette.at(...surface.locate(p.x, p.y).map(Math.round)) : null,
         text = paint ? mixInWords(paint) : used ? onBrush() : HINT;
       if (text !== shown) $('reading').textContent = shown = text;
+      $('palbox').classList.toggle('used', used);
+      const label = palette.canRestore ? 'Restore palette' : 'Reset palette';
+      if ($('scrape').textContent !== label) $('scrape').textContent = label;
     },
   };
 }
