@@ -205,24 +205,32 @@
   grid-area: care;
   margin: 0;
 }
-[data-brush='closed'] #brushToggle {
-  grid-area: toggle;
-  justify-self: end;
-}
-[data-brush='closed'] #hand button:not(#toBrush) {
+[data-brush='closed'] #care button {
   min-height: 40px;
   padding: 4px 8px;
 }
 #hand {
   position: relative;
 }
-/* beside Wash and Reload */
-#app:not([data-brush]) #brushToggle {
+/* in the same place whether the settings are open or closed */
+#brushToggle {
   position: absolute;
   z-index: 1;
-  right: 4px;
-  bottom: 8px;
-  padding-inline: 8px;
+  top: 2px;
+  right: 6px;
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+}
+#app:not([data-brush], [data-zen]) #heldn {
+  padding-right: 34px;
+}
+/* the longest name must stay on one line beside the button */
+@media (min-width: 941px) and (max-width: 1120px) {
+  #app:not([data-brush], [data-zen]) #heldn {
+    font-size: 16px;
+    white-space: nowrap;
+  }
 }
 @media (min-width: 941px) and (max-width: 1300px) {
   [data-brush='closed'] #hand:not(.mixing) #mix {
@@ -259,10 +267,15 @@
 [data-zen] #brushToggle {
   display: none;
 }
-header.zen #leave {
-  margin-right: auto;
+/* the button for zen mode is last in both headers, and has the same size and distance to the edge */
+header.zen {
+  justify-content: flex-end;
 }
 @media (max-width: 620px) {
+  header #zen {
+    flex: none;
+    padding: 8px 12px;
+  }
   header.zen button {
     flex: none;
     padding: 8px 12px;
@@ -271,19 +284,20 @@ header.zen #leave {
 @media (min-width: 941px), (max-height: 520px) and (orientation: landscape) {
   header.zen,
   #app[data-zen] {
+    --edge-space: max(0px, (100vw - 1760px) / 2); /* of the page in layout.css, on very wide screens */
     --strip: clamp(250px, 100vw - 100dvh * var(--ratio), 420px);
   }
   header.zen {
     position: fixed;
     z-index: 1;
     top: 0;
-    right: 0;
+    right: var(--edge-space);
     width: var(--strip);
-    padding: 6px 8px 0 2px;
+    padding: 4px 12px 0 0;
   }
   #app[data-zen] {
     max-width: none;
-    padding: 0;
+    padding: 0 var(--edge-space) 0 0;
     gap: 0;
     grid-template: 'stage strip' minmax(0, 1fr) / minmax(0, 1fr) var(--strip);
   }
@@ -334,7 +348,13 @@ header.zen #leave {
 @media (min-width: 941px) and (min-height: 521px) {
   header.zen,
   #app[data-zen] {
-    --strip: clamp(320px, 100vw - 100dvh * var(--ratio), 420px);
+    --strip: clamp(320px, 100vw - var(--edge-space) - 100dvh * var(--ratio), 420px);
+  }
+  header.zen {
+    padding: 6px 20px 0 0;
+  }
+  [data-zen] #bench {
+    padding-right: 20px;
   }
   [data-zen] #hand {
     flex: 0 1 460px;

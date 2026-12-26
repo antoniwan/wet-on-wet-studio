@@ -41,6 +41,7 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - No ESLint. Why: its TypeScript plugin did not support TypeScript 7 when this was set up. `tsc` in strict mode and `tests/check.py` do the checking.
 - Lessons have one canvas size. Why: their guides, demos and pictures are drawn for it.
 - New canvas with a lesson selected starts that lesson at step 1. Why: the start screen asks what to paint, so it begins something new.
+- The button that opens zen mode also closes it, at the same place on the screen. The owner asked for this (2026-12-26).
 - Closed panels are kept for the next visit, zen mode is not. Why: a page that opens without its header and lesson is hard to understand.
 - Demos run on the real engine on the learner's own canvas, as one undo entry. Why: they prove the result is reachable with the same tools.
 - Each step has a "With real paint" note. Why: transfer to physical painting is the point.
