@@ -1,4 +1,4 @@
-# Sky First
+# Sky First Oil Painting
 
 - Read HANDOFF.md before working, and docs/ARCHITECTURE.md before changing code.
 - Run with: `npm ci`, then `npm run dev`

@@ -3,7 +3,7 @@ import {IconButton} from './button.tsx';
 
 interface DialogProps {
   id: string;
-  title: string;
+  title: ReactNode;
   children: ReactNode;
   /** Buttons at the bottom, the main one last. Leave it out if there is nothing to do but close. */
   actions?: ReactNode;

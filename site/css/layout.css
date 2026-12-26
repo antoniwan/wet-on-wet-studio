@@ -19,11 +19,13 @@ header {
   margin: 0 auto;
 }
 header h1 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   margin-right: auto;
-  white-space: nowrap;
+}
+/* no room for the full name beside "Not saved" */
+@media (max-width: 760px) {
+  header:has(#unsaved:not([hidden])) .wordmark em {
+    display: none;
+  }
 }
 #views,
 #toBrush,
