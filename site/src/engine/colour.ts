@@ -1,9 +1,11 @@
 import {LIQUID, LIQUID_WHITE, PAINTS, type Mix, type MixKey} from '../data/paints.ts';
 import {keysOf} from '../typed.ts';
 
-/* Colour is stored as absorbance, -ln(linear reflectance), so mixing two paints is a weighted average that
-   behaves like pigment: blue and yellow make green, white makes tints. */
-/** Red, green and blue. In the engine, as absorbance. */
+/* Colour is stored as absorption: the square root of K/S, the ratio of light absorbed to light scattered in the
+   Kubelka-Munk theory of paint, for red, green and blue. Mixing two paints is a weighted average of it. That behaves
+   like pigment: blue and yellow make green, and white makes clear tints. Averaging K/S itself would make dark paints far
+   too strong. */
+/** Red, green and blue. In the engine, as absorption. */
 export type Rgb = [number, number, number];
 /** Rgb, or a part of a typed array that holds it. */
 export type RgbLike = ArrayLike<number>;
@@ -11,13 +13,22 @@ export type RgbLike = ArrayLike<number>;
 const toLinear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const toSrgb = (v: number) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
 
-/** '#rrggbb' to [r, g, b] absorbance. */
-export const absorb = (hex: string) =>
-  [1, 3, 5].map(i => Math.min(5.9, -Math.log(Math.max(0.0028, toLinear(parseInt(hex.slice(i, i + 2), 16) / 255))))) as Rgb;
+const DARKEST = 0.0028; // least light that any paint reflects
 
-/** Absorbance of every paint, by key. */
-export const ABSORBANCE = {[LIQUID]: absorb(LIQUID_WHITE.hex)} as Record<MixKey, Rgb>;
-for (const key of keysOf(PAINTS)) ABSORBANCE[key] = absorb(PAINTS[key].hex);
+/** Absorption from the share of light that is reflected, and back. */
+const absorption = (reflected: number) => (1 - reflected) / Math.sqrt(2 * reflected);
+const reflection = (a: number) => 1 + a * a - a * Math.sqrt(a * a + 2);
+
+/** Absorption from absorbance, -ln(reflectance), which paintings were stored as before. */
+export const fromAbsorbance = (absorbance: number) => Math.SQRT2 * Math.sinh(absorbance / 2);
+
+/** '#rrggbb' to [r, g, b] absorption. */
+export const absorb = (hex: string) =>
+  [1, 3, 5].map(i => absorption(Math.max(DARKEST, toLinear(parseInt(hex.slice(i, i + 2), 16) / 255)))) as Rgb;
+
+/** Absorption of every paint, by key. */
+export const ABSORPTION = {[LIQUID]: absorb(LIQUID_WHITE.hex)} as Record<MixKey, Rgb>;
+for (const key of keysOf(PAINTS)) ABSORPTION[key] = absorb(PAINTS[key].hex);
 
 export const paintName = (key: MixKey) => (key === LIQUID ? LIQUID_WHITE : PAINTS[key]).name;
 
@@ -27,8 +38,12 @@ export const LUT_SIZE = 4096,
 export const LUT = new Float32Array(LUT_SIZE + 1);
 for (let i = 0; i <= LUT_SIZE; i++) LUT[i] = 255 * toSrgb(Math.exp((-i / LUT_SIZE) * LUT_MAX));
 
-export const cssColour = (a: RgbLike) =>
-  'rgb(' + [0, 1, 2].map(i => Math.round(LUT[Math.min(LUT_SIZE, ((a[i] / LUT_MAX) * LUT_SIZE) | 0)])).join(',') + ')';
+/** Absorption 0..DEPTH_MAX to absorbance. Light is added to absorbance, and LUT turns that into a value for the screen. */
+export const DEPTH_SIZE = 16384,
+  DEPTH_MAX = 14;
+export const DEPTH = Float32Array.from({length: DEPTH_SIZE + 1}, (_, i) => -Math.log(reflection((i / DEPTH_SIZE) * DEPTH_MAX)));
+
+export const cssColour = (a: RgbLike) => 'rgb(' + [0, 1, 2].map(i => Math.round(255 * toSrgb(reflection(a[i])))).join(',') + ')';
 
 /** Every paint that a mix can hold, in a fixed order, then one more: paint lifted from the canvas, whose own mix is
     not recorded. A mix is stored as one share per entry. */
@@ -47,8 +62,8 @@ export function shares(parts: Mix) {
   return out;
 }
 
-/** Mean absorbance: how strongly one part of a paint darkens or colours a mix. White is near 0, black near 5. */
-export const strength = (absorbance: RgbLike) => (absorbance[0] + absorbance[1] + absorbance[2]) / 3;
+/** Mean absorption: how strongly one part of a paint darkens or colours a mix. White is near 0, black near 8. */
+export const strength = (a: RgbLike) => (a[0] + a[1] + a[2]) / 3;
 
 /** One paint in a mix. */
 export interface MixPart<Key = PartKey> {
@@ -59,8 +74,8 @@ export interface MixPart<Key = PartKey> {
 }
 
 /** What a mix is made of, largest amount first: Amounts add up to 1. `effect` is each
-    part's share of the light the mix absorbs, so a little of a strong paint can have a large effect.
-    @param colour the mix's own absorbance, from which the colour of the canvas paint in it follows */
+    part's share of the absorption of the mix, so a little of a strong paint can have a large effect.
+    @param colour the mix's own absorption, from which the colour of the canvas paint in it follows */
 export function describeMix(parts: Float32Array, colour: ArrayLike<number> & Iterable<number>): MixPart[] {
   let total = 0;
   for (const v of parts) total += v;
@@ -69,29 +84,29 @@ export function describeMix(parts: Float32Array, colour: ArrayLike<number> & Ite
     list: MixPart[] = [];
   PARTS.forEach((key, i) => {
     const amount = parts[i] / total;
-    if (key !== CANVAS_KEY) for (let k = 0; k < 3; k++) rest[k] -= ABSORBANCE[key][k] * amount;
+    if (key !== CANVAS_KEY) for (let k = 0; k < 3; k++) rest[k] -= ABSORPTION[key][k] * amount;
     if (amount > 0.005)
-      list.push({key, amount, effect: 0, colour: key === CANVAS_KEY ? rest.map(v => Math.max(0, v / amount)) : ABSORBANCE[key]});
+      list.push({key, amount, effect: 0, colour: key === CANVAS_KEY ? rest.map(v => Math.max(0, v / amount)) : ABSORPTION[key]});
   });
   const absorbed = list.reduce((sum, p) => sum + p.amount * strength(p.colour), 0);
   for (const p of list) p.effect = (p.amount * strength(p.colour)) / (absorbed || 1);
   return list.sort((a, b) => Math.round((b.amount - a.amount) * 1000)); // equal amounts keep their order
 }
 
-/** Mixes {paintKey: parts} into one absorbance. */
+/** Mixes {paintKey: parts} into one absorption. */
 export function mix(parts: Mix): Rgb {
   let total = 0;
   const a: Rgb = [0, 0, 0];
   for (const key of keysOf(parts)) {
     total += parts[key]!;
-    for (let c = 0; c < 3; c++) a[c] += ABSORBANCE[key][c] * parts[key]!;
+    for (let c = 0; c < 3; c++) a[c] += ABSORPTION[key][c] * parts[key]!;
   }
   return a.map(v => v / (total || 1)) as Rgb;
 }
 
 /** Lightness and the two hue axes (red to green, yellow to blue) as seen by the eye: the OKLab colour space. */
-function seen(absorbance: Rgb): Rgb {
-  const [r, g, b] = absorbance.map(a => Math.exp(-a));
+function seen(colour: Rgb): Rgb {
+  const [r, g, b] = colour.map(reflection);
   const l = Math.cbrt(0.4122 * r + 0.5363 * g + 0.0515 * b),
     m = Math.cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b),
     s = Math.cbrt(0.0883 * r + 0.2817 * g + 0.63 * b);

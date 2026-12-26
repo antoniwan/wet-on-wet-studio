@@ -1,4 +1,4 @@
-import {LUT, LUT_MAX, LUT_SIZE} from './colour.ts';
+import {DEPTH, DEPTH_MAX, DEPTH_SIZE, LUT, LUT_MAX, LUT_SIZE} from './colour.ts';
 import type {Board} from './board.ts';
 import {Surface} from './surface.ts';
 
@@ -44,6 +44,7 @@ export class ReliefSurface extends Surface {
     this.dirty = null;
     const {width: w, height: h, colour, thick, tooth, weave, ground} = this,
       px = this.image.data,
+      deep = DEPTH_SIZE / DEPTH_MAX,
       scale = LUT_SIZE / LUT_MAX,
       far = Math.ceil(TALLEST / FALL),
       rise = Math.ceil(TALLEST * RISE);
@@ -94,7 +95,7 @@ export class ReliefSurface extends Surface {
           cover = 1 - Math.exp(-thick[i] * 9);
         const rgb = [0, 0, 0];
         for (let k = 0; k < 3; k++) {
-          const q = (ground[k] + (colour[j + k] - ground[k]) * cover) * scale;
+          const q = DEPTH[Math.min(DEPTH_SIZE, ((ground[k] + (colour[j + k] - ground[k]) * cover) * deep) | 0)] * scale;
           rgb[k] = LUT[q > LUT_SIZE ? LUT_SIZE : q | 0] * light + shine;
         }
         for (let row = from; row <= to; row++) {

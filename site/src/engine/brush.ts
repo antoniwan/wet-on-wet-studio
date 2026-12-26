@@ -63,7 +63,7 @@ export class Brush {
   readonly colour: Float32Array; // paint held
   readonly parts: Float32Array; // what that paint is mixed from, as shares
   readonly load: Float32Array;
-  readonly dragging: Uint8Array; // which bristles are dragging canvas paint
+  readonly dragging: Uint8Array; // which bristles are dragging canvas paint, apart from their load
   thin = 0; // 0 firm paint, about 1 inky
 
   #dragColour: Float32Array; // canvas paint being dragged
@@ -78,7 +78,7 @@ export class Brush {
   #depositRate: number;
   #pickupRate: number;
   #smearRate: number;
-  #carryRate: number;
+  #dragRate: number;
   #capacity: number;
 
   constructor(id: ToolId) {
@@ -120,7 +120,8 @@ export class Brush {
     this.#pickupRate = 1 - (1 - T.pickup) ** (1 / contacts);
     this.#smearRate = 1 - (1 - T.smear) ** (1 / contacts);
     this.#capacity = (T.deposit * T.width * T.run) / n;
-    this.#carryRate = 1 - Math.exp(-T.spacing / T.carry);
+    // a bristle drags as much paint as it exchanges over the distance `carry`
+    this.#dragRate = (1 - Math.exp(-T.spacing / T.carry)) / (this.#smearRate * area);
   }
 
   #placeBristles() {
@@ -276,8 +277,7 @@ export class Brush {
       allLifted = 0,
       allHeld = 0;
     const tapDeposit = (knife ? 0.62 : TAP_DEPOSIT / TAP_CONTACTS) * press,
-      blend = knife ? 0.12 : inTap ? 0.16 : 0.85 - thin * 0.45,
-      carry = inTap ? 0.2 * tapShare : 1 - (1 - this.#carryRate) ** share;
+      blend = knife ? 0.12 : inTap ? 0.16 : 0.85 - thin * 0.45;
 
     for (let i = 0; i < T.bristles; i++) {
       if (this.reach[i] > press + SLACK) continue;
@@ -322,7 +322,8 @@ export class Brush {
         met1 = 0,
         met2 = 0,
         metThick = 0,
-        metArea = 0; // wet paint under this bristle
+        metArea = 0; // wet paint under this bristle, and the area it covers there
+      const dragThick = this.#dragThick[i];
       const bp = i * COUNT;
       if (SP) liftedParts.fill(0);
       if (SP) metParts.fill(0);
@@ -352,15 +353,19 @@ export class Brush {
           met1 += A[j + 1] * g * thick;
           met2 += A[j + 2] * g * thick;
           metThick += g * thick;
+          metArea += g;
           if (dragging) {
-            const f = (smeared = smear * g);
-            A[j] += (D[b] - A[j]) * f;
-            A[j + 1] += (D[b + 1] - A[j + 1]) * f;
-            A[j + 2] += (D[b + 2] - A[j + 2]) * f;
-            if (!inTap) H[p] += (this.#dragThick[i] - thick) * f * 0.6;
+            // this share of the pixel's paint goes to the bristle, and the same share of dragged paint takes its place
+            const f = smear * g,
+              left = thick * (1 - f),
+              given = dragThick * f;
+            H[p] = left + given;
+            smeared = given / (left + given);
+            A[j] += (D[b] - A[j]) * smeared;
+            A[j + 1] += (D[b + 1] - A[j + 1]) * smeared;
+            A[j + 2] += (D[b + 2] - A[j + 2]) * smeared;
           }
         }
-        metArea += g;
 
         // lift
         const q = pickup * g * H[p];
@@ -396,25 +401,27 @@ export class Brush {
       }
 
       if (metThick > 0) {
+        // A bristle gains exactly what the canvas gave, so dragging moves paint but does not make or lose any.
+        const mean = metThick / metArea,
+          share = Math.min(1, smear * metArea * this.#dragRate),
+          thicker = dragging ? dragThick + (mean - dragThick) * share : mean,
+          gained = dragging ? (mean * share) / thicker : 1;
         if (SP) {
-          const f = dragging ? carry : 1;
-          for (let c = 0; c < COUNT; c++) DP[bp + c] += (metParts[c] / metThick - DP[bp + c]) * f;
+          for (let c = 0; c < COUNT; c++) DP[bp + c] += (metParts[c] / metThick - DP[bp + c]) * gained;
         }
         met0 /= metThick;
         met1 /= metThick;
         met2 /= metThick;
-        const mean = metThick / (metArea || 1);
+        this.#dragThick[i] = thicker;
         if (!dragging) {
           D[b] = met0;
           D[b + 1] = met1;
           D[b + 2] = met2;
-          this.#dragThick[i] = mean;
           this.dragging[i] = 1;
         } else {
-          D[b] += (met0 - D[b]) * carry;
-          D[b + 1] += (met1 - D[b + 1]) * carry;
-          D[b + 2] += (met2 - D[b + 2]) * carry;
-          this.#dragThick[i] += (mean - this.#dragThick[i]) * carry;
+          D[b] += (met0 - D[b]) * gained;
+          D[b + 1] += (met1 - D[b + 1]) * gained;
+          D[b + 2] += (met2 - D[b + 2]) * gained;
         }
       }
       if (lifted > 0) {

@@ -8,7 +8,19 @@ import {LIQUID, LIQUID_WHITE, PAINTS, type MixKey} from '../site/src/data/paints
 import {PALETTE} from '../site/src/data/palette.ts';
 import {SETTINGS} from '../site/src/data/storage.ts';
 import {TOOLS} from '../site/src/data/tools.ts';
-import {ABSORBANCE, Brush, cssColour, describeMix, mix, PARTS, shares, Stroke, Surface, type Rgb} from '../site/src/engine/index.ts';
+import {
+  ABSORPTION,
+  Brush,
+  cssColour,
+  describeMix,
+  fromAbsorbance,
+  mix,
+  PARTS,
+  shares,
+  Stroke,
+  Surface,
+  type Rgb,
+} from '../site/src/engine/index.ts';
 import {lightOn} from '../site/src/engine/light.ts';
 import {demoOps} from '../site/src/lessons/demo.ts';
 import {trace} from '../site/src/ui/guides.ts';
@@ -19,7 +31,7 @@ import {FOLDERS_FROM, SORT_FROM} from '../site/src/data/paintings.ts';
 import {arrange, plan} from '../site/src/saves/arrange.ts';
 import type {PaintingRecord} from '../site/src/saves/library.ts';
 import {keysOf} from '../site/src/typed.ts';
-import {pack, unpack} from '../site/src/saves/packing.ts';
+import {pack, toStore, unpack} from '../site/src/saves/packing.ts';
 
 const is = (got: unknown, want: unknown, what: string) => {
   if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: got ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
@@ -60,7 +72,7 @@ export const tests = {
     const fields = Object.keys(TOOLS.two);
     for (const id of keysOf(TOOLS)) is(Object.keys(TOOLS[id]), fields, `fields of ${id}`);
     for (const {ground, coat, label, note, says} of Object.values(canvas.STARTS))
-      ok(ground && label && note && says && keysOf(coat ?? {}).every(k => ABSORBANCE[k]), label);
+      ok(ground && label && note && says && keysOf(coat ?? {}).every(k => ABSORPTION[k]), label);
   },
   'every demo belongs to a step, and every step without one is meant to have none'() {
     is(LESSONS.map(l => l.id).sort(), Object.keys(DEMOS).sort(), 'lessons with demos');
@@ -78,8 +90,33 @@ export const tests = {
     const [r, g, b] = rgb(mix({pblue: 1, cad: 4}));
     ok(g > r && g > b, `got ${[r, g, b]}`);
   },
+  'white makes a clear tint, not a grey one'() {
+    const [r, g, b] = rgb(mix({pblue: 1, white: 9}));
+    ok(b > g && g > r && b - r > 80, `got ${[r, g, b]}`);
+  },
+  'dragging moves paint without making or losing any'() {
+    for (const id of ['two', 'one', 'fan'] as const) {
+      const s = new Surface(document.createElement('canvas'), 1000, 300, '#ffffff', 0),
+        b = new Brush(id);
+      s.coat({white: 1}, 0.3);
+      for (let y = 100; y < 200; y++) for (let x = 200; x < 300; x++) s.colour.set(ABSORPTION.pblue, (y * 1000 + x) * 3);
+      const blue = () => {
+          let sum = 0;
+          for (let i = 0; i < s.thick.length; i++) sum += s.thick[i] * (s.colour[i * 3] - ABSORPTION.white[0]);
+          for (let i = 0; i < b.load.length; i++) sum += (b.load[i] * b.room * (b.colour[i * 3] - ABSORPTION.white[0])) / b.load.length;
+          return sum;
+        },
+        before = blue(),
+        k = new Stroke(s, b);
+      // it starts and ends far from the blue, so that nothing blue is on the bristles then
+      k.to(80, 150, 0.5);
+      for (let r = 0; r < 4; r++) for (const x of [220, 280]) k.to(x, 150, 0.4 + 0.1 * r);
+      k.to(900, 150, 0.5);
+      ok(Math.abs(blue() / before - 1) < 0.05, `${id}: ${blue() / before} of the blue is left`);
+    }
+  },
   'white lightens'() {
-    ok(rgb(mix({red: 1, white: 3}))[1] > rgb(ABSORBANCE.red)[1], 'white did not lighten red');
+    ok(rgb(mix({red: 1, white: 3}))[1] > rgb(ABSORPTION.red)[1], 'white did not lighten red');
   },
   'a clean brush lays no paint'() {
     const s = new Surface(document.createElement('canvas'), 200, 200, '#ffffff', 0),
@@ -100,7 +137,7 @@ export const tests = {
   },
   'liquid white thins, firm paint thickens'() {
     const b = new Brush('liner'),
-      dip = (key: MixKey) => b.add({colour: ABSORBANCE[key], parts: shares({[key]: 1})}, 0.3);
+      dip = (key: MixKey) => b.add({colour: ABSORPTION[key], parts: shares({[key]: 1})}, 0.3);
     dip('red');
     dip('liquid');
     const thin = b.thin;
@@ -117,7 +154,7 @@ export const tests = {
         `${id}: less than no paint`,
       );
       ok(
-        surface.colour.every(a => a >= 0 && a <= 6),
+        surface.colour.every(a => a >= 0 && a <= 13.4),
         `${id}: a colour that does not exist`,
       );
     }
@@ -224,7 +261,7 @@ export const tests = {
       parts = b.averageParts(),
       again = mix(Object.fromEntries(PARTS.slice(0, -1).map((k, i) => [k, parts[i]])));
     ok(colour, 'the brush is clean');
-    ok(parts.filter(v => v > 0.005).length === 3, `parts ${parts}`);
+    ok(parts.filter(v => v > 0.002).length === 3, `parts ${parts}`);
     colour.forEach((v, k) => ok(Math.abs(v - again[k]) < 0.1, `colour ${colour}, from the parts ${again}`));
   },
   'amounts add up, and a strong paint has more effect than its amount'() {
@@ -249,7 +286,7 @@ export const tests = {
       for (const s of l.steps)
         for (const k of s.kits) {
           ok(TOOLS[k.tool], `${l.id}: ${k.tool}`);
-          for (const key of keysOf(k.mix ?? {})) ok(ABSORBANCE[key], `${l.id}: ${key}`);
+          for (const key of keysOf(k.mix ?? {})) ok(ABSORPTION[key], `${l.id}: ${key}`);
           const {part, press = [1, 1], angle = 0} = k.hold ?? {};
           for (const p of partsOf({part})) ok(hold.TOOL_PARTS[p], `${l.id} ${s.id}: ${p}`);
           ok(press[0] >= hold.PRESSURE.min && press[0] <= press[1] && press[1] <= hold.PRESSURE.max, `${l.id} ${s.id}: pressure ${press}`);
@@ -325,9 +362,21 @@ export const tests = {
       'folders',
     );
   },
+  async 'a painting from before the new mixing looks the same'() {
+    const thick = new Float32Array(1),
+      old = Float32Array.from([0.05, 1, 5.88]),
+      {colour} = await unpack({colour: old, thick});
+    is(
+      rgb([...colour] as Rgb),
+      [...old].map(a => Math.round(255 * (1.055 * Math.exp(-a) ** (1 / 2.4) - 0.055))),
+      'colour',
+    );
+    is([...(await unpack(toStore({colour, thick}))).colour], [...colour], 'colour stored again');
+    is([...colour], [...old.map(fromAbsorbance)], 'conversion');
+  },
   async 'packing loses nothing'() {
     const from = {colour: Float32Array.from({length: 300}, Math.random), thick: Float32Array.from({length: 100}, Math.random)};
-    const packed = await pack(from);
+    const packed = await pack(toStore(from));
     ok(packed, 'this browser cannot pack');
     const back = await unpack(packed);
     ok(

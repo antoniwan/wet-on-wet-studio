@@ -1,6 +1,6 @@
 import {PALETTE} from '../data/palette.ts';
 import type {MixKey} from '../data/paints.ts';
-import {ABSORBANCE, PARTS, ReliefSurface, shares, type Rgb} from '../engine/index.ts';
+import {ABSORPTION, PARTS, ReliefSurface, shares, type Rgb} from '../engine/index.ts';
 import type {PaintLoad} from './hand.ts';
 import {pileShape} from './pile-shape.ts';
 
@@ -133,7 +133,7 @@ export class Palette {
   #putOut({key, x, y}: Pile) {
     const {thick, colour} = this.surface,
       parts = this.#parts,
-      own = ABSORBANCE[key],
+      own = ABSORPTION[key],
       ownParts = shares({[key]: 1}),
       shape = SHAPES.get(key)!;
     this.#each(x, y, REACH, (p, dx, dy) => {
