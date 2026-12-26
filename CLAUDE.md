@@ -11,4 +11,5 @@
 - Keep the layers: `data < engine < lessons < studio < saves < ui`. A module imports only from its own layer or an earlier one.
 - Paints, tools, lesson text, sizes, limits, labels in lists and storage names belong in `site/src/data/`. Code reads them from there and keeps no copy.
 - When code changes, update the documents that describe it in the same commit. That includes `site/privacy.html` when storage changes and `site/credits.html` when the method changes.
+- A pull request that changes the published site raises the version in `package.json` and adds an entry to `CHANGELOG.md`: see "Versions" in docs/ARCHITECTURE.md.
 - Format with: `npm run format`

@@ -27,6 +27,7 @@ Open the address it prints. `npm run build` checks the types and writes the site
 |---|---|
 | [HANDOFF.md](HANDOFF.md) | Goal, status, decisions, known weak spots, what has not been tested |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, paint model, storage, how to add things |
+| [CHANGELOG.md](CHANGELOG.md) | What changed in each version |
 | [CLAUDE.md](CLAUDE.md) | Working rules |
 
 ## License

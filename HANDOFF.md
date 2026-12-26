@@ -33,6 +33,7 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - DONE: blending that keeps colour, and mixing closer to real pigment (2026-12-26), the second part of the paint quality work. Mixes with white are clearer, and dark paints are stronger than before. The lesson mixes have less dark paint or more white for that reason. Saved paintings are converted when opened and look the same.
 - DONE: twice the resolution (2026-12-26), the third part of the paint quality work, chosen by the owner after a test. The canvas has 2400 x 1800 pixels, and so have saved pictures. The paint calculation was rewritten and still runs on the processor, not the graphics processor: it is fast enough, and it works the same on every device. Older paintings are enlarged when opened. They look the same, not sharper.
 - DONE: Send feedback (2026-12-26). The owner chose a GitHub issue, filled in for the visitor, over a private form with its own server and storage. It needs a GitHub account and is public. The studio still sends nothing by itself.
+- DONE: version numbers, from 1.0.0 (2026-12-26), with `CHANGELOG.md` and a GitHub release for each. Help shows the number, and feedback includes it.
 - DONE: Paintings and New canvas side by side in the header, with a line before the buttons for the current canvas (2026-12-26). Paintings is shown from the first visit; before, it appeared with the second painting. A phone user did not find the way back after choosing a lesson, and suggested this.
 - PLANNED, rules not decided: two modes with the same paint behaviour and different consequences, for example no undo.
 - NOT STARTED: the items under "Known weak spots". Ask the owner first.
@@ -44,6 +45,7 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - Phosphor for icons, since 2026-12-26. Why: the owner asked for a good icon library. It has an outlined and a filled form of each icon, and only the icons in use are in the build. The drawn brushes stay, because the owner likes them.
 - React draws only the interface. Why: the paint engine changes pixels many times a second and has nothing for React to do.
 - The build bundles but does not minify. Why: the owner wanted no bundling or minifying. Vite needs the first, not the second, so the published code can still be read.
+- Version numbers follow the paintings, not an API. Why: nobody builds on this code, but people keep paintings made with it. The owner agreed to the rules (2026-12-26). They are under "Versions" in docs/ARCHITECTURE.md.
 - No ESLint. Why: its TypeScript plugin did not support TypeScript 7 when this was set up. `tsc` in strict mode and `tests/check.py` do the checking.
 - Lessons have one canvas size. Why: their guides, demos and pictures are drawn for it.
 - New canvas with a lesson selected starts that lesson at step 1. Why: the start screen asks what to paint, so it begins something new.
@@ -82,6 +84,7 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 
 ## Hosting
 - Vercel hosts the site at https://wet-on-wet-studio.stronghandssoftheart.com (project `wet-on-wet-studio`, root directory `site`). `site/vercel.json` tells it to install, build and publish `site/dist`. A push to `main` publishes the site if the build succeeds. The build does not run `tests/check.py`, so run it before pushing. If the build fails, the site stays as it was.
+- The same push starts `.github/workflows/release.yml` on GitHub, which makes the release if `package.json` has a new version. It does not wait for Vercel, so a release can exist although the build failed.
 - The earlier address, https://wet-on-wet-studio.vercel.app, also serves the site, without a redirect. Paintings made there are only there. Do not redirect it before the owner decides how people get those paintings.
 - `site/privacy.html` names Vercel and says there are no analytics. Update it before changing host or turning on Vercel Analytics or Speed Insights.
 - Any static host works: publish the content of `site/dist` at the root of an address. Paintings belong to one address in one browser: they do not move between devices, or from the earlier copy on claude.ai.
