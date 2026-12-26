@@ -44,7 +44,7 @@ function angleAt(e: {clientX: number; clientY: number; currentTarget: Element}) 
 }
 
 /** Which tool, how firmly, at what angle and with which part. Pressure and angle are set by dragging the drawings. */
-export function BrushSettings({onPalette}: {onPalette: () => void}) {
+export function BrushSettings({zen, onPalette}: {zen: boolean; onPalette: () => void}) {
   const {studio, stage} = useStudio(),
     {hand, player} = studio,
     drawings = useRef<HTMLDivElement>(null),
@@ -130,7 +130,7 @@ export function BrushSettings({onPalette}: {onPalette: () => void}) {
           ))}
         </div>
         <button className="toPalette" onClick={onPalette}>
-          Palette
+          {zen ? 'Close' : 'Palette'}
         </button>
       </div>
     </section>

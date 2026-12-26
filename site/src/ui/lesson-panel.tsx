@@ -1,45 +1,24 @@
 import {useRef, useState, type ReactNode} from 'react';
-import {LESSON_START} from '../data/canvas.ts';
-import type {Kit} from '../data/lessons/common.ts';
 import {FREE} from '../data/lessons/index.ts';
-import {cssColour, mix} from '../engine/index.ts';
-import type {DemoLesson, DemoStep} from '../lessons/demo.ts';
 import {LESSONS} from '../lessons/index.ts';
 import {useStudio} from './context.ts';
 import {LessonDialog} from './dialogs.tsx';
 import {FixList} from './fix-list.tsx';
-import {recipe, toolAndHold} from './kit-words.ts';
-import {StepActions} from './step-actions.tsx';
+import {ActionList, OneAction, StepActions, type Reading} from './step-actions.tsx';
+import {DemoButtons, KitButton, StepNav, type Place} from './step-controls.tsx';
 import {useRefocus} from './use-refocus.ts';
 import {useWatch} from './use-watch.ts';
-
-interface Place {
-  lesson: DemoLesson;
-  step: DemoStep;
-  index: number;
-}
-
-function KitButton({kit, index, onTake}: {kit: Kit; index: number; onTake: () => void}) {
-  return (
-    <button className="kit" data-k={index} onClick={onTake}>
-      <span className="sw" style={{background: kit.mix ? cssColour(mix(kit.mix)) : 'var(--no-paint)'}} />
-      <span>
-        {kit.does}
-        <small className="tool">{toolAndHold(kit)}</small>
-        <small>{recipe(kit)}</small>
-      </span>
-    </button>
-  );
-}
+import {useWide} from './use-wide.ts';
 
 /** The texts of a step. One shows at a time, and all their names are always visible. */
-function StepTexts({lesson, step, index, onCatchUp}: Place & {onCatchUp: () => void}) {
-  const [part, setPart] = useState(0);
+function StepTexts({lesson, step, index, at, onRead, onCatchUp}: Place & Reading & {onCatchUp: () => void}) {
+  const [part, setPart] = useState(0),
+    wide = useWide(); // below the canvas there is room for one action in full
   const texts: [name: string, text: ReactNode][] = [
     [
       'Instructions',
       <>
-        <StepActions step={step} />
+        {wide ? <ActionList step={step} at={at} onRead={onRead} /> : <StepActions step={step} />}
         {index > 1 && (
           <p className="more">
             <button data-do="catchup" onClick={onCatchUp}>
@@ -80,111 +59,45 @@ function StepTexts({lesson, step, index, onCatchUp}: Place & {onCatchUp: () => v
   );
 }
 
-interface ActionProps {
-  /** Tells the buttons apart, for the focus and for the tests. */
-  name: string;
-  children: string;
-  onClick: () => void;
-  main?: boolean;
-  /** Only for a button that switches something on and off. */
-  on?: boolean;
-}
-const Action = ({name, children, onClick, main, on}: ActionProps) => (
-  <button data-do={name} className={main ? 'main' : undefined} aria-pressed={on} onClick={onClick}>
-    {children}
-  </button>
-);
-
 interface PanelProps {
+  /** Only a bar with the current action is shown. */
+  closed: boolean;
+  onToggle: () => void;
   resultShown: boolean;
   onResult: (on: boolean) => void;
   onPalette: () => void;
   onHelp: () => void;
 }
+type StepProps = Place & Reading & Pick<PanelProps, 'resultShown' | 'onResult'> & {onGo: (index: number) => void};
 
-function StepView({
-  lesson,
-  step,
-  index,
-  resultShown,
-  onResult,
-  onPalette,
-  onGo,
-}: Place & Omit<PanelProps, 'onHelp'> & {onGo: (index: number) => void}) {
+const Kits = ({step}: Pick<Place, 'step'>) => {
+  const {studio} = useStudio();
+  return step.kits.map((kit, i) => <KitButton key={i} kit={kit} index={i} onTake={() => studio.takeKit(i)} />);
+};
+
+function StepView({lesson, step, index, at, onRead, resultShown, onResult, onPalette, onGo}: StepProps & Pick<PanelProps, 'onPalette'>) {
   const {studio} = useStudio(),
-    {course, player} = studio,
     place = `${lesson.id} ${index}`; // a new place begins with the first text, scrolled to the top
   return (
     <>
-      <div className="nav">
-        <button id="prev" disabled={index === 0} onClick={() => onGo(index - 1)}>
-          Back
-        </button>
-        <div id="steps">
-          <b>{step.title}</b>
-          <div id="dots">
-            {lesson.steps.map((s, i) => (
-              <button
-                key={s.id}
-                data-s={i}
-                className={i === index ? 'now' : i < index ? 'did' : ''}
-                aria-label={`Step ${i + 1}: ${s.title}`}
-                title={s.title}
-                onClick={() => onGo(i)}
-              />
-            ))}
-          </div>
-        </div>
-        <button id="next" disabled={index === lesson.steps.length - 1} onClick={() => onGo(index + 1)}>
-          Next
-        </button>
-      </div>
+      <StepNav lesson={lesson} step={step} index={index} onGo={onGo} />
       <p className="brief">{step.brief}</p>
-      <StepTexts key={`texts ${place}`} lesson={lesson} step={step} index={index} onCatchUp={() => studio.paintPrevious()} />
+      <StepTexts
+        key={`texts ${place}`}
+        lesson={lesson}
+        step={step}
+        index={index}
+        at={at}
+        onRead={onRead}
+        onCatchUp={() => studio.paintPrevious()}
+      />
       {step.kits.length > 0 && (
         <div key={`kits ${place}`} className="kits scrolls">
-          {step.kits.map((kit, i) => (
-            <KitButton key={i} kit={kit} index={i} onTake={() => studio.takeKit(i)} />
-          ))}
+          <Kits step={step} />
         </div>
       )}
       <div className="row actions">
-        {player.playing ? (
-          <>
-            <Action key="stop" name="stop" main onClick={() => player.stop()}>
-              Stop
-            </Action>
-            <Action key="pause" name="pause" on={player.paused} onClick={() => player.togglePause()}>
-              Pause
-            </Action>
-            <Action key="slow" name="slow" on={player.slow} onClick={() => player.toggleSlow()}>
-              Slow
-            </Action>
-          </>
-        ) : (
-          <>
-            {step.coat && (
-              <Action key="coat" name="coat" main onClick={() => studio.newCanvas(LESSON_START)}>
-                Apply liquid white
-              </Action>
-            )}
-            {step.demo && (
-              <Action key="show" name="show" main onClick={() => studio.showStep()}>
-                Play demo
-              </Action>
-            )}
-            {step.guide.length > 0 && (
-              <Action key="guides" name="guides" on={course.guides} onClick={() => course.toggleGuides()}>
-                Guides
-              </Action>
-            )}
-            {step.demo && (
-              <Action key="result" name="result" on={resultShown} onClick={() => onResult(!resultShown)}>
-                Finished step
-              </Action>
-            )}
-          </>
-        )}
+        <DemoButtons step={step} resultShown={resultShown} onResult={onResult} />
         <button className="toPalette" onClick={onPalette}>
           Palette
         </button>
@@ -192,6 +105,20 @@ function StepView({
     </>
   );
 }
+
+/** What is left of a step when the lesson is closed. */
+const StepBar = ({lesson, step, index, at, onRead, resultShown, onResult, onGo}: StepProps) => (
+  <>
+    <StepNav lesson={lesson} step={step} index={index} onGo={onGo} />
+    <div className="kits">
+      <Kits step={step} />
+    </div>
+    <div className="row actions">
+      <DemoButtons step={step} resultShown={resultShown} onResult={onResult} />
+    </div>
+    <OneAction step={step} at={at} onRead={onRead} />
+  </>
+);
 
 const FreeText = () => (
   <div className="how">
@@ -203,11 +130,12 @@ const FreeText = () => (
 );
 
 /** The lesson: which painting, which step, what to load, and the demo buttons. */
-export function LessonPanel({resultShown, onResult, onPalette, onHelp}: PanelProps) {
+export function LessonPanel({closed, onToggle, resultShown, onResult, onPalette, onHelp}: PanelProps) {
   const {studio} = useStudio(),
     {course, player, painting} = studio,
     [choosing, setChoosing] = useState(course.isNew),
     [wanted, setWanted] = useState<string | null>(null), // lesson that the dialog asks about
+    [read, setRead] = useState({place: '', at: 0}), // the action that is shown in full, and the step it belongs to
     panel = useRef<HTMLElement>(null);
   useWatch(course);
   useWatch(player);
@@ -239,13 +167,37 @@ export function LessonPanel({resultShown, onResult, onPalette, onHelp}: PanelPro
     if (panel.current) panel.current.scrollTop = 0;
   }
 
-  const {lesson, step, index} = course;
+  const {lesson, step, index} = course,
+    place = `${course.id} ${index}`,
+    reading: Reading = {at: read.place === place ? read.at : 0, onRead: at => setRead({place, at})};
   const card = (id: string, name: string, picture: ReactNode) => (
     <button key={id} data-l={id} aria-pressed={id === course.id} onClick={() => choose(id)}>
       {picture}
       {name}
     </button>
   );
+  function openOrClose() {
+    setChoosing(false);
+    onToggle();
+  }
+  const toggle = (
+    <button id="lessonToggle" aria-label={closed ? undefined : 'Hide lesson'} aria-expanded={!closed} onClick={openOrClose}>
+      {closed ? 'Show lesson' : 'Hide'}
+      {!closed && <span> lesson</span>}
+    </button>
+  );
+  if (closed) {
+    return (
+      <section id="pLesson" ref={panel} aria-label="Lesson" className="bar" {...focus}>
+        {lesson && step ? (
+          <StepBar lesson={lesson} step={step} index={index} {...reading} resultShown={resultShown} onResult={onResult} onGo={go} />
+        ) : (
+          <b className="name">{course.name}</b>
+        )}
+        {toggle}
+      </section>
+    );
+  }
   return (
     <>
       <section id="pLesson" ref={panel} aria-label="Lesson" className={choosing ? 'choosing' : ''} {...focus}>
@@ -260,6 +212,7 @@ export function LessonPanel({resultShown, onResult, onPalette, onHelp}: PanelPro
               </>
             )}
           </span>
+          {toggle}
           <button id="help" onClick={onHelp}>
             Help
           </button>
@@ -277,6 +230,7 @@ export function LessonPanel({resultShown, onResult, onPalette, onHelp}: PanelPro
               lesson={lesson}
               step={step}
               index={index}
+              {...reading}
               resultShown={resultShown}
               onResult={onResult}
               onPalette={onPalette}
