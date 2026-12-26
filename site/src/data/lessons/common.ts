@@ -9,7 +9,8 @@ export type Point = readonly [number, number];
 
 /** How to hold the tool. It is shown, not set for the learner, and should agree with what the demo does. */
 export interface Hold {
-  part?: ToolPart;
+  /** a list: one after the other, as the actions say */
+  part?: ToolPart | readonly ToolPart[];
   /** from, to */
   press?: [number, number];
   /** degrees */
@@ -28,7 +29,11 @@ export interface Kit {
 
 /** Marks on the canvas that show a motion. A plain list of points is drawn as an arrow. */
 export type Guide =
-  Point[] | {motion: 'zigzag' | 'circles' | 'taps'; along: Point[]} | {motion: 'tree'; top: Point; bottom: number; width: number};
+  | Point[]
+  | {motion: 'zigzag' | 'outline'; along: Point[]}
+  /** an area to fill with taps, between the line `top` and the height `bottom` */
+  | {motion: 'fill'; top: Point[]; bottom: number}
+  | {motion: 'tree'; top: Point; bottom: number; width: number};
 
 export interface Step {
   /** Joins the step to its demo in lessons/demos/. */
@@ -41,7 +46,10 @@ export interface Step {
   /** It lays the wet coat itself, so it has no demo. */
   coat?: boolean;
   kits: Kit[];
-  text: string;
+  /** What to do, in order. */
+  actions: string[];
+  /** What the canvas should look like before the next step. */
+  check?: string;
   why: string;
   real: string;
   guide: Guide[];
@@ -73,7 +81,9 @@ export const COAT: Step = {
   ],
   coat: true,
   kits: [],
-  text: 'Cover the whole canvas with a thin, even layer of liquid white. Colours you add next will blend with this wet layer on the canvas. In the studio, a new lesson canvas already has it.',
+  actions: [
+    'Cover the whole canvas with a thin, even layer of liquid white. Colours you add next will blend with this wet layer on the canvas. In the studio, a new lesson canvas already has it.',
+  ],
   why: 'On a dry canvas, paint catches on the weave and does not blend. To compare, start a dry canvas and paint one stroke.',
   real: 'Use a very thin layer. If you touch it, your fingertip should pick up a little white and still show its fingerprint.',
   guide: [],

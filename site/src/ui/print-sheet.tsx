@@ -7,6 +7,7 @@ import {resultPicture} from '../lessons/index.ts';
 import {keysOf} from '../typed.ts';
 import {FixList} from './fix-list.tsx';
 import {recipe, toolAndHold} from './kit-words.ts';
+import {StepActions} from './step-actions.tsx';
 
 const Checklist = ({title, items}: {title: string; items: string[]}) => (
   <div>
@@ -32,7 +33,7 @@ const StepSheet = ({lesson, step, index}: {lesson: DemoLesson; step: DemoStep; i
         ))}
       </ul>
     )}
-    <p>{step.text}</p>
+    <StepActions step={step} />
     <p>
       <strong>With real paint.</strong> {step.real}
     </p>

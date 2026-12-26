@@ -80,6 +80,17 @@
   line-height: 1.36;
   margin: 0;
 }
+.how .todo {
+  margin: 0;
+  padding-left: 22px;
+  line-height: 1.36;
+}
+.how .todo li {
+  margin-bottom: 4px;
+}
+.how strong {
+  font-weight: 600;
+}
 .more {
   margin-top: 6px !important;
 }

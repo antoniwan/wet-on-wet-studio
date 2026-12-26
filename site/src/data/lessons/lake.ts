@@ -30,7 +30,7 @@ export const lake: Lesson = {
     {
       id: 'sky',
       title: 'Sky and water base',
-      brief: 'Small crisscross strokes from the top down. Do not reload until the water.',
+      brief: 'Crisscross strokes from the top edge to the middle, without reloading. Then the water.',
       fix: [
         [
           'The sky is dark all the way down.',
@@ -46,33 +46,74 @@ export const lake: Lesson = {
         {tool: 'two', mix: {pblue: 1}, amount: 0.42, does: 'Blue for sky and water', hold: {part: 'full', press: [0.4, 0.6]}},
         {tool: 'two', mix: CLEAN, does: 'Clean brush for blending', hold: {part: 'full', press: [0.3, 0.45]}},
       ],
-      text: 'Start at the top and work down in small crisscross strokes. Do not reload while you paint the sky: the brush loses blue and picks up white, so the sky gets lighter toward the horizon. Reload with blue for the water, and paint it from both sides at the bottom. Then wash the brush and blend with long, light horizontal strokes.',
+      actions: [
+        'Blue brush: paint overlapping rows of crisscross strokes from the top edge to just above the middle of the canvas. Do not reload. The rows get lighter as the brush runs out of blue.',
+        'Reload. Start the water a little more than two thirds of the way down. Paint level strokes from the left edge to about one third of the width, then the same from the right edge. Overlap the rows down to the bottom edge. Reload halfway.',
+        'Clean brush: blend the sky with crisscross strokes, then wash the brush. Blend the sky again with long, light strokes from edge to edge.',
+        'Wash the brush. Blend the water in the same way.',
+      ],
+      check: 'The sky is darkest at the top and almost white above the water. No hard edges are left in the sky.',
       why: 'The gradient uses one colour. It gets lighter because the brush runs out of blue.',
       real: 'Tap the bristles into the paint instead of wiping them across it. This loads the brush evenly.',
       guide: [
+        {
+          motion: 'zigzag',
+          along: [
+            [40, 60],
+            [1160, 60],
+          ],
+        },
+        {
+          motion: 'zigzag',
+          along: [
+            [40, 170],
+            [1160, 170],
+          ],
+        },
+        {
+          motion: 'zigzag',
+          along: [
+            [40, 280],
+            [1160, 280],
+          ],
+        },
+        {
+          motion: 'zigzag',
+          along: [
+            [40, 390],
+            [1160, 390],
+          ],
+        },
         [
-          [60, 70],
-          [150, 130],
-          [240, 60],
-          [330, 130],
-          [420, 60],
-          [510, 130],
-          [600, 60],
+          [40, 650],
+          [400, 650],
         ],
         [
-          [40, 700],
-          [430, 700],
+          [1160, 650],
+          [800, 650],
         ],
         [
-          [1160, 700],
-          [770, 700],
+          [40, 750],
+          [400, 750],
+        ],
+        [
+          [1160, 750],
+          [800, 750],
+        ],
+        [
+          [40, 850],
+          [400, 850],
+        ],
+        [
+          [1160, 850],
+          [800, 850],
         ],
       ],
     },
     {
       id: 'clouds',
       title: 'Clouds',
-      brief: 'Small circles with one corner of the fan brush. Blend only the bottom edge.',
+      brief: 'Tap with one corner of the fan brush to fill each cloud. Blend only the bottom edge.',
       fix: [
         ['The cloud is a faint grey smear.', 'The brush has picked up blue. Wash it, load white again and paint each place once.'],
         ['The top edge is gone.', 'It was blended too. Add white to the top again, and keep the clean brush below it.'],
@@ -82,31 +123,48 @@ export const lake: Lesson = {
         {tool: 'fan', mix: {white: 1}, amount: 1, does: 'White for cloud tops', hold: {part: 'corner', press: [0.5, 0.75]}},
         {tool: 'two', mix: CLEAN, does: 'Clean brush for the cloud base', hold: {part: 'corner', press: [0.35, 0.5]}},
       ],
-      text: 'With one corner of the fan brush, paint small circles to form the top edge of each cloud. Leave the bottom edge uneven. Load the clean 2-inch brush, and use its corner to make small circles along the bottom of the cloud until it blends into the sky. Finish with a few very light upward strokes.',
+      actions: [
+        'Paint three clouds in the upper third: one on the left, one on the right, and a smaller one higher up, right of the centre.',
+        'Fan brush, corner: tap close together to fill each cloud, high in the middle and low at the sides. Reload after every 15 taps. Then make small circles along the top edge.',
+        'Clean 2-inch brush, corner: make small circles along the bottom edge only. Wash the brush before each cloud.',
+        'Finish with a few upward strokes from the bottom edge, at the lowest pressure.',
+      ],
+      check: 'Each cloud is solid white with a clear top edge, and its bottom edge fades into the sky.',
       why: 'A sharp top edge and a blended bottom edge make the cloud look three-dimensional.',
       real: 'Use only the tips of the bristles for the last upward strokes.',
       guide: [
         {
-          motion: 'circles',
-          along: [
-            [170, 250],
-            [200, 190],
-            [250, 170],
-            [300, 140],
-            [360, 165],
-            [410, 210],
-            [440, 250],
+          motion: 'fill',
+          top: [
+            [140, 225],
+            [185, 180],
+            [285, 145],
+            [385, 180],
+            [430, 225],
           ],
+          bottom: 235,
         },
         {
-          motion: 'circles',
-          along: [
-            [840, 200],
-            [880, 150],
-            [940, 130],
-            [1000, 145],
-            [1060, 200],
+          motion: 'fill',
+          top: [
+            [815, 195],
+            [855, 155],
+            [950, 122],
+            [1045, 155],
+            [1085, 195],
           ],
+          bottom: 205,
+        },
+        {
+          motion: 'fill',
+          top: [
+            [610, 120],
+            [640, 98],
+            [690, 82],
+            [740, 98],
+            [770, 120],
+          ],
+          bottom: 125,
         },
       ],
     },
@@ -123,18 +181,45 @@ export const lake: Lesson = {
         ['The slopes look flat.', 'Pull along the angle of each slope, not straight down.'],
       ],
       kits: [
-        {tool: 'k5', mix: DARK_MOUNTAIN, amount: 1, does: 'Dark mix for the mountain', hold: {press: [0.8, 1]}},
+        {tool: 'k5', mix: DARK_MOUNTAIN, amount: 1, does: 'Dark mix for the mountain', hold: {part: ['corner', 'full'], press: [0.8, 1]}},
         {tool: 'two', mix: CLEAN, does: 'Clean brush to pull paint down', hold: {part: 'full', press: [0.45, 0.6]}},
       ],
-      text: 'Load the edge of the knife with the dark mix. Press firmly along the top outline of the mountain. Fill the upper part. If the paint is thick, scrape some off with the knife. Then use the clean 2-inch brush to pull the paint down and outward, following the angle of the slopes.',
+      actions: [
+        'Knife, corner: follow the guide line with short downward strokes, side by side without gaps. Turn the blade to match each slope. Reload after every three strokes.',
+        'Knife, full: fill the area below the outline with longer downward strokes. Leave the lowest part unpainted. If the paint is thick, scrape some off with the clean knife.',
+        'Clean 2-inch brush: pull the paint down from the dark area to just above the water. Lean the strokes outward on both sides. Overlap them across the whole mountain.',
+      ],
+      check: 'The upper part is solid dark, the outline is sharp, and the base is lighter.',
       why: 'The brush mixes the dark paint into the liquid white as it moves, so the base of the mountain gets lighter without a new colour.',
       real: 'Flatten the paint on the palette and cut across it with the knife. This leaves a small roll of paint on the edge.',
-      guide: [RIDGE],
+      guide: [
+        {motion: 'outline', along: RIDGE},
+        [
+          [300, 470],
+          [269, 588],
+        ],
+        [
+          [420, 450],
+          [404, 588],
+        ],
+        [
+          [540, 440],
+          [540, 588],
+        ],
+        [
+          [680, 450],
+          [698, 588],
+        ],
+        [
+          [820, 480],
+          [856, 588],
+        ],
+      ],
     },
     {
       id: 'snow',
       title: 'Snow',
-      brief: 'Short strokes down the right-hand slopes with very little pressure.',
+      brief: 'Many short strokes down each slope with very little pressure. Leave dark gaps.',
       fix: [
         ['The snow is solid white.', 'Use less pressure, and do not paint over the same place twice.'],
         [
@@ -153,30 +238,70 @@ export const lake: Lesson = {
           hold: {part: 'full', press: [0.2, 0.4], angle: -45},
         },
       ],
-      text: 'The light comes from the right. Load white on the knife and turn it to about 45°. Touch the top of each peak and move down the right-hand slopes in strokes about 1 inch long, with very low pressure. The paint should break and leave dark gaps. Then load the blue-grey mix and paint the left-hand slopes in the opposite direction.',
+      actions: [
+        'The light comes from the right. White, angle 45°: start just below a peak and pull short strokes down to the right, with very low pressure. Place many strokes next to and below each other, so that they cover the upper part of the slope, not only its edge.',
+        'Make the strokes 1 to 2 inches long, the longest on the highest peak. Reload after every three strokes.',
+        'Blue-grey, angle -45°: do the same down the left-hand slope of each peak.',
+      ],
+      check: 'The upper slopes have broken white and blue-grey paint, with dark gaps. The lower half is still dark.',
       why: 'The gaps show the dark rock below. If the snow is solid white, use less pressure.',
       real: 'Hold the knife nearly flat, at the end of the handle. The weight of the knife is enough pressure.',
       guide: [
         [
-          [520, 208],
-          [545, 262],
-          [600, 330],
-          [640, 400],
+          [525, 225],
+          [565, 310],
         ],
         [
-          [372, 303],
-          [395, 350],
-          [430, 400],
+          [550, 265],
+          [595, 360],
         ],
         [
-          [752, 333],
-          [800, 392],
-          [850, 440],
+          [590, 300],
+          [635, 390],
         ],
         [
-          [515, 215],
-          [470, 290],
-          [430, 345],
+          [380, 315],
+          [408, 372],
+        ],
+        [
+          [405, 340],
+          [433, 397],
+        ],
+        [
+          [630, 262],
+          [660, 325],
+        ],
+        [
+          [660, 300],
+          [690, 363],
+        ],
+        [
+          [760, 342],
+          [788, 399],
+        ],
+        [
+          [785, 372],
+          [813, 429],
+        ],
+        [
+          [510, 230],
+          [472, 310],
+        ],
+        [
+          [485, 275],
+          [447, 355],
+        ],
+        [
+          [362, 320],
+          [335, 375],
+        ],
+        [
+          [612, 268],
+          [585, 325],
+        ],
+        [
+          [742, 342],
+          [715, 397],
         ],
       ],
     },
@@ -192,26 +317,28 @@ export const lake: Lesson = {
         {tool: 'two', mix: {white: 1, pblue: 0.04}, amount: 0.5, does: 'Small amount of white', hold: {part: 'full', press: [0.5, 0.7]}},
         {tool: 'two', mix: CLEAN, does: 'Clean brush for upward strokes', hold: {part: 'full', press: [0.1, 0.2], angle: 0}},
       ],
-      text: 'Load a small amount of white on the 2-inch brush. Tap along the base of the mountain, following the slope angles. Load the clean brush and make upward strokes with very low pressure. The lower half of the mountain should become lighter and less sharp.',
+      actions: [
+        'White: tap four rows across the lower third of the mountain, starting at the base. Each row overlaps the one below. Reload for each row.',
+        'Clean brush, lowest pressure: make short upward strokes from the base, side by side across the mountain.',
+      ],
+      check: 'The lower third is pale and soft. The snow has not changed.',
       why: 'Mist separates the mountain from the trees you add next, which makes the mountain look farther away.',
       real: 'Wipe the brush on a towel often, so you do not spread the mountain colour. In the studio, Wash does the same.',
       guide: [
         {
-          motion: 'taps',
-          along: [
-            [220, 520],
-            [400, 500],
-            [600, 505],
-            [800, 510],
-            [980, 540],
+          motion: 'fill',
+          top: [
+            [230, 496],
+            [940, 496],
           ],
+          bottom: 570,
         },
       ],
     },
     {
       id: 'distantTrees',
       title: 'Distant trees and water',
-      brief: 'Tap the trees. Pull straight down, then brush lightly across.',
+      brief: 'Tap a solid row of trees. Pull straight down, then brush lightly across.',
       fix: [
         ['The trees look close.', 'They are too dark. Mix in more white.'],
         ['The reflection is a smear.', 'Pull straight down first. Brush across once, with very little pressure.'],
@@ -235,42 +362,69 @@ export const lake: Lesson = {
           hold: {part: 'full', press: [0.7, 0.9], angle: 0},
         },
       ],
-      text: 'Tap a row of distant trees along the shore. Lighter, greyer colours look farther away. With the clean 2-inch brush, pull the bottom of the trees straight down, then brush lightly across. Finish with a thin, level water line in liquid white, using the knife.',
+      actions: [
+        '1-inch brush, corner: tap a solid row of trees along the top of the water, from edge to edge. Stack the taps. Make the row about half an inch high in the middle and 1.5 inches at the sides. Reload after every seven columns.',
+        'Clean 2-inch brush: pull the bottom of the trees straight down, 1 inch in the middle and up to 3 inches at the sides.',
+        'Wash the brush. Set the pressure to the minimum and brush across the water from edge to edge, once per row.',
+        'Knife, angle 0°: draw one level line where the trees meet the water. Reload for each part of the line.',
+      ],
+      check: 'No gaps show in the row of trees, and a pale green reflection lies below it.',
       why: 'Pull down first, then brush across. In the other order, the paint smears and does not look like a reflection.',
       real: 'Measure the water line against the edge of the canvas. It must be level.',
       guide: [
         {
-          motion: 'taps',
-          along: [
-            [30, 590],
-            [250, 560],
-            [480, 585],
-            [760, 585],
-            [980, 555],
-            [1170, 585],
+          motion: 'fill',
+          top: [
+            [10, 520],
+            [200, 548],
+            [400, 568],
+            [610, 574],
+            [820, 568],
+            [1000, 548],
+            [1190, 520],
           ],
+          bottom: 602,
         },
         [
-          [260, 610],
-          [260, 720],
+          [60, 620],
+          [60, 740],
         ],
         [
-          [940, 610],
-          [940, 720],
+          [330, 620],
+          [330, 695],
+        ],
+        [
+          [610, 620],
+          [610, 652],
+        ],
+        [
+          [890, 620],
+          [890, 695],
+        ],
+        [
+          [1140, 620],
+          [1140, 740],
         ],
       ],
     },
     {
       id: 'evergreens',
       title: 'Evergreen trees',
-      brief: 'Start at the top with one corner. Tap from side to side, wider as you go down.',
+      brief: 'Draw the trunk. Then tap overlapping rows from the top, wider as you go down.',
       fix: [
-        ['The tree is a solid triangle.', 'Leave gaps between the rows of taps, so that the background shows.'],
+        ['The tree is a solid triangle.', 'Make some rows shorter than others, so that the background shows at the sides.'],
         ['The two sides are the same.', 'Vary the length of the branches from row to row.'],
         ['The highlights turn dark green.', 'Use less pressure, and load the brush again more often.'],
       ],
       kits: [
-        {tool: 'fan', mix: DARK_TREE, amount: 1, does: 'Dark mix for trees', hold: {part: 'corner', press: [0.3, 0.6]}},
+        {tool: 'fan', mix: DARK_TREE, amount: 1, does: 'Dark mix for trunks', hold: {part: 'edge', press: [0.15, 0.3], angle: 90}},
+        {
+          tool: 'fan',
+          mix: DARK_TREE,
+          amount: 1,
+          does: 'Dark mix for branches',
+          hold: {part: ['corner', 'full'], press: [0.3, 0.6], angle: 0},
+        },
         {
           tool: 'fan',
           mix: {sap: 3, cad: 2, ochre: 1},
@@ -280,19 +434,29 @@ export const lake: Lesson = {
           hold: {part: 'corner', press: [0.1, 0.25]},
         },
       ],
-      text: 'Touch the canvas with the edge of the fan brush to mark each trunk. Start at the top with one corner of the brush and tap from side to side. Press harder and go wider as you move down. Then add yellow-green to the right-hand branch tips with very low pressure.',
+      actions: [
+        'Paint three trees on the right and three on the left. Vary their heights.',
+        'Trunk: set the fan brush to Edge, angle 90°, low pressure. Draw one thin vertical line.',
+        'Branches: change to Corner and angle 0°. Start with one tap at the top. Tap each new row so close that it overlaps the row above, and a little wider.',
+        'When the tree is wider than the brush, change to Full. Reload after every four rows.',
+        'Yellow-green, corner, lowest pressure: tap only the right-hand branch tips.',
+      ],
+      check: 'Each tree is dense and dark with an uneven outline. The trunk hardly shows.',
       why: 'Pressing bends the bristles down, which gives the branches their shape. Leave some dark paint visible, or the tree looks flat.',
       real: 'Load both sides of the fan brush. Turn it over when one side runs out of paint.',
       guide: [
-        {motion: 'tree', top: [1050, 300], bottom: 760, width: 160},
-        {motion: 'tree', top: [925, 420], bottom: 740, width: 110},
-        {motion: 'tree', top: [95, 400], bottom: 730, width: 120},
+        {motion: 'tree', top: [925, 425], bottom: 735, width: 112},
+        {motion: 'tree', top: [1052, 300], bottom: 770, width: 168},
+        {motion: 'tree', top: [1160, 390], bottom: 780, width: 140},
+        {motion: 'tree', top: [95, 405], bottom: 740, width: 124},
+        {motion: 'tree', top: [14, 330], bottom: 760, width: 132},
+        {motion: 'tree', top: [190, 520], bottom: 730, width: 76},
       ],
     },
     {
       id: 'bushes',
       title: 'Bushes and near shore',
-      brief: 'Tap the dark layer first. Then tap highlights on one bush at a time.',
+      brief: 'Fill both corners with the dark mix. Then tap highlights on one bush at a time.',
       fix: [
         [
           'The highlights sink into the dark paint.',
@@ -327,30 +491,54 @@ export const lake: Lesson = {
           hold: {part: 'full', press: [0.6, 0.8], angle: 0},
         },
       ],
-      text: 'Tap a dark area along the bottom corners. Then tap thinned highlights onto one bush at a time, starting with the farthest. Leave some of the dark paint visible. Add a short, light line where the land meets the water.',
+      actions: [
+        'Dark mix: fill both bottom corners completely, from the top of the guide marks down to the bottom edge. Leave the middle open for the water. Reload after every 12 taps.',
+        'Yellow-green: tap the top and one side of one bush, about 10 taps. Leave a dark gap, then start the next bush. Paint about five on each side, starting with the farthest.',
+        'Use orange-brown for one bush on each side.',
+        'Knife, angle 0°: add two short, level lines per side where the bushes meet the water.',
+      ],
+      check: 'Separate bushes are visible, with dark paint between them.',
       why: 'Thin paint sticks to thick paint. If a highlight mixes into the dark layer, the paint is too thick.',
       real: 'Give each bush its own outline. Evenly spaced taps look like a pattern.',
       guide: [
         {
-          motion: 'taps',
-          along: [
-            [0, 750],
-            [150, 725],
-            [300, 770],
-            [430, 840],
-            [520, 895],
+          motion: 'fill',
+          top: [
+            [0, 740],
+            [60, 735],
+            [210, 760],
+            [340, 825],
+            [420, 880],
           ],
+          bottom: 890,
         },
         {
-          motion: 'taps',
-          along: [
+          motion: 'fill',
+          top: [
+            [790, 880],
+            [870, 830],
+            [990, 765],
+            [1130, 742],
             [1200, 745],
-            [1050, 750],
-            [900, 780],
-            [790, 850],
-            [740, 895],
           ],
+          bottom: 890,
         },
+        [
+          [338, 806],
+          [420, 812],
+        ],
+        [
+          [438, 872],
+          [520, 874],
+        ],
+        [
+          [770, 868],
+          [840, 866],
+        ],
+        [
+          [846, 812],
+          [905, 808],
+        ],
       ],
     },
     {
@@ -359,7 +547,7 @@ export const lake: Lesson = {
       brief: 'Sign in the bottom left corner.',
       fix: SIGNATURE_FIX,
       kits: [{tool: 'liner', mix: {red: 1}, amount: 1, thin: 0.9, does: 'Thinned red'}],
-      text: 'The paint for this step is already thinned. Sign in the bottom left corner with the script liner.',
+      actions: ['The paint for this step is already thinned. Sign in the bottom left corner with the script liner.'],
       why: 'Thinned paint flows off the liner and stays on top of the wet paint below.',
       real: 'Thin bright red with paint thinner until it flows like ink. If the line skips, add more thinner.',
       guide: [

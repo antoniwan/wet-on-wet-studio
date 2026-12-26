@@ -11,6 +11,7 @@ import {TOOLS} from '../site/src/data/tools.ts';
 import {ABSORBANCE, Brush, cssColour, describeMix, mix, PARTS, shares, Surface, type Rgb} from '../site/src/engine/index.ts';
 import {demoOps} from '../site/src/lessons/demo.ts';
 import {trace} from '../site/src/ui/guides.ts';
+import {partsOf} from '../site/src/ui/kit-words.ts';
 import {DEMOS, LESSONS} from '../site/src/lessons/index.ts';
 import {Palette} from '../site/src/studio/palette.ts';
 import {FOLDERS_FROM, SORT_FROM} from '../site/src/data/paintings.ts';
@@ -145,8 +146,8 @@ export const tests = {
         for (const k of s.kits) {
           ok(TOOLS[k.tool], `${l.id}: ${k.tool}`);
           for (const key of keysOf(k.mix ?? {})) ok(ABSORBANCE[key], `${l.id}: ${key}`);
-          const {part = 'full', press = [1, 1], angle = 0} = k.hold ?? {};
-          ok(hold.TOOL_PARTS[part], `${l.id} ${s.id}: ${part}`);
+          const {part, press = [1, 1], angle = 0} = k.hold ?? {};
+          for (const p of partsOf({part})) ok(hold.TOOL_PARTS[p], `${l.id} ${s.id}: ${p}`);
           ok(press[0] >= hold.PRESSURE.min && press[0] <= press[1] && press[1] <= hold.PRESSURE.max, `${l.id} ${s.id}: pressure ${press}`);
           ok(angle >= hold.ANGLE.min && angle <= hold.ANGLE.max, `${l.id} ${s.id}: angle ${angle}`);
         }
@@ -154,16 +155,21 @@ export const tests = {
   'every step has its texts, and what a kit asks for is what the demo does'() {
     for (const l of LESSONS)
       l.steps.forEach((s, i) => {
-        ok(s.brief && s.text && s.why && s.real && s.fix.length, `${l.id} ${s.title}: a text is missing`);
+        ok(s.brief && s.actions.length && (s.check || !s.demo) && s.why && s.real && s.fix.length, `${l.id} ${s.title}: a text is missing`);
         for (const g of s.guide) ok((trace(g).line ?? trace(g).dots ?? []).length > 1, `${l.id} ${s.title}: a guide draws nothing`);
-        const used = new Map<Kit, number[]>();
+        const used = new Map<Kit, number[]>(),
+          parts = new Map<Kit, Set<string>>();
         let kit: Kit | null = null;
         for (const op of demoOps(l, i)) {
           ok('coat' in op || 'pts' in op || op.kit, `${l.id} ${s.title}: the demo asks for a kit that does not exist`);
           if ('kit' in op) kit = op.kit;
-          else if ('pts' in op && kit) used.set(kit, [...(used.get(kit) ?? []), op.press]);
+          else if ('pts' in op && kit) {
+            used.set(kit, [...(used.get(kit) ?? []), op.press]);
+            parts.set(kit, (parts.get(kit) ?? new Set()).add(op.part ?? 'full'));
+          }
         }
         for (const [k, presses] of used) {
+          for (const p of partsOf(k.hold ?? {})) ok(parts.get(k)?.has(p), `${l.id} ${s.title}, ${k.does}: the demo never uses ${p}`);
           const [from, to] = k.hold?.press ?? [0, 1];
           ok(
             presses.some(v => v >= from && v <= to),

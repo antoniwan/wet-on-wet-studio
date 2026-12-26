@@ -66,6 +66,7 @@ Outside the layers:
 | `lessons/` | Texts, kits, holds and guides of each lesson, free painting, and the list of supplies |
 
 - Order matters. `PAINTS` sets the order in which mixes are recorded, `TOOLS` sets keys 1 to 8, and the order inside a mix sets the order in which it is added up. Changing any of them can change the paint slightly.
+- A step's `actions` are its instructions in order, and `check` says what the canvas should look like before the next step. They must name what the demo does and a learner cannot guess: where to paint, how many rows, when to reload or wash the brush. The guides must cover the area that the demo paints.
 - A demo is code, so it is in `lessons/demos/`. `lessons/index.ts` joins it to its step by the step's `id`.
 - A number that only one calculation uses stays beside that calculation, for example how fast a shadow falls in `relief.ts`.
 - CSS cannot read these files. The canvas colour (`--canvas`) and the shapes of the canvas (4/3) and the palette (3/2) are repeated in `css/`, and `check.py` compares them.
@@ -96,7 +97,7 @@ Outside the layers:
 ## Brush, undo and lesson kits
 
 - Undo gives the brush back the paint it had before the stroke. `Hand.begin` and `Hand.finish` make a record, `Painting.commit` stores it with the undo step, and `Hand.putBack` restores it only if the brush was not washed or loaded since. A stroke in progress (`Hand.live`) blocks undo, redo and the keys, except pressure.
-- `Hand.kit` is the kit in use. Its `hold` (part, pressure range, angle) is drawn in blue on the brush drawings and is not set for the learner. A test compares the pressure with what the demo does.
+- `Hand.kit` is the kit in use. Its `hold` (part or parts, pressure range, angle) is drawn in blue on the brush drawings and is not set for the learner. A test compares the parts and the pressure with what the demo does.
 - "Mix it yourself" (`Hand.mixing`) makes a kit select the tool only. `difference` in `colour.ts` compares the brush with the target in the OKLab colour space, and `ui/mix-words.ts` puts it in words. Kits thinned without liquid white are still loaded, because the palette has no thinner.
 - `Player` runs a demo at a speed that makes it last about 12 s, between hand speed and 6.3 px/ms. Slow is hand speed.
 
