@@ -95,7 +95,8 @@ Outside the layers:
 
 - `Palette` uses `ReliefSurface`, whose picture shows the same paint at an angle: height is thickness. `locate` converts a point of the picture to the paint that shows there, and `lean` says how something flat looks there, for the brush outline.
 - The picture is drawn by `Board` (`engine/board.ts`, with its GLSL programs in `board-shaders.ts`) with WebGL 2. The CPU sends only the box of paint that changed: colour, and thickness averaged with its neighbours. The graphics processor makes a mesh of the heights and calculates light, shadow and gloss per pixel. It draws only when paint or size changed. The programs are balanced so that flat paint shows its own colour. Keep that when changing the light: white may be a little darker, because highlights need room.
-- `Board.for` returns null without WebGL 2, or when it would run without a graphics processor. Then `ReliefSurface.render` draws a simpler picture on the CPU, with shadows to the right. `create-studio.ts` gives the canvas in use the id `pal`, and the class `solid` on `#palbox` means 3D.
+- `Board.for` returns null without WebGL 2, or when it would run without a graphics processor. Then, or when the visitor turns 3D off, `ReliefSurface.render` draws a simpler picture on the CPU, with shadows to the right.
+- `ReliefSurface.solid` chooses the view, and `wow-palette3d` keeps the choice. Both views draw the same paint arrays, so nothing is converted when it changes. Each view has its own canvas with the id `pal`, and `PalettePanel` puts one of them on the page. The class `solid` on `#palbox` means 3D. The 3D button is only there if `Board.for` returned a board.
 - The size of the 3D picture follows the page (`Board.resize`), so its height in the units of `locate` changes. `picture` holds the size. The paint names are placed with `Board.place`.
 - A browser can take the graphics processor away. `Board` then sets everything up again and calls `onRestore`.
 - `studio/pile-shape.ts` makes the shape of new piles. It does not use the engine's random numbers, so it does not change later strokes.
@@ -133,7 +134,7 @@ IndexedDB `wow-studio`, version 2:
 | `pixels` | painting id | `{colour, thick}` as Float32Array (17 MB for the standard size), or `{packed: true, colour, thick}` gzipped (about 10 MB) |
 | `pictures` | painting id | Full-size JPEG data URL for the Paintings screen |
 
-localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself), `wow-current` (open painting), `wow-panels` (which panels are open), `wow-view` (sorting and grouping).
+localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself), `wow-palette3d` (palette in 3D), `wow-current` (open painting), `wow-panels` (which panels are open), `wow-view` (sorting and grouping).
 
 - Version 1 held one painting in store `s`, key `cv`. The upgrade in `database.ts` moves it in as the first painting, in one transaction.
 - `Keeper` saves 0.9 s after the last change, when the page is hidden, and before switching. If a save fails, it shows a message and does not switch. If a painting cannot be opened, the one on the canvas stays open.
@@ -198,5 +199,5 @@ Vercel tells search engines not to index preview deployments, so only the public
 - painting, undo, demos and downloads; loading and mixing on the palette, pressure and angle; saving, switching, deleting and folders; one painting in two tabs; the upgrade from version 1; touch; the layout at four phone and tablet sizes and five computer sizes; closed panels and zen mode at the same sizes; the start screen, and paintings of every canvas size
 - failed, slow and blocked storage, and paintings deleted in another tab; room for the mix beside Wash at six window sizes
 - trying a stroke again after undo, undo during a stroke, palette restore, changing lessons, mixing a step's colour, pausing a demo, keyboard focus, a failed save, and the print page
-- the palette in 3D at five window sizes: names, taps on piles, strokes, reset, and a lost graphics processor. It runs on slow software drawing, so it says nothing about speed. All other checks run without 3D
+- the palette in 3D at five window sizes: names, taps on piles, strokes, reset, changing to the flat view and back, and a lost graphics processor. It runs on slow software drawing, so it says nothing about speed. All other checks run without 3D
 - no page errors and no requests to other sites
