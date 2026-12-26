@@ -28,7 +28,7 @@
 <h2>How it was built</h2>
 <p>The studio is written in TypeScript. The buttons, panels and dialogs use React, a library for building interfaces. The paint program uses no library. A build tool, Vite, turns the TypeScript into the JavaScript that the browser loads. That JavaScript is not shortened, so it can be read in the browser's developer tools.</p>
 <ul>
-<li><strong>Canvas.</strong> The standard canvas is 1200 by 900 pixels and stands for 24 by 18 inches. The other sizes have the same scale, 50 pixels to an inch. For each pixel the program stores the paint's thickness and how much red, green and blue light it absorbs.</li>
+<li><strong>Canvas.</strong> The standard canvas is 2400 by 1800 pixels and stands for 24 by 18 inches. The other sizes have the same scale, 100 pixels to an inch. For each pixel the program stores the paint's thickness and how much red, green and blue light it absorbs.</li>
 <li><strong>Mixing.</strong> Where paints meet, the program averages how much light they absorb compared with how much they scatter, weighted by thickness. This follows the Kubelka-Munk theory of paint, simplified to three colour values. This is why blue and yellow make green instead of grey.</li>
 <li><strong>Brushes.</strong> Each brush is a set of simulated bristles. Every bristle carries its own colour and amount of paint. The drawing of the brush is made from these bristles. When it touches the canvas it drags wet paint, picks some up and leaves some behind.</li>
 <li><strong>Paint thickness.</strong> Firm paint sticks poorly to thick wet paint, and thinned paint sticks better. This copies the oil painting rule of putting thin paint over thick.</li>

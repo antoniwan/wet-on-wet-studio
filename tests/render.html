@@ -14,7 +14,7 @@ const COLUMNS = 24, ROWS = 18;
 
 /** Mean colour of each cell of a coarse grid: enough to notice a change in the paint, not a rounding difference. */
 function grid(surface) {
-  const {width: w, height: h} = surface, d = surface.ctx.getImageData(0, 0, w, h).data, sums = new Float64Array(COLUMNS * ROWS * 3);
+  const {columns: w, rows: h} = surface, d = surface.ctx.getImageData(0, 0, w, h).data, sums = new Float64Array(COLUMNS * ROWS * 3);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const cell = ((y * ROWS / h | 0) * COLUMNS + (x * COLUMNS / w | 0)) * 3, p = (y * w + x) * 4;
     for (let k = 0; k < 3; k++) sums[cell + k] += d[p + k];
@@ -22,21 +22,21 @@ function grid(surface) {
   return [...sums].map(s => Math.round(s * COLUMNS * ROWS / (w * h)));
 }
 
-/** The picture that "Finished step" shows. */
-function small(surface) {
-  const c = document.createElement('canvas'); c.width = 800; c.height = 600;
-  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(surface.element, 0, 0, 800, 600);
-  return c.toDataURL('image/jpeg', .8);
+/** The picture that "Finished step" shows, and a larger one to look at. */
+function picture(surface, width, height, quality) {
+  const c = document.createElement('canvas'); c.width = width; c.height = height;
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(surface.element, 0, 0, width, height);
+  return c.toDataURL('image/jpeg', quality);
 }
 
 window.lessonIds = LESSONS.map(l => l.id);
 window.paintLesson = index => {
-  const lesson = LESSONS[index], surface = new Surface(document.getElementById('c'), CANVAS.width, CANVAS.height, CANVAS.ground, CANVAS.weave), {coat, thickness} = STARTS[LESSON_START], brushes = {};
+  const lesson = LESSONS[index], surface = new Surface(document.getElementById('c'), CANVAS.width, CANVAS.height, CANVAS.ground, CANVAS.weave, CANVAS.density), {coat, thickness} = STARTS[LESSON_START], brushes = {};
   return lesson.steps.flatMap((step, i) => {
     const start = performance.now();
     new DemoRunner(surface, demoOps(lesson, i), {brushes, onCoat: () => surface.coat(coat, thickness)}).advance(Infinity);
     surface.render();
-    return step.demo ? [{step: i + 1, ms: performance.now() - start, grid: grid(surface), small: small(surface), jpeg: surface.element.toDataURL('image/jpeg', .88)}] : [];
+    return step.demo ? [{step: i + 1, ms: performance.now() - start, grid: grid(surface), small: picture(surface, 800, 600, .8), jpeg: picture(surface, 1200, 900, .88)}] : [];
   });
 };
 </script>

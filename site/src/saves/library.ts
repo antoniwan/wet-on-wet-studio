@@ -114,9 +114,10 @@ export class Library {
     if (this.get(id)?.blank) await this.remove(id);
   }
 
-  async pixels(id: string) {
-    const stored = await this.#read<StoredPixels>(paint, id);
-    return stored && unpack(stored);
+  /** The paint of a painting, or null if it is missing or damaged. */
+  async pixels(record: PaintingRecord) {
+    const stored = await this.#read<StoredPixels>(paint, record.id);
+    return stored ? unpack(stored, sizeOf(record)) : null;
   }
   picture(id: string) {
     return this.#read<string>(pictures, id);

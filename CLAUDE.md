@@ -6,7 +6,7 @@
 - TypeScript, React and Vite. The build bundles the code, and Vite needs that. It does not minify: keep `minify: false` and the source maps in `vite.config.ts`.
 - React only in `site/src/ui/`. The paint engine and the state do not use it.
 - Ask the owner before adding another library.
-- Keep the `wow-` localStorage keys, the `wow-studio` IndexedDB name and the 1200x900 canvas, or migrate the saved paintings.
+- Keep the `wow-` localStorage keys, the `wow-studio` IndexedDB name and the canvas measures (1200 x 900 px, two pixels per px), or migrate the saved paintings.
 - Interface and lesson text: simple, honest, technical language only. Use the standard term for each tool and action. No marketing, jokes or decorative wording.
 - Keep the layers: `data < engine < lessons < studio < saves < ui`. A module imports only from its own layer or an earlier one.
 - Paints, tools, lesson text, sizes, limits, labels in lists and storage names belong in `site/src/data/`. Code reads them from there and keeps no copy.

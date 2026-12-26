@@ -28,7 +28,7 @@ window.claude?.use?.('downloads').then(
 /** The painting as a PNG for the visitor to download, or null if the host has taken care of it. */
 export async function savePicture({painting, keeper, course}: Studio<Keeper>): Promise<Picture | null> {
   const url = painting.picture('image/png'),
-    {width, height} = painting.surface,
+    {columns: width, rows: height} = painting.surface,
     filename =
       (keeper.name || course.name)
         .replace(/[^\p{L}\p{N} _-]/gu, '')

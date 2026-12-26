@@ -22,11 +22,18 @@ LAYERS = ['data', 'engine', 'lessons', 'studio', 'saves', 'ui']
 BESIDE = ['observable.ts', 'typed.ts']   # every layer after data may use these
 START = ['main.tsx', 'create-studio.ts', 'print.tsx']   # these put the layers together
 
-PIXELS = """() => { const c = document.getElementById('cv'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0;
-  for (let i = 0; i < d.length; i += 4) s = (s * 31 + d[i] + d[i + 1] * 7 + d[i + 2] * 13) % 1e9; return s }"""
+PIXELS = """() => { const c = document.getElementById('cv'), w = c.width, d = c.getContext('2d').getImageData(0, 0, w, c.height).data, across = Math.ceil(w / 20), sums = new Uint32Array(across * Math.ceil(c.height / 20) * 3);
+  for (let i = 0, p = 0; i < d.length; i += 4, p++) { const b = (((p / w | 0) / 20 | 0) * across + (p % w / 20 | 0)) * 3; sums[b] += d[i]; sums[b + 1] += d[i + 1]; sums[b + 2] += d[i + 2] } return [...sums] }"""
 FRAME = "() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => ok())))"   # the end of a stroke is drawn on the next frame, which can be late in a tab behind another
 RECORDS = """() => new Promise((ok, no) => { const r = indexedDB.open('wow-studio'); r.onerror = no; r.onsuccess = () => {
   const q = r.result.transaction('paintings').objectStore('paintings').getAll(); q.onsuccess = () => { r.result.close(); ok(q.result) } } })"""
+
+
+class Pixels(list):
+    """Sums of blocks of 20 x 20 pixels. Stored paint is rounded, so a mean may differ by a tenth of a level after a reload."""
+    def __eq__(self, other): return len(self) == len(other) and max(abs(a - b) for a, b in zip(self, other)) < 40
+    def __ne__(self, other): return not self == other
+    def __repr__(self): return f'Pixels({sum(self)})'
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -59,7 +66,7 @@ class Page:
     def wait(self, ms): self.page.wait_for_timeout(ms)
     def click(self, selector): self.page.click(selector)
     def js(self, code, *args): return self.page.evaluate(code, *args)
-    def pixels(self): self.wait(200); self.js(FRAME); return self.js(PIXELS)
+    def pixels(self): self.wait(200); self.js(FRAME); return Pixels(self.js(PIXELS))
     def stroke(self, y=200, dx=220):
         r = self.page.locator('#cv').bounding_box(); m = self.page.mouse
         m.move(r['x'] + 200, r['y'] + y); m.down(); m.move(r['x'] + 200 + dx, r['y'] + y + 30, steps=12); m.up()
@@ -110,7 +117,8 @@ def check_data_in_one_place():
     wide, high = (int(re.search(rf'{k}: (\d+)', data('palette.ts'))[1]) for k in ('width', 'height')); assert wide * 2 == high * 3, 'the styles draw the palette 3 wide by 2 high'
     width, height = (int(re.search(rf'{k}: (\d+)', data('canvas.ts'))[1]) for k in ('width', 'height'))
     assert width * 3 == height * 4, 'the styles draw the canvas 4 wide by 3 high'
-    assert f'{width} by {height} pixels' in (ROOT / 'site/credits.html').read_text(), 'credits.html gives another canvas size'
+    density = int(re.search(r'density: (\d+)', (ROOT / 'site/src/data/canvas.ts').read_text())[1])
+    assert f'{int(width) * density} by {int(height) * density} pixels' in (ROOT / 'site/credits.html').read_text(), 'credits.html gives another canvas size'
 
 
 def check_search_tags():
@@ -281,7 +289,7 @@ def check_upgrade(b, url):
       t.objectStore('s').put({a: new Float32Array(1200 * 900 * 3).fill(1.5), t: new Float32Array(1200 * 900).fill(1), g: '#141317'}, 'cv'); t.oncomplete = () => { db.close(); ok() } } })"""
     p = Page(b, url, '/legal.html'); p.js(old); p.go(); p.wait(600)
     records = p.js(RECORDS); assert len(records) == 1 and records[0]['lesson'] == 'dusk' and records[0]['ground'] == '#141317', records
-    assert p.js("[...document.getElementById('cv').getContext('2d').getImageData(600, 450, 1, 1).data].slice(0, 3).every(v => v > 110 && v < 150)"), 'the old painting is not on the canvas'
+    assert p.js("[...document.getElementById('cv').getContext('2d').getImageData(1200, 900, 1, 1).data].slice(0, 3).every(v => v > 110 && v < 150)"), 'the old painting is not on the canvas'
     p.new_canvas(); p.click('#open'); p.wait(400); assert p.page.locator('#paintings img').first.evaluate('i => i.naturalWidth') == 1200, 'the old painting has no picture'
     p.close()
 
@@ -591,7 +599,7 @@ def check_sizes(b, url):
         assert p.js("document.querySelector('#dnew').scrollWidth <= innerWidth"); p.click('[value="begin"]'); p.wait(300); assert not p.page.is_visible('#pick')
         for size, (wide, high) in {'upright': (900, 1200), 'wide': (1200, 600), 'square': (900, 900), 'small': (800, 600)}.items():
             p.new_canvas('clear', size); box = p.page.locator('#cv').bounding_box()
-            assert abs(box['width'] / box['height'] - wide / high) < .02 and p.js("[cv.width, cv.height, over.width, over.height]") == [wide, high] * 2, f'{size} is shown as {box}'
+            assert abs(box['width'] / box['height'] - wide / high) < .02 and p.js("[cv.width, cv.height, over.width, over.height]") == [wide * 2, high * 2, wide, high], f'{size} is shown as {box}'
             p.wait(150); off = p.js(OFF_SCREEN); assert not off, f'{size} at {w}x{h}: {off} covered or off the screen'
             p.click('#zen'); p.wait(150); off = p.js(OFF_SCREEN); assert not off, f'{size} in zen mode at {w}x{h}: {off} covered or off the screen'; p.click('#zen')
         p.page.screenshot(path=OUT / f'screen-size-{w}x{h}.png'); p.close()
@@ -601,16 +609,16 @@ def check_sizes(b, url):
         m.move(r['x'] + r['width'] - 90, r['y'] + r['height'] - 40); m.down(); m.move(r['x'] + r['width'] - 10, r['y'] + r['height'] - 8, steps=9); m.up(); painted = p.pixels(); assert painted != empty, f'no paint in the corner of {size}'
         p.click('#undo'); assert p.pixels() == empty; p.click('#redo'); assert p.pixels() == painted
         p.wait(SETTLE); saved = record(p); assert [saved['width'], saved['height']] == dims, saved; p.go(); assert p.pixels() == painted, f'{size} changed on reload'; kept[saved['id']] = painted
-    p.click('#save'); assert '1200 × 600' in p.page.inner_text('#dshot'); p.page.keyboard.press('Escape')
+    p.click('#save'); assert '2400 × 1200' in p.page.inner_text('#dshot'); p.page.keyboard.press('Escape')
     p.click('#open'); p.wait(500); assert sorted(p.page.locator('#paintings img').evaluate_all('l => l.map(i => i.naturalWidth + "x" + i.naturalHeight + (Math.abs(i.clientWidth / i.clientHeight - i.naturalWidth / i.naturalHeight) < .02))')) == ['1200x600true', '1200x900true', '900x1200true']
     p.page.screenshot(path=OUT / 'screen-sizes-gallery.png'); p.page.keyboard.press('Escape')
     for r in p.js(RECORDS):
         if r['id'] in kept or r['width'] == 1200:
             p.click('#open'); p.click(f'[data-act="open"][data-id="{r["id"]}"]'); p.wait(900); assert p.pixels() == kept.get(r['id'], first), 'a painting changed after one of another size was open'
-    p.click('#open'); p.click(f'[data-act="open"][data-id="{list(kept)[0]}"]'); p.wait(900); assert p.js('cv.height') == 1200
+    p.click('#open'); p.click(f'[data-act="open"][data-id="{list(kept)[0]}"]'); p.wait(900); assert p.js('cv.height') == 2400
     p.click('#chg'); p.click('[data-l="lake"]'); assert p.page.locator('#dlesson [value="keep"]').count() == 0, 'a lesson can be put on a canvas it does not fit'
-    p.click('#dlesson [value="new"]'); p.wait(500); assert p.js('[cv.width, cv.height]') == [1200, 900] and p.page.inner_text('#where').startswith('1 of 10')
-    p.new_canvas('dry', 'small'); p.click('#chg'); p.click('[data-l="dusk"]'); p.wait(300); assert p.js('[cv.width, cv.height]') == [1200, 900], 'a lesson was started on a small canvas'
+    p.click('#dlesson [value="new"]'); p.wait(500); assert p.js('[cv.width, cv.height]') == [2400, 1800] and p.page.inner_text('#where').startswith('1 of 10')
+    p.new_canvas('dry', 'small'); p.click('#chg'); p.click('[data-l="dusk"]'); p.wait(300); assert p.js('[cv.width, cv.height]') == [2400, 1800], 'a lesson was started on a small canvas'
     p.close()
 
 

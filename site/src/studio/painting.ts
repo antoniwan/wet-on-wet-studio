@@ -35,7 +35,7 @@ export class Painting extends Observable {
 
   constructor(element: HTMLCanvasElement) {
     super();
-    this.surface = new Surface(element, CANVAS.width, CANVAS.height, CANVAS.ground, CANVAS.weave);
+    this.surface = new Surface(element, CANVAS.width, CANVAS.height, CANVAS.ground, CANVAS.weave, CANVAS.density);
     this.settled = {colour: new Float32Array(this.surface.colour), thick: new Float32Array(this.surface.thick), ground: this.ground};
   }
 
@@ -62,6 +62,19 @@ export class Painting extends Observable {
     return this.surface.element.toDataURL(type, quality);
   }
 
+  /** The same with one pixel per px, which is large enough to look at. */
+  smallPicture(type: string, quality?: number) {
+    this.surface.render();
+    const {element, width, height} = this.surface,
+      small = document.createElement('canvas'),
+      ctx = small.getContext('2d')!;
+    small.width = width;
+    small.height = height;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(element, 0, 0, width, height);
+    return small.toDataURL(type, quality);
+  }
+
   /** Lays a fresh start on the live surface without settling it. Demos use this inside their one undo step. */
   lay(kind: StartKey) {
     const {ground, coat, thickness} = STARTS[kind],
@@ -69,7 +82,7 @@ export class Painting extends Observable {
     this.#setGround(ground);
     S.clear();
     if (coat) S.coat(coat, thickness);
-    S.span = [0, 0, S.width, S.height];
+    S.span = [0, 0, S.columns, S.rows];
   }
 
   /** Begins a new painting with an empty history. */
@@ -134,7 +147,7 @@ export class Painting extends Observable {
       S.colour.set(this.settled.colour.subarray(from * 3, to * 3), from * 3);
       S.thick.set(this.settled.thick.subarray(from, to), from);
     });
-    S.mark(x0, y0, x1, y1);
+    S.redraw([x0, y0, x1, y1]);
     S.span = null;
   }
 
@@ -164,7 +177,7 @@ export class Painting extends Observable {
     if (step.ground !== ground) this.#setGround(step.ground);
     this.settled.ground = step.ground;
     step.ground = ground;
-    S.mark(x0, y0, x0 + w, y0 + h);
+    S.redraw([x0, y0, x0 + w, y0 + h]);
     S.span = null;
     to.push(step);
     this.notify();
@@ -177,7 +190,7 @@ export class Painting extends Observable {
   }
   #eachRow({x0, y0, w, h}: Area, fn: (from: number, to: number, at: number) => void) {
     for (let y = 0; y < h; y++) {
-      const from = (y0 + y) * this.surface.width + x0;
+      const from = (y0 + y) * this.surface.columns + x0;
       fn(from, from + w, y * w);
     }
   }
