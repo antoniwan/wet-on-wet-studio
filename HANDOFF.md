@@ -21,6 +21,7 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - DONE: new drawings of the eight tools (2026-12-26), in the row of tools and in the brush area. The owner approved the row. They are the first part of the design system.
 - DONE: second part of the design system (2026-12-26): shared dialog, button, icon button, choices and notice in `site/src/ui/components/`, used by Save picture, the start screen, Change lesson, Not saved and Help. Every dialog closes with an X at the top right, Escape or a click outside. On a phone held upright it is attached to the bottom edge. The buttons in the header and the panels still have the old style.
 - DONE: third part of the design system (2026-12-26): the Paintings screen. Edit opens a dialog with the name and folder, which are kept when Save is pressed (before: as soon as a field was left). Delete painting asks in its own dialog, with the picture. Shared field component.
+- DONE: the palette in 3D (2026-12-26): a board seen at an angle, with glossy piles, shadows and brush marks. The owner approved a prototype. New piles look as if put out with a knife. Browsers without WebGL 2 or without a graphics processor keep the earlier drawing.
 - DONE: privacy, legal and credits pages. Not reviewed by a lawyer.
 - DONE: changes from a review by six simulated reviewers (Claude agents in set roles, not real users). Defects: undo during a stroke, undo now restores the brush, changing lessons keeps the old painting under its own lesson, palette restore, a lasting "Not saved" button, keyboard focus, layout at 125% and 150% zoom. Lessons: tool position and pressure per step, guides that show the motion, finished-step pictures, problems and remedies, demo pause and slow. Colour: mix it yourself, small amounts, values. A print page per lesson.
 - DONE: a review of the code by five Claude agents (data, structure, repetition, defects, interface). Defects fixed: a painting that failed to open could block all painting, a stroke made while the page loaded was replaced, the first click after typing a name was lost, the lesson of a painting could be wrong, blocked storage gave no message, and keyboard focus was lost in Paintings. `check_recovery` in `tests/check.py` covers them.
@@ -31,7 +32,8 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - NOT STARTED: the items under "Known weak spots". Ask the owner first.
 
 ## Decisions
-- CPU typed arrays, not WebGL. Why: simpler to tune per bristle, no GPU dependency. Revisit if real devices lag.
+- The paint is calculated on the CPU in typed arrays, not with WebGL. Why: simpler to tune per bristle, no GPU dependency. Revisit if real devices lag.
+- Only the picture of the palette is drawn with WebGL 2, without a library. Why: light, gloss and shadows at full resolution are too slow on the CPU. Flat paint keeps its own colour there, so that mixes can be judged.
 - TypeScript with React and Vite, since 2026-12-26. Before: JavaScript modules without a build step. Why: the owner asked for TypeScript plus a framework and left the choice to Claude. Types catch mistakes before the page runs, and the interface is easier to change as components. React was chosen because it is widely used and documented.
 - React draws only the interface. Why: the paint engine changes pixels many times a second and has nothing for React to do.
 - The build bundles but does not minify. Why: the owner wanted no bundling or minifying. Vite needs the first, not the second, so the published code can still be read.
@@ -57,7 +59,7 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 
 ## Not verified
 - Safari, Firefox, and any real device. Touch and phone sizes were simulated in Chrome.
-- Speed on the owner's devices.
+- Speed on the owner's devices, also of the palette in 3D.
 - How many paintings each browser can hold. A painting takes about 10 MB, plus its picture. Safari can delete site data after seven days of Safari use without a visit.
 - Pen pressure and palm rejection. None of the owner's devices uses a pen.
 - Five paint names (Prussian Blue, Dark Sienna, Indian Yellow, Yellow Ochre, Phthalo Green) and all colour values come from general knowledge. Eight names were confirmed against a retail set.

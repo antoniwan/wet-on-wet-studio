@@ -2,6 +2,7 @@ import {PALETTE} from '../data/palette.ts';
 import type {MixKey} from '../data/paints.ts';
 import {ABSORBANCE, PARTS, ReliefSurface, shares, type Rgb} from '../engine/index.ts';
 import type {PaintLoad} from './hand.ts';
+import {pileShape} from './pile-shape.ts';
 
 const {width: WIDTH, height: HEIGHT, first, apart} = PALETTE;
 
@@ -16,8 +17,6 @@ export const PILES: Pile[] = PALETTE.rows.flatMap((row, r) =>
   row.map((key, i) => ({key, x: first.x + i * apart.x, y: first.y + r * apart.y})),
 );
 
-const RADIUS = 31,
-  HEIGHT_OF_PILE = 5.6;
 const REACH = 40, // a tap this close to a pile takes from the pile
   SPOT = 20, // elsewhere it takes from a spot of this radius
   TAKEN = 0.15, // a brush takes this share of its load out of the paint, so that a pile lasts for several loads
@@ -25,7 +24,8 @@ const REACH = 40, // a tap this close to a pile takes from the pile
   LEAST = 20, // thickness added up over the spot: less than this counts as no paint
   LOW = 0.35; // a pile lower than this share of a new one is filled up before paint is taken
 
-const COUNT = PARTS.length;
+const COUNT = PARTS.length,
+  SHAPES = new Map(PILES.map(({key}, i) => [key, pileShape(i)]));
 
 /* The mixing palette: a second wet surface, with a pile of every paint. Height is the amount of paint. */
 export class Palette {
@@ -134,13 +134,12 @@ export class Palette {
     const {thick, colour} = this.surface,
       parts = this.#parts,
       own = ABSORBANCE[key],
-      ownParts = shares({[key]: 1});
+      ownParts = shares({[key]: 1}),
+      shape = SHAPES.get(key)!;
     this.#each(x, y, REACH, (p, dx, dy) => {
-      const a = Math.atan2(dy, dx),
-        q = Math.hypot(dx, dy) / (RADIUS * (1 + 0.07 * Math.sin(a * 3 + x) + 0.04 * Math.sin(a * 7 + y)));
-      if (q >= 1) return;
-      const more = Math.max(0, HEIGHT_OF_PILE * (1 - q * q) + 0.35 * Math.sin(Math.hypot(dx - 4, dy - 4) * 0.6) * (1 - q)),
-        f = more / (thick[p] + more || 1);
+      const more = shape(dx, dy);
+      if (more <= 0) return;
+      const f = more / (thick[p] + more);
       for (let k = 0; k < 3; k++) colour[p * 3 + k] += (own[k] - colour[p * 3 + k]) * f;
       for (let k = 0; k < COUNT; k++) parts[p * COUNT + k] += (ownParts[k] - parts[p * COUNT + k]) * f;
       thick[p] += more;

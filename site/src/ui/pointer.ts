@@ -49,8 +49,9 @@ export class PointerPainter {
 
   attach(element: HTMLElement, surface: Surface, {onEnd, onTap = () => false, onCancel = () => {}, onStart = () => {}}: Handlers) {
     const at = (e: PointerEvent): [number, number] => {
-      const r = element.getBoundingClientRect();
-      return [((e.clientX - r.left) * surface.width) / r.width, ((e.clientY - r.top) * surface.height) / r.height];
+      const r = element.getBoundingClientRect(),
+        {width, height} = surface.picture;
+      return [((e.clientX - r.left) * width) / r.width, ((e.clientY - r.top) * height) / r.height];
     };
     const point = (e: PointerEvent) => {
       const [x, y] = at(e);

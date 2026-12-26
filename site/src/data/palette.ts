@@ -12,5 +12,5 @@ export const PALETTE = {
     [LIQUID, 'sap', 'pgreen', 'pblue', 'prus', 'vandyke', 'black'],
   ] satisfies MixKey[][],
   first: {x: 54, y: 66}, // the centre of the first pile
-  apart: {x: 102, y: 122},
+  apart: {x: 102, y: 134},
 };

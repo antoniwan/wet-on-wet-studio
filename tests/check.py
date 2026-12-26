@@ -33,10 +33,10 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 
 
 @contextmanager
-def browser():
+def browser(*args):
     with sync_playwright() as p:
         exe = os.environ.get('CHROME')
-        b = p.chromium.launch(**({'executable_path': exe} if exe else {}))
+        b = p.chromium.launch(args=list(args), **({'executable_path': exe} if exe else {}))
         yield b
         b.close()
 
@@ -105,7 +105,7 @@ def check_data_in_one_place():
         for copy in copies: assert not re.search(copy, code), f'{f.relative_to(ROOT)} repeats {copy}, which belongs in site/src/data'
     ground = re.search(r"WHITE = '(#\w+)'", data('canvas.ts'))[1]
     assert f'--canvas: {ground};' in (css / 'base.css').read_text(), 'the canvas colour in base.css is not the one in data/canvas.ts'
-    ratios = set(re.findall(r'aspect-ratio: ([^;]+);', ''.join(f.read_text() for f in css.glob('*.css')))); assert ratios == {'4/3', '3/2', 'var(--ratio)'}, f'the shapes of the lesson pictures, the palette and the canvas in css/: {ratios}'
+    ratios = set(re.findall(r'aspect-ratio: ([^;]+);', ''.join(f.read_text() for f in css.glob('*.css')))) - {'auto'}; assert ratios == {'4/3', '3/2', 'var(--ratio)'}, f'the shapes of the lesson pictures, the palette and the canvas in css/: {ratios}'
     wide, high = (int(re.search(rf'{k}: (\d+)', data('palette.ts'))[1]) for k in ('width', 'height')); assert wide * 2 == high * 3, 'the styles draw the palette 3 wide by 2 high'
     width, height = (int(re.search(rf'{k}: (\d+)', data('canvas.ts'))[1]) for k in ('width', 'height'))
     assert width * 3 == height * 4, 'the styles draw the canvas 4 wide by 3 high'
@@ -532,6 +532,44 @@ def check_room(b, url):
         p.close()
 
 
+# The test computer has no graphics processor. The page refuses 3D there because it is slow, so the check gives it another name.
+SOFTWARE_GL = ('--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader')
+ALLOW_SLOW = """const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, options) {
+  if (kind !== 'webgl2') return get.call(this, kind, options);
+  const c = window.gl3 = get.call(this, kind), ask = c.getParameter; c.getParameter = n => n === 0x9246 ? 'test' : ask.call(c, n); return c }"""
+
+
+def check_board(b, url):
+    """The palette in 3D. Every other check sees it without, as in a browser that has no WebGL 2."""
+    allow = lambda p: p.page.add_init_script(ALLOW_SLOW)
+    for name, w, h in (('laptop', 1280, 680), ('phone', 390, 664), ('tall-phone', 390, 844), ('small-phone', 375, 553), ('phone-sideways', 750, 342)):
+        p = Page(b, url, before=allow, viewport={'width': w, 'height': h}, has_touch=w < 900, is_mobile=w < 900)
+        if w < 900: p.click('main .toPalette:visible')
+        p.wait(300); assert p.page.locator('.solid canvas#pal').count() == 1, 'the palette is not in 3D'
+        for mode in ('', '-zen'):
+            if mode: p.click('#zen'); p.wait(500)
+            r = p.page.locator('#palbox').bounding_box(); assert r['x'] >= 0 and r['y'] + r['height'] <= h, f'the palette is not fully on screen on a {name}{mode}: {r}'
+            covered = p.js("""() => { const all = [...document.querySelectorAll('#names button')], box = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() };
+              return all.filter((e, i) => i % 7 < 6 && box(e).right > box(all[i + 1]).left + 1).map(e => e.innerText) }""")
+            assert not covered, f'names run into the next one on a {name}{mode}: {covered}'
+            p.page.screenshot(path=OUT / f'palette-3d-{name}{mode}.png')
+        p.click('#leave'); p.wait(300)
+        if name != 'laptop': p.close(); continue
+        # a tap on a pile, above its name, and a stroke in the free space
+        mix, load, m = (lambda: p.page.get_attribute('#mix', 'title')), (lambda: float(p.page.get_attribute('#hand', 'data-load'))), p.page.mouse
+        p.click('[data-t="one"]'); pile = p.page.locator('[data-c="red"]').bounding_box()
+        for dy in (6, 22): p.click('#wash'); m.click(pile['x'] + pile['width'] / 2, pile['y'] - dy); p.wait(200); assert mix() == 'Bright Red 100%', f'a tap {dy} px above the name of a pile gave {mix()}'
+        r = p.page.locator('#pal').bounding_box(); at = lambda x, y: (r['x'] + x * r['width'], r['y'] + y * r['height'])
+        shot = lambda: (p.page.mouse.move(5, 5), p.wait(300), p.page.locator('#pal').screenshot())[2]; clean = shot()
+        m.move(*at(.35, .75)); m.down(); m.move(*at(.6, .8), steps=5); p.wait(300); m.up(); mixed = shot(); assert mixed != clean, 'a stroke on the palette does not show'
+        p.click('#wash'); m.click(*at(.45, .77)); p.wait(200); assert load() > 0 and 'Bright Red' in mix(), f'a tap on the stroke gave {mix()}'
+        used = shot(); p.click('#scrape'); assert shot() != used; p.click('#scrape'); assert shot() == used, 'the palette did not come back'
+        # the browser may take the graphics processor away, for example from a page in the background
+        p.js('() => { window.lost = gl3.getExtension("WEBGL_lose_context"); lost.loseContext() }'); p.wait(200); p.js('() => lost.restoreContext()'); p.wait(500)
+        assert shot() == used, 'the palette was not drawn again after the graphics processor was lost'
+        p.close()
+
+
 def check_sizes(b, url):
     """The start screen, and paintings of every size: painted, saved, opened again and turned into a lesson."""
     record = lambda p: [r for r in p.js(RECORDS) if json.dumps(r['id']) == p.js("localStorage.getItem('wow-current')")][0]
@@ -591,8 +629,8 @@ def run_checks(source):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f'http://127.0.0.1:{server.server_port}'
 
-    def group(*checks, url=url):
-        with browser() as b:
+    def group(*checks, url=url, args=()):
+        with browser(*args) as b:
             for check in checks: check(b, url); print('ok', check.__name__.replace('check_', '').replace('_', ' '))
 
     check_layers(); print('ok layers')
@@ -600,7 +638,7 @@ def run_checks(source):
     check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
         lessons = [pool.submit(paint_lesson, source, i) for i in range(len(list((ROOT / 'site/src/lessons/demos').glob('*.ts'))))]
-        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_screens, check_practice), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_sizes)]
+        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_screens, check_practice), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
         grids = {}
         for f in lessons: grid, times = f.result(); grids |= grid; print('\n'.join(times))
         if '--accept' in sys.argv: GOLDEN.write_text(json.dumps(grids, separators=(',', ':')) + '\n'); print('recorded a new reference')
