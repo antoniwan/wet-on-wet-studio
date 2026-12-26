@@ -156,7 +156,8 @@
   border-radius: 10px 0 0 10px;
   padding: 8px 6px 44px 8px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  /* the row must not grow with the drawings, or they keep their size when the window gets smaller */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px;
 }
 #set > div {
@@ -369,6 +370,9 @@
   #facts {
     display: none;
   }
+  .mounds svg {
+    height: 40px;
+  }
 }
 @media (min-width: 941px) and (min-height: 521px) and (max-height: 700px) {
   .mounds svg {
@@ -386,6 +390,28 @@
   }
   .effect {
     display: none;
+  }
+}
+/* the comparison with the target needs the room, and the palette says in words what is on the brush */
+@media (min-width: 941px) and (min-height: 521px) {
+  .mixing .effect {
+    display: none;
+  }
+  .mixing .mounds svg {
+    height: 36px;
+  }
+}
+@media (min-width: 941px) and (max-height: 820px) {
+  .mixing .mounds small {
+    display: none;
+  }
+  .mixing .mounds svg {
+    height: 28px;
+  }
+}
+@media (min-width: 941px) and (max-height: 700px) {
+  .mixing .mounds svg {
+    height: 15px;
   }
 }
 /* a palette too small for names: the line below it says what was loaded */

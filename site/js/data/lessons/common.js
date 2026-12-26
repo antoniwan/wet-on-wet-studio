@@ -1,6 +1,6 @@
 /* Shared by more than one step.
 
-   A lesson is {id, name, image, steps}. Saved paintings hold the lesson's id and the step's position, and the pictures in
+   A lesson is {id, name, image, alsoTools?, steps}. Saved paintings hold the lesson's id and the step's position, and the pictures in
    images/steps/ and the demo's random numbers go by position too, so add steps at the end or migrate them.
    A step has an `id`, which joins it to its demo in lessons/demos/, and its texts. A kit is a tool with its paint: {tool, mix, amount, thin?, does, hold?}.
    hold is how to hold the tool: {part?, press?: [from, to], angle?: degrees}. It is shown, not set for the learner, and

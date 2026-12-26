@@ -1,4 +1,5 @@
 import {DATABASE} from '../data/storage.js';
+import {FREE} from '../data/lessons/index.js';
 import {settings} from './settings.js';
 
 /* The IndexedDB database. data/storage.js names it and its stores.
@@ -37,7 +38,7 @@ function moveFirstPainting(db, tx) {
         id: 'first',
         name: '',
         folder: '',
-        lesson: settings.get('lesson') ?? 'free',
+        lesson: settings.get('lesson') ?? FREE.id,
         step: settings.get('step'),
         created: now,
         updated: now,

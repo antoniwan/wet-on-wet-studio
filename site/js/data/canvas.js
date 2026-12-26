@@ -33,7 +33,7 @@ export const STARTS = {
     coat: {liquid: 1},
     thickness: 0.06,
     label: 'White canvas, liquid clear',
-    note: 'Wet surface. Colours blend and do not get lighter.',
+    note: 'Thin wet surface. Colours blend.',
     says: 'White canvas, liquid clear applied',
   },
   dry: {

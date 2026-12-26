@@ -1,6 +1,5 @@
-import {LIQUID} from '../data/paints.js';
 import {TOOLS} from '../data/tools.js';
-import {isKnife, paintName} from '../engine/index.js';
+import {paintName} from '../engine/index.js';
 import {isReadyOnly} from '../lessons/index.js';
 import {percent} from './dom.js';
 
@@ -16,15 +15,12 @@ export function recipe(kit) {
 }
 
 const pressureRange = ([from, to]) => `${percent(from).slice(0, -1)}\u2060–\u2060${percent(to)}`; /* no line break inside */
-const partWord = (part, tool) => (part === 'full' && isKnife(tool) ? 'full edge' : part);
 
 /** How to hold the tool, for example "corner, pressure 45–65%, angle 90°". Empty if the kit does not say. */
-export function holdWords({tool, hold}) {
+export function holdWords({hold}) {
   if (!hold) return '';
   const {part, press, angle} = hold;
-  return [part && partWord(part, tool), press && `pressure ${pressureRange(press)}`, angle != null && `angle ${angle}°`]
-    .filter(Boolean)
-    .join(', ');
+  return [part, press && `pressure ${pressureRange(press)}`, angle != null && `angle ${angle}°`].filter(Boolean).join(', ');
 }
 /** For example "1-inch landscape, corner, pressure 45–65%". */
 export const toolAndHold = kit => [TOOLS[kit.tool].name, holdWords(kit)].filter(Boolean).join(', ');

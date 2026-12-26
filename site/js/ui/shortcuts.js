@@ -1,12 +1,10 @@
 import {ANGLE, PRESSURE} from '../data/hold.js';
 import {SHORTCUTS} from '../data/keys.js';
 import {TOOLS} from '../data/tools.js';
-import {DEGREE, percent} from './dom.js';
+import {clamp, DEGREE, percent} from './dom.js';
 
 const ACTION_OF = Object.assign({}, ...SHORTCUTS.map(s => s.keys)),
   TOOL_IDS = Object.keys(TOOLS);
-
-const clamp = (v, {min, max}) => Math.max(min, Math.min(max, v));
 
 /* The keys in data/keys.js, the number keys, undo and redo. */
 export function shortcuts(studio, {toggleValues}) {

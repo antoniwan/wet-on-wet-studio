@@ -1,4 +1,4 @@
-import {cssColour, describeMix, difference, mix, paintName} from '../engine/index.js';
+import {CANVAS_KEY, cssColour, describeMix, difference, mix, paintName} from '../engine/index.js';
 import {percent} from './dom.js';
 
 const WIDE = 50, // width of one mound in the drawing
@@ -7,7 +7,7 @@ const WIDE = 50, // width of one mound in the drawing
 
 const OTHER = 'other';
 
-const partName = key => (key === OTHER ? 'Other' : key === 'canvas' ? 'Canvas paint' : paintName(key));
+const partName = key => (key === OTHER ? 'Other' : key === CANVAS_KEY ? 'Canvas paint' : paintName(key));
 const share = v => (v < 0.01 ? '<1%' : percent(v));
 
 /** A mix in words, for example "Titanium White 80%, Phthalo Blue 20%". */

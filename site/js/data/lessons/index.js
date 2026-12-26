@@ -13,7 +13,7 @@ export const FREE = {
   order: 'Paint the sky from light to dark. Paint the land from far to near. Put thin paint over thick paint.',
 };
 
-/** What a lesson needs besides brushes and paints, for the page to print. */
+/** What every lesson needs besides brushes and paints, for the page to print. */
 export const SUPPLIES = [
   `Canvas, ${CANVAS.width / CANVAS.inch} by ${CANVAS.height / CANVAS.inch} inches`,
   'Palette',

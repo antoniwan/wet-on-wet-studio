@@ -89,6 +89,10 @@ header h1 {
   font-size: 15px;
   pointer-events: none;
 }
+/* still there for screen readers, which announce changes only in an element that is shown */
+#say:empty {
+  padding: 0;
+}
 #bench {
   grid-area: bench;
   display: grid;

@@ -1,8 +1,8 @@
 import {CANVAS} from '../data/canvas.js';
-import {GROUPS, NAME_LENGTH, PICKER_FROM, SORTS} from '../data/collection.js';
+import {GROUPS, NAME_LENGTH, PICKER_FROM, SORTS} from '../data/paintings.js';
 import {arrange, folders, plan} from '../saves/arrange.js';
 import {lessonName} from '../lessons/index.js';
-import {$, escape, onButton} from './dom.js';
+import {$, escape, onButton, rebuild} from './dom.js';
 
 const date = time => new Date(time).toLocaleDateString(undefined, {day: 'numeric', month: 'long', year: 'numeric'});
 const options = (all, chosen) =>
@@ -10,6 +10,8 @@ const options = (all, chosen) =>
     .map(([key, label]) => `<option value="${key}" ${key === chosen ? 'selected' : ''}>${label}</option>`)
     .join('');
 const nameOf = record => record.name || lessonName(record.lesson);
+
+const LONGEST_PRESS = 1000; // ms to wait for a button to be let go
 
 /* The Paintings screen: every painting, shown whole and as large as the screen allows. Controls appear as the collection grows
    (see saves/arrange.js for when). */
@@ -77,13 +79,26 @@ export function gallery(studio, settings, {askNewCanvas}) {
     } else if (act === 'cancel') {
       deleting = false;
       draw();
+      list.querySelector('[data-act=delete]').focus();
     } else if (act === 'really') {
       editing = null;
       deleting = false;
       await studio.deletePainting(id);
       if (library.all.length < PICKER_FROM) dialog.close();
-      else draw();
+      else {
+        draw();
+        list.querySelector('[data-act=edit]').focus();
+      }
     }
+  });
+  // typing and then pressing a button changes the field first: the list may only be rebuilt once that press has done its work
+  let released = Promise.resolve();
+  list.addEventListener('pointerdown', e => {
+    if (e.button) return;
+    released = new Promise(ok => {
+      setTimeout(ok, LONGEST_PRESS);
+      for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => setTimeout(ok), {once: true});
+    });
   });
   list.addEventListener('change', async e => {
     const {id, field, folder} = e.target.dataset,
@@ -91,13 +106,20 @@ export function gallery(studio, settings, {askNewCanvas}) {
     try {
       if (folder) await library.renameFolder(folder, value || folder);
       else if (field) await library.edit(id, {[field]: value});
+      studio.say('');
     } catch {
       studio.say('That change was not saved', true);
     }
+    await released;
     draw();
   });
   list.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && e.target.matches('input')) e.target.blur();
+    if (e.key !== 'Enter' || !e.target.matches('input')) return;
+    e.preventDefault(); // or the button that gets the focus is pressed too
+    const {id} = e.target.dataset;
+    // leaving the field saves it
+    if (id) list.querySelector(`[data-act="edit"][data-id="${id}"]`).focus();
+    else e.target.blur();
   });
   keeper.subscribe(button);
   button();
@@ -108,6 +130,10 @@ export function gallery(studio, settings, {askNewCanvas}) {
   }
 
   function draw() {
+    rebuild(list, ['data-act', 'data-id', 'data-field', 'data-folder'], build);
+  }
+
+  function build() {
     const records = library.all,
       view = plan(records, settings.get('view')),
       sections = arrange(records, view, nameOf);

@@ -1,4 +1,4 @@
-import {FOLDERS_FROM, GROUPS, NO_FOLDER, SORT_FROM, SORTS} from '../data/collection.js';
+import {FOLDERS_FROM, GROUPS, NO_FOLDER, SORT_FROM, SORTS} from '../data/paintings.js';
 
 /* How the Paintings screen orders and groups paintings, and which controls it shows. Pure functions. */
 

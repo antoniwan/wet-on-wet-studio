@@ -10,7 +10,7 @@ import {fixList, recipe, toolAndHold} from './kit-words.js';
 const lesson = findLesson(new URLSearchParams(location.search).get('lesson')) ?? LESSONS[0],
   kits = lesson.steps.flatMap(s => s.kits);
 const list = items => `<ul class="check">${items.map(i => `<li>${i}</li>`).join('')}</ul>`;
-const tools = Object.keys(TOOLS).filter(id => kits.some(k => k.tool === id)),
+const tools = Object.keys(TOOLS).filter(id => kits.some(k => k.tool === id) || lesson.alsoTools?.includes(id)),
   paints = Object.keys(PAINTS).filter(id => kits.some(k => k.mix?.[id]));
 
 const step = (s, i) => `<section><h2>${i + 1}. ${s.title}</h2>

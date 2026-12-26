@@ -4,7 +4,7 @@
 export const TOOL_PARTS = {full: 'Full', corner: 'Corner', edge: 'Edge'};
 
 /** Pressure, as a share of the most. */
-export const PRESSURE = {min: 0.1, max: 1, start: 0.5, step: 0.05};
+export const PRESSURE = {min: 0.1, max: 1, step: 0.05};
 
 /** Degrees. A brush looks the same after half a turn, so angles run from -90 to 90. */
 export const ANGLE = {min: -90, max: 90, dragStep: 5, keyStep: 10};

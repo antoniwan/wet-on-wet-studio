@@ -21,28 +21,67 @@ export class Keeper extends Observable {
     this.unsaved = ''; // why the last save failed, until one succeeds
   }
 
-  /** Opens the library and puts back the last painting, unless painting has already begun. */
+  /** What the painting on the easel was named, or ''. The library has the record as it is after an edit. */
+  get name() {
+    return this.library.get(this.current?.id)?.name ?? '';
+  }
+
+  /** Opens the library and puts back the last painting, unless painting has already begun. Gives its record. */
   async begin() {
     this.painting.subscribe(() => this.#changed());
+    let shown = null;
     try {
-      await this.library.open(() => this.say('Close other tabs of this site to load your paintings', true));
-      this.ready = true;
+      await this.#connect();
+      const untouched = () => !this.current && !this.#dirty && !this.painting.touched && !this.painting.unsettled;
       const last = this.library.get(this.settings.get('current')) ?? this.library.latest;
-      if (last && !this.painting.touched && !this.painting.unsettled) await this.#load(last);
+      if (last && untouched() && (await this.#load(last, untouched))) shown = last;
       else if (this.#dirty) this.#changed();
       navigator.storage?.persist?.(); // ask the browser not to clear paintings when space is short
     } catch (e) {
       this.unsaved = this.#problem(e);
     }
     this.notify();
+    return shown;
+  }
+
+  async #connect() {
+    await this.library.open(() => this.say('Close other tabs of this site to load your paintings', true));
+    this.ready = true;
+  }
+
+  /** Saves after a failure. If the storage could not be opened, tries that again first. */
+  async retry() {
+    if (!this.ready)
+      try {
+        await this.#connect();
+      } catch (e) {
+        this.unsaved = this.#problem(e);
+        this.notify();
+        return false;
+      }
+    return this.save();
+  }
+
+  #notePlace() {
+    this.#place = {lesson: this.course.id, step: this.course.index};
   }
 
   #changed() {
     if (this.#loading) return;
     this.#dirty = true;
-    this.#place = {lesson: this.course.id, step: this.course.index}; // now, not at save time: the lesson may change first
+    this.#notePlace(); // now, not at save time: the lesson may change first
     clearTimeout(this.#timer);
     this.#timer = setTimeout(() => this.save(), SAVE_AFTER);
+  }
+
+  /** The lesson or step changed, but not the paint. The date it was painted stays. */
+  placeChanged() {
+    this.#notePlace();
+    const place = this.#place;
+    this.#saving = this.#saving.then(async saved => {
+      if (this.current && !this.#dirty) await this.library.edit(this.current.id, place).catch(e => console.error(e));
+      return saved;
+    });
   }
 
   /** Saves now if there is anything to save. Gives false if it could not. Saves never overlap. */
@@ -52,7 +91,10 @@ export class Keeper extends Observable {
 
   async #save() {
     clearTimeout(this.#timer);
-    if (!this.#dirty) return true;
+    if (!this.#dirty) {
+      if (this.ready) this.#allSaved();
+      return true;
+    }
     if (!this.ready) return false;
     this.#dirty = false;
     const {painting} = this,
@@ -75,7 +117,6 @@ export class Keeper extends Observable {
       this.notify();
       return false;
     }
-    this.unsaved = '';
     this.#continueFrom(record);
     if (record.id !== id && !record.blank)
       this.say('This painting was also changed in another tab. Both versions are saved in Paintings.', true);
@@ -108,20 +149,24 @@ export class Keeper extends Observable {
     if (this.busy) return false;
     if (!this.painting.touched) return true; // nothing on it yet, so the new start can take its place
     this.busy = true;
-    const saved = await this.save(),
-      old = this.current;
-    if (saved) {
-      this.current = null;
-      this.library.compact(old.id).catch(() => {});
+    try {
+      const saved = await this.save(),
+        old = this.current;
+      if (saved) this.current = null;
+      else this.say(this.unsaved || 'The paintings are still loading. Try again in a moment.', true);
+      if (saved && old) this.library.compact(old.id).catch(() => {});
+      return saved;
+    } finally {
+      this.busy = false;
     }
-    this.busy = false;
-    return saved;
   }
 
   /** Puts a saved painting on the easel and gives its record. */
   async open(id) {
     if (this.busy || id === this.current?.id) return null;
+    await this.save(); // first, because it changes what `current` and `#seen` are
     const old = this.current,
+      seen = this.#seen,
       untouched = !this.painting.touched;
     if (!(await this.setAside())) return null;
     this.busy = true;
@@ -133,10 +178,17 @@ export class Keeper extends Observable {
       const record = this.library.get(id);
       if (!record) throw new Error('This painting was deleted in another tab');
       await this.#load(record);
-      if (old && untouched) await this.library.removeBlank(old.id);
+      if (old && untouched)
+        this.library.removeBlank(old.id).then(
+          () => this.notify(),
+          e => console.error(e),
+        );
       return record;
     } catch (e) {
-      this.#problem(e);
+      // the old painting is still on the easel
+      this.current = old;
+      this.#seen = seen;
+      this.#problem(e, 'Not opened');
       return null;
     } finally {
       this.busy = false;
@@ -146,6 +198,7 @@ export class Keeper extends Observable {
 
   /** Deletes for good. If it was on the easel, the latest other painting takes its place; null means there is none. */
   async remove(id) {
+    const unsaved = this.#dirty;
     try {
       if (id === this.current?.id) {
         clearTimeout(this.#timer);
@@ -157,11 +210,16 @@ export class Keeper extends Observable {
       if (id !== this.current?.id) return this.current;
       this.current = null;
       const next = this.library.latest ?? null;
-      if (next) await this.#load(next);
-      else this.painting.start(LESSON_START);
-      return next;
+      try {
+        if (next && (await this.#load(next))) return next;
+      } catch (e) {
+        this.#problem(e, 'Not opened');
+      }
+      this.painting.start(LESSON_START);
+      return null;
     } catch (e) {
-      this.#problem(e);
+      this.#problem(e, 'Not deleted');
+      if (unsaved) this.#changed();
       return this.current;
     } finally {
       this.notify();
@@ -177,25 +235,40 @@ export class Keeper extends Observable {
     this.current = record;
     this.#seen = record.updated;
     this.settings.set('current', record.id);
+    this.#allSaved();
   }
 
+  #allSaved() {
+    if (!this.unsaved) return;
+    this.unsaved = '';
+    this.notify();
+  }
+
+  /** Puts a stored painting on the canvas. Gives false if `still` says that it should not replace it any more. */
   async #load(record, still = () => true) {
     const pixels = await this.library.pixels(record.id);
     if (pixels?.thick?.length !== this.painting.surface.thick.length) throw new Error('This painting could not be read');
-    if (!still()) return;
+    if (!still()) return false;
     this.#loading = true;
     this.painting.load({...pixels, ground: record.ground, touched: !record.blank});
     this.#loading = false;
     this.#continueFrom(record);
-    if (!(await this.library.picture(record.id))) await this.library.save(record, pixels, this.#picture()); // came from version 1
+    this.#addPicture(record, pixels).catch(e => console.error(e));
+    return true;
   }
 
-  #problem(e) {
+  /** A painting that came from version 1 has no picture yet. */
+  async #addPicture(record, pixels) {
+    const picture = this.#picture();
+    if (!(await this.library.picture(record.id))) await this.library.save(record, pixels, picture);
+  }
+
+  #problem(e, what = 'Not saved') {
     console.error(e);
     const text =
       e?.name === 'QuotaExceededError'
-        ? 'Not saved: browser storage is full. Delete a painting to free space.'
-        : `Not saved: ${e?.message || 'storage is not available'}`;
+        ? `${what}: browser storage is full. Delete a painting to free space.`
+        : `${what}: ${e?.message || 'storage is not available'}`;
     this.say(text, true);
     return text;
   }

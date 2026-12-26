@@ -23,6 +23,7 @@ export const lake = {
   id: 'lake',
   name: 'Mountain lake',
   image: 'images/lake.jpg',
+  alsoTools: ['k10'], // named in a remedy, but in no kit
   steps: [
     COAT,
     {

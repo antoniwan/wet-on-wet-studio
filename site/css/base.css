@@ -36,7 +36,6 @@ body {
 }
 button,
 .button {
-  font: 500 15px/1.2 inherit;
   font-family: inherit;
   color: var(--ink);
   background: none;
@@ -124,8 +123,9 @@ a.button {
 }
 input,
 select {
-  font: 16px/1.2 inherit;
   font-family: inherit;
+  font-size: 16px; /* a phone zooms the page into a field with smaller text */
+  line-height: 1.2;
   color: var(--ink);
   background: var(--bg);
   border: 1px solid var(--line);

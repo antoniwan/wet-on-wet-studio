@@ -7,14 +7,12 @@ import {LIQUID, LIQUID_WHITE, PAINTS} from '../site/js/data/paints.js';
 import {PALETTE} from '../site/js/data/palette.js';
 import {SETTINGS} from '../site/js/data/storage.js';
 import {TOOLS} from '../site/js/data/tools.js';
-import {ABSORBANCE, Brush, cssColour, describeMix, mix, PARTS, Surface} from '../site/js/engine/index.js';
-import {lakeDemos} from '../site/js/lessons/demos/lake.js';
-import {duskDemos} from '../site/js/lessons/demos/dusk.js';
+import {ABSORBANCE, Brush, cssColour, describeMix, mix, PARTS, shares, Surface} from '../site/js/engine/index.js';
 import {demoOps} from '../site/js/lessons/demo.js';
 import {trace} from '../site/js/ui/guides.js';
-import {LESSONS} from '../site/js/lessons/index.js';
+import {DEMOS, LESSONS} from '../site/js/lessons/index.js';
 import {Palette} from '../site/js/studio/palette.js';
-import {FOLDERS_FROM, SORT_FROM} from '../site/js/data/collection.js';
+import {FOLDERS_FROM, SORT_FROM} from '../site/js/data/paintings.js';
 import {arrange, plan} from '../site/js/saves/arrange.js';
 import {pack, unpack} from '../site/js/saves/packing.js';
 
@@ -56,11 +54,10 @@ export const tests = {
       ok(ground && label && note && says && Object.keys(coat ?? {}).every(k => ABSORBANCE[k]), label);
   },
   'every demo belongs to a step, and every step without one is meant to have none'() {
-    const demos = {lake: lakeDemos, dusk: duskDemos};
-    is(LESSONS.map(l => l.id).sort(), Object.keys(demos).sort(), 'lessons with demos');
+    is(LESSONS.map(l => l.id).sort(), Object.keys(DEMOS).sort(), 'lessons with demos');
     for (const {id, steps} of LESSONS) {
       is(new Set(steps.map(s => s.id)).size, steps.length, `${id}: number of different step ids`);
-      for (const key in demos[id])
+      for (const key in DEMOS[id])
         ok(
           steps.some(s => s.id === key),
           `${id}: no step for the demo ${key}`,
@@ -93,11 +90,12 @@ export const tests = {
     ok(s.thick.some(t => t > 0) && b.level() < before, 'no paint moved');
   },
   'liquid white thins, firm paint thickens'() {
-    const b = new Brush('liner');
-    b.dip('red');
-    b.dip('liquid');
+    const b = new Brush('liner'),
+      dip = key => b.add({colour: ABSORBANCE[key], parts: shares({[key]: 1})}, 0.3);
+    dip('red');
+    dip('liquid');
     const thin = b.thin;
-    b.dip('red');
+    dip('red');
     ok(thin > 0.3 && b.thin < thin, `thin ${thin}, then ${b.thin}`);
   },
   'the recorded mix gives the colour of the paint'() {

@@ -18,6 +18,7 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - DONE: MIT license, credited to antoniwan (the owner's choice).
 - DONE: privacy, legal and credits pages. Not reviewed by a lawyer. "Wet-on-wet studio" is a working name.
 - DONE: changes from a review by six simulated reviewers (Claude agents in set roles, not real users). Defects: undo during a stroke, undo now restores the brush, changing lessons keeps the old painting under its own lesson, palette restore, a lasting "Not saved" button, keyboard focus, layout at 125% and 150% zoom. Lessons: tool position and pressure per step, guides that show the motion, finished-step pictures, problems and remedies, demo pause and slow. Colour: mix it yourself, small amounts, values. A print page per lesson.
+- DONE: a review of the code by five Claude agents (data, structure, repetition, defects, interface). Defects fixed: a painting that failed to open could block all painting, a stroke made while the page loaded was replaced, the first click after typing a name was lost, the lesson of a painting could be wrong, blocked storage gave no message, and keyboard focus was lost in Paintings. `check_recovery` in `tests/check.py` covers them.
 - PLANNED, rules not decided: two modes with the same paint behaviour and different consequences, for example no undo.
 - NOT STARTED: the items under "Known weak spots". Ask the owner first.
 

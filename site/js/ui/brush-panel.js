@@ -3,7 +3,7 @@ import {ANGLE, PRESSURE, TOOL_PARTS} from '../data/hold.js';
 import {TOOLS} from '../data/tools.js';
 import {isKnife} from '../engine/index.js';
 import {drawBrush, drawContact, drawPressure, prepare} from './brush-drawing.js';
-import {$, DEGREE, onButton, percent, press} from './dom.js';
+import {$, clamp, DEGREE, markPressed, onButton, percent} from './dom.js';
 import {slider} from './drag-slider.js';
 import {toolIcon} from './icons.js';
 import {holdWords} from './kit-words.js';
@@ -14,7 +14,7 @@ const NEARLY_EMPTY = 0.2,
 const ANGLE_SLACK = 15, // degrees off the angle asked for that still count as right
   DRAG = 130; // px to drag for the whole range of pressure
 
-const clampPressure = v => Math.max(PRESSURE.min, Math.min(PRESSURE.max, Math.round(v * 100) / 100));
+const clampPressure = v => clamp(Math.round(v * 100) / 100, PRESSURE);
 /** The same angle within ANGLE.min and ANGLE.max. */
 const halfTurn = v => ((((v + 90) % 180) + 180) % 180) - 90;
 
@@ -61,6 +61,7 @@ export function brushPanel(studio) {
     min: PRESSURE.min,
     max: PRESSURE.max,
     text: () => percent(hand.pressure),
+    shown: v => Math.round(v * 100),
   });
   const angle = slider($('contact'), {
     read: e => {
@@ -83,8 +84,8 @@ export function brushPanel(studio) {
   new ResizeObserver(draw).observe($('pBrush'));
 
   function controls() {
-    press($('tools'), b => b.dataset.t === hand.tool);
-    press($('part'), b => b.dataset.p === hand.part);
+    markPressed($('tools'), b => b.dataset.t === hand.tool);
+    markPressed($('part'), b => b.dataset.p === hand.part);
     $('part').querySelector('[data-p=edge]').disabled = isKnife(hand.tool);
     const {part, press: range, angle: asked} = aim();
     for (const b of $('part').children) b.classList.toggle('asked', b.dataset.p === part);

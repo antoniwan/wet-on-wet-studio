@@ -2,8 +2,6 @@ import {Brush, isKnife} from '../engine/index.js';
 import {isReadyOnly} from '../lessons/index.js';
 import {Observable} from '../observable.js';
 
-const EMPTY = 0.05;
-
 /** Load added by one tap on the palette. */
 export const DIP = 0.32;
 /** With only a corner of the tool, a tap takes this share of a load: for strong paints. */
@@ -145,7 +143,7 @@ export class Hand extends Observable {
   rememberLoad() {
     this.live = null;
     this.#changed();
-    this.#lastLoad = this.brush.level() > EMPTY ? this.brush.snapshot() : null;
+    this.#lastLoad = this.brush.clean ? null : this.brush.snapshot();
     this.notify();
   }
 }

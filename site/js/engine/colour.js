@@ -26,7 +26,8 @@ export const cssColour = a =>
 
 /** Every paint that a mix can hold, in a fixed order, then one more: paint lifted from the canvas, whose own mix is
     not recorded. A mix is stored as one share per entry. */
-export const PARTS = [...Object.keys(PAINTS), LIQUID, 'canvas'];
+export const CANVAS_KEY = 'canvas';
+export const PARTS = [...Object.keys(PAINTS), LIQUID, CANVAS_KEY];
 export const CANVAS_PART = PARTS.length - 1;
 export const LIQUID_PART = PARTS.indexOf(LIQUID);
 

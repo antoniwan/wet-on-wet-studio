@@ -61,11 +61,11 @@ export function drawBrush({g, w, h}, {brush, press, part}, {lineAt = h - 12} = {
     g.rotate(CORNER_TILT);
     g.translate(-w / 2 - half * 0.7, -lineAt);
   }
-  (isKnife(brush.id) ? drawKnife : drawBristles)(g, {brush, press, part, across, half, k, w, h, lineAt});
+  (isKnife(brush.id) ? drawKnife : drawBristles)(g, {brush, press, part, across, half, w, h, lineAt});
   g.restore();
 }
 
-function drawBristles(g, {brush, press, part, across, half, k, w, h, lineAt}) {
+function drawBristles(g, {brush, press, part, across, half, w, h, lineAt}) {
   const T = brush.tool,
     middle = w / 2,
     length = h * (T.shape === 'fan' ? 0.36 : 0.4),

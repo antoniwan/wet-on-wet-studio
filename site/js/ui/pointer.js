@@ -78,6 +78,10 @@ export class PointerPainter {
       if (e.pointerType === 'touch' && !this.#stroke) return;
       const s = this.#stroke;
       if (s?.pointerId === e.pointerId) {
+        if (e.pointerType === 'mouse' && !e.buttons) {
+          end(e); // the button was let go where the page could not see it, for example in a menu
+          return;
+        }
         const steps = e.getCoalescedEvents?.() ?? [];
         for (const c of steps.length ? steps : [e]) {
           s.press = Math.max(s.press, this.#press(c));

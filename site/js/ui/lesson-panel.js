@@ -2,7 +2,7 @@ import {cssColour, mix} from '../engine/index.js';
 import {LESSON_START} from '../data/canvas.js';
 import {FREE} from '../data/lessons/index.js';
 import {lessonName, LESSONS, resultPicture} from '../lessons/index.js';
-import {$, ask, onButton} from './dom.js';
+import {$, ask, onButton, rebuild} from './dom.js';
 import {fixList, recipe, toolAndHold} from './kit-words.js';
 
 const kitButton = (kit, i) =>
@@ -100,6 +100,9 @@ export function lessonPanel(studio) {
     }
     draw();
   });
+  painting.subscribe(() => {
+    if (showing) showResult(false); // it would cover the change
+  });
   player.subscribe(() => {
     if (player.playing) showing = false;
     draw();
@@ -130,11 +133,13 @@ export function lessonPanel(studio) {
     studio.say(on ? 'The finished step, painted by the demo. Tap the picture to close it.' : '');
   }
 
-  /** The panel is rebuilt on every change, so the button that had the focus gets it back, or the one in its place. */
+  /** Starting and stopping a demo replaces the button that did it. */
   function draw() {
-    const was = $('pLesson').contains(document.activeElement) ? document.activeElement : null,
-      name = was && ['id', 'data-s', 'data-k', 'data-part', 'data-do', 'data-l'].find(a => was.getAttribute(a)),
-      same = name && `[${name}="${was.getAttribute(name)}"]`;
+    const demo = was => was.dataset.do && (player.playing ? '[data-do="stop"]' : '[data-do="show"]');
+    rebuild($('pLesson'), ['id', 'data-s', 'data-k', 'data-part', 'data-do', 'data-l'], build, was => [demo(was), '#chg']);
+  }
+
+  function build() {
     const card = (id, title, picture) => `<button data-l="${id}" aria-pressed="${id === course.id}">${picture}${title}</button>`;
     $('pick').innerHTML =
       LESSONS.map(l => card(l.id, l.name, `<img src="${l.image}" alt="">`)).join('') + card(FREE.id, FREE.name, '<i></i>');
@@ -150,9 +155,5 @@ export function lessonPanel(studio) {
       $('result').src = resultPicture(course.lesson, course.index);
       $('result').alt = `Finished step: ${course.step.title}`;
     }
-    if (!was) return;
-    const demo = player.playing ? '[data-do="stop"]' : '[data-do="show"]';
-    const next = [same, was.dataset.do && demo, '#chg'].filter(Boolean).map(s => $('pLesson').querySelector(s));
-    next.find(b => b && !b.disabled && b.offsetParent)?.focus({preventScroll: true});
   }
 }

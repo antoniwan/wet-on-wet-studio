@@ -72,4 +72,4 @@ addEventListener('visibilitychange', () => {
   else studio.returnToTab();
 });
 addEventListener('focus', () => studio.returnToTab()); // two windows side by side are both visible
-studio.keeper.begin();
+studio.openLast();

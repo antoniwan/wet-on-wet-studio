@@ -1,12 +1,12 @@
 /* Brushes and knives, drawn to scale: a 24 by 18 inch canvas is 1200 by 900, so an inch is 50 px.
-   Tune these before touching the maths in
-   engine/brush.js. Keys 1 to 8 select them in this order.
+   Tune these before touching the maths in engine/brush.js. Keys 1 to 8 select them in this order.
      width, depth   size of the bristle block, px        bristles   how many
      radius         size of one bristle's mark, px       spacing    px between contacts
      deposit        thickness laid per pass at full load
      pickup         share of wet paint lifted per pass
      smear          share of colour dragged per pass
      run            px a full load lasts                 carry      px colour is dragged
+     shape          flat, oval, fan or knife: how the bristles are placed
      follow         turns with the hand                  dabHits    share of bristles that land in a tap
      icon           width and length of the bristles or blade in the small drawing on its button */
 export const TOOLS = {

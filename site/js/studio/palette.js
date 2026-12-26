@@ -100,8 +100,7 @@ export class Palette {
   }
 
   #each(x, y, radius, fn) {
-    const S = this.surface,
-      x0 = Math.max(0, Math.ceil(x - radius)),
+    const x0 = Math.max(0, Math.ceil(x - radius)),
       y0 = Math.max(0, Math.ceil(y - radius)),
       x1 = Math.min(WIDTH - 1, x + radius),
       y1 = Math.min(HEIGHT - 1, y + radius);

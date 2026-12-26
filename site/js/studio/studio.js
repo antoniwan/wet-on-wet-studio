@@ -20,16 +20,21 @@ export class Studio {
     this.#takeFirstKit();
   }
 
+  /** While the keeper changes paintings, nothing else may change the canvas or the lesson. */
+  get #swapping() {
+    return this.keeper.busy;
+  }
+
   /** Undo and redo also give the brush the paint it had, so that a stroke can be tried again with the same load.
       Not during a stroke: its paint is not an undo step yet. */
   undo() {
-    if (this.hand.live) return;
+    if (this.hand.live || this.#swapping) return;
     this.player.stop();
     const held = this.painting.undo();
     if (held) this.hand.putBack(held);
   }
   redo() {
-    if (this.player.playing || this.hand.live) return;
+    if (this.player.playing || this.hand.live || this.#swapping) return;
     const held = this.painting.redo();
     if (held) this.hand.putForward(held);
   }
@@ -84,17 +89,30 @@ export class Studio {
     }
   }
 
+  /** At the start of a visit: the last painting, with its own lesson. Another tab may have chosen a different one. */
+  async openLast() {
+    const {id} = this.course,
+      record = await this.keeper.begin();
+    if (record && record.lesson !== id && this.course.id === id) this.#follow(record);
+  }
   async openPainting(id) {
     this.player.stop();
     const record = await this.keeper.open(id);
-    if (record) this.course.choose(record.lesson, record.step);
+    if (record) this.#follow(record);
   }
 
   async deletePainting(id) {
     const wasOpen = id === this.keeper.current?.id;
     if (wasOpen) this.player.stop();
     const record = await this.keeper.remove(id);
-    if (wasOpen && record) this.course.choose(record.lesson, record.step);
+    if (wasOpen && record) this.#follow(record);
+  }
+
+  /** Goes to the lesson and step of a painting. The brush in hand and its paint stay. */
+  #follow({lesson, step}) {
+    if (lesson === this.course.id && step === this.course.index) return;
+    this.course.choose(lesson, step);
+    this.hand.leaveKit();
   }
 
   /** Another tab may have painted on this painting while this one was in the background. */
@@ -103,8 +121,10 @@ export class Studio {
   }
 
   goTo(index) {
+    if (this.#swapping) return;
     this.player.stop();
     this.course.goTo(index);
+    this.keeper.placeChanged();
     this.#takeFirstKit();
   }
   chooseLesson(id) {
@@ -112,8 +132,10 @@ export class Studio {
       this.course.choose(id, this.course.index);
       return;
     }
+    if (this.#swapping) return;
     this.player.stop();
     this.course.choose(id);
+    this.keeper.placeChanged();
     this.#takeFirstKit();
   }
   /** Another lesson on a new canvas. The painting on the easel is saved first, under its own lesson. */
@@ -130,6 +152,7 @@ export class Studio {
   }
 
   showStep() {
+    if (this.#swapping) return;
     const {lesson, index, step} = this.course;
     this.player.play(demoOps(lesson, index), {
       caption: 'Playing demo',
@@ -140,6 +163,7 @@ export class Studio {
     });
   }
   paintPrevious() {
+    if (this.#swapping) return;
     const {lesson, index} = this.course,
       ops = [];
     for (let i = 0; i < index; i++) ops.push(...demoOps(lesson, i));

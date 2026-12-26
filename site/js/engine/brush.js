@@ -1,5 +1,5 @@
 import {TOOLS} from '../data/tools.js';
-import {ABSORBANCE, CANVAS_PART, LIQUID_PART, mix, PARTS, shares} from './colour.js';
+import {CANVAS_PART, LIQUID_PART, mix, PARTS, shares} from './colour.js';
 import {noise, random} from './random.js';
 
 const COUNT = PARTS.length;
@@ -109,12 +109,7 @@ export class Brush {
     }
   }
 
-  /** One more dip, mixed into what is already there. Liquid white thins the paint. */
-  dip(key, amount = 0.3) {
-    this.add({colour: ABSORBANCE[key], parts: shares({[key]: 1})}, amount);
-  }
-
-  /** Mixes in some paint that is already mixed: {colour, parts}. */
+  /** Mixes some paint, {colour, parts}, into what is already there. Liquid white thins the paint. */
   add({colour: c, parts}, amount) {
     const total = this.level();
     this.thin = (this.thin * total + parts[LIQUID_PART] * Math.max(LIQUID_THINS, this.thin) * amount) / (total + amount);

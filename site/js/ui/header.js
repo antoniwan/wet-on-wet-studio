@@ -34,7 +34,7 @@ export function header(studio) {
   };
   $('dunsaved').onclose = async () => {
     if ($('dunsaved').returnValue === 'picture') savePicture();
-    if ($('dunsaved').returnValue === 'again' && (await keeper.save())) studio.say('Saved');
+    if ($('dunsaved').returnValue === 'again' && (await keeper.retry())) studio.say('Saved');
   };
   keeper.subscribe(() => ($('unsaved').hidden = !keeper.unsaved));
   $('save').onclick = savePicture;
@@ -52,7 +52,7 @@ export function header(studio) {
   async function savePicture() {
     const url = painting.picture('image/png'),
       filename =
-        (keeper.current?.name || course.name)
+        (keeper.name || course.name)
           .replace(/[^\p{L}\p{N} _-]/gu, '')
           .trim()
           .replace(/\s+/g, '-')
