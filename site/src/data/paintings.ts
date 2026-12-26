@@ -1,6 +1,5 @@
 /* The Paintings screen: what it offers, and how many paintings it takes before it does. */
-export const PICKER_FROM = 2,
-  SORT_FROM = 6,
+export const SORT_FROM = 6,
   FOLDERS_FROM = 12;
 
 export const SORTS = {painted: 'Last painted', started: 'Date started', name: 'Name'};

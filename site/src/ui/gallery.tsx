@@ -1,5 +1,5 @@
 import {useLayoutEffect, useReducer, useRef, useState, type FocusEvent, type KeyboardEvent} from 'react';
-import {GROUPS, NAME_LENGTH, PICKER_FROM, SORTS} from '../data/paintings.ts';
+import {GROUPS, NAME_LENGTH, SORTS} from '../data/paintings.ts';
 import type {Settings} from '../data/storage.ts';
 import {lessonName} from '../lessons/index.ts';
 import {arrange, folders, plan, type Section} from '../saves/arrange.ts';
@@ -75,7 +75,7 @@ export function Gallery({onNew, onClose}: {onNew: () => void; onClose: () => voi
   };
   const remove = async (id: string) => {
     await studio.deletePainting(id);
-    if (library.all.length < PICKER_FROM) dialog.current?.close();
+    if (!library.all.length) dialog.current?.close();
     redraw();
   };
   const choose = (choice: Settings['view']) => {
@@ -147,7 +147,7 @@ export function Gallery({onNew, onClose}: {onNew: () => void; onClose: () => voi
         <div id="gbar">
           <h2 id="galleryt">Paintings</h2>
           <span className="note" id="gcount">
-            {records.length} paintings
+            {records.length === 1 ? '1 painting' : `${records.length} paintings`}
           </span>
           {view.canSort && (
             <Field label="Sort" inline>
@@ -181,6 +181,13 @@ export function Gallery({onNew, onClose}: {onNew: () => void; onClose: () => voi
           onKeyDown={onKeyDown}
           {...focus}
         >
+          {!records.length && (
+            <p className="note">
+              {keeper.ready
+                ? 'No paintings yet. A painting is saved here when you start one.'
+                : keeper.unsaved || 'The paintings are still loading.'}
+            </p>
+          )}
           {arrange(records, view, nameOf).map(section)}
         </div>
       </dialog>
