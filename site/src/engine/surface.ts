@@ -51,8 +51,8 @@ export class Surface {
   breaks!: Float32Array;
   #firstCloth: Cloth;
   protected image!: ImageData;
-  protected ground!: Rgb;
   #heights?: Float32Array; // working space for the light
+  ground!: Rgb; // colour under the paint, as absorbance: set it with setGround
   grab = 1; // how eagerly a brush loads from here
   parts: Float32Array | null = null; // what each pixel's paint is mixed from, if recorded: see recordParts
   dirty: Box | null = null; // box to redraw
@@ -95,9 +95,18 @@ export class Surface {
     return (this.parts = new Float32Array(this.width * this.height * PARTS.length));
   }
 
+  /** The canvas that shows the picture of the surface, and the size of the picture in the units of locate(). */
+  get picture() {
+    return {element: this.element, width: this.width, height: this.height};
+  }
   /** Where on the surface a point of the picture is. The same place, when seen from straight above. */
   locate(x: number, y: number): [number, number] {
     return [x, y];
+  }
+  /** How something flat on the surface looks at a point of the picture: where a step to the right goes, and a step towards
+      the painter. */
+  lean(_x: number, _y: number): [rightX: number, rightY: number, nearX: number, nearY: number] {
+    return [1, 0, 0, 1];
   }
 
   /** The colour under the paint. Does not touch the paint. */

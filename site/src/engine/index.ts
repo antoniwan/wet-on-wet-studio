@@ -3,6 +3,7 @@ export {ABSORBANCE, CANVAS_KEY, cssColour, describeMix, difference, mix, paintNa
 export {reseed} from './random.ts';
 export {Surface} from './surface.ts';
 export {ReliefSurface} from './relief.ts';
+export {Board} from './board.ts';
 export {Brush, EDGE_DEPTH, isKnife} from './brush.ts';
 export type {MixPart, PartKey, Rgb} from './colour.ts';
 export type {BrushPaint, PaintSample} from './brush.ts';

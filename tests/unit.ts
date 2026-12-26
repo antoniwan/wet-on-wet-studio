@@ -196,6 +196,20 @@ export const tests = {
       'bare canvas is not one even colour',
     );
   },
+  'new piles hold equal amounts, and stay within reach of a tap'() {
+    const {surface} = new Palette(document.createElement('canvas')),
+      amounts = PILES.map(({x, y}) => {
+        let sum = 0;
+        for (let dy = -50; dy <= 50; dy++)
+          for (let dx = -50; dx <= 50; dx++) {
+            const thick = surface.thick[(y + dy) * surface.width + x + dx] || 0;
+            sum += thick;
+            ok(!thick || Math.hypot(dx, dy) <= 40, `paint ${dx}, ${dy} from the middle of a pile`);
+          }
+        return sum;
+      });
+    ok(Math.max(...amounts) / Math.min(...amounts) < 1.02, `amounts ${amounts.map(Math.round)}`);
+  },
   'the recorded mix gives the colour of the paint'() {
     const s = new Surface(document.createElement('canvas'), 300, 120, '#ffffff', 0),
       b = new Brush('one');

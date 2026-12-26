@@ -90,7 +90,12 @@ Outside the layers:
 
 ## Palette
 
-- `Palette` uses `ReliefSurface`, which draws the same paint seen at an angle: height is thickness, and shadows fall to the right. `locate` converts a point of the picture to the paint that shows there.
+- `Palette` uses `ReliefSurface`, whose picture shows the same paint at an angle: height is thickness. `locate` converts a point of the picture to the paint that shows there, and `lean` says how something flat looks there, for the brush outline.
+- The picture is drawn by `Board` (`engine/board.ts`, with its GLSL programs in `board-shaders.ts`) with WebGL 2. The CPU sends only the box of paint that changed: colour, and thickness averaged with its neighbours. The graphics processor makes a mesh of the heights and calculates light, shadow and gloss per pixel. It draws only when paint or size changed. The programs are balanced so that flat paint shows its own colour. Keep that when changing the light: white may be a little darker, because highlights need room.
+- `Board.for` returns null without WebGL 2, or when it would run without a graphics processor. Then `ReliefSurface.render` draws a simpler picture on the CPU, with shadows to the right. `create-studio.ts` gives the canvas in use the id `pal`, and the class `solid` on `#palbox` means 3D.
+- The size of the 3D picture follows the page (`Board.resize`), so its height in the units of `locate` changes. `picture` holds the size. The paint names are placed with `Board.place`.
+- A browser can take the graphics processor away. `Board` then sets everything up again and calls `onRestore`.
+- `studio/pile-shape.ts` makes the shape of new piles. It does not use the engine's random numbers, so it does not change later strokes.
 - A tap takes one load (`Hand` DIP, 0.32) from the pile or mix under it, and the paint gets lower. The paint removed is 15% of what the brush gains, so that a pile lasts for several loads. A pile below 35% is filled up first. A tap where there is no paint makes a brush mark.
 - A stroke moves paint as it does on the canvas. Liquid white picked up on the palette thins the paint on the brush.
 - Recording the mix makes a contact on the palette about three times slower than on the canvas (1.7 ms against 0.5 ms for the 2-inch brush, measured in headless Chrome on Linux).
@@ -190,4 +195,5 @@ Vercel tells search engines not to index preview deployments, so only the public
 - painting, undo, demos and downloads; loading and mixing on the palette, pressure and angle; saving, switching, deleting and folders; one painting in two tabs; the upgrade from version 1; touch; the layout at four phone and tablet sizes and five computer sizes; closed panels and zen mode at the same sizes; the start screen, and paintings of every canvas size
 - failed, slow and blocked storage, and paintings deleted in another tab; room for the mix beside Wash at six window sizes
 - trying a stroke again after undo, undo during a stroke, palette restore, changing lessons, mixing a step's colour, pausing a demo, keyboard focus, a failed save, and the print page
+- the palette in 3D at five window sizes: names, taps on piles, strokes, reset, and a lost graphics processor. It runs on slow software drawing, so it says nothing about speed. All other checks run without 3D
 - no page errors and no requests to other sites
