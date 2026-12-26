@@ -1,6 +1,7 @@
 import {memo, useLayoutEffect, useRef} from 'react';
+import {CANVAS} from '../data/canvas.ts';
 import {ANGLE, PRESSURE, TOOL_PARTS} from '../data/hold.ts';
-import {TOOLS, type ToolId} from '../data/tools.ts';
+import {TOOLS, type Tool, type ToolId} from '../data/tools.ts';
 import {isKnife} from '../engine/index.ts';
 import {keysOf} from '../typed.ts';
 import {aimOf, degreesOf, halfTurn} from './aim.ts';
@@ -14,6 +15,12 @@ import {useWatch} from './use-watch.ts';
 
 const DRAG = 130; // px to drag for the whole range of pressure
 
+function facts({width, run, follow}: Tool) {
+  const inches = width / CANVAS.inch,
+    size = inches < 0.2 ? 'Fine point' : `${+inches.toFixed(1)} in wide`;
+  return `${size}. One load paints about ${Math.round(run / CANVAS.inch)} in. ${follow ? 'Turns with the stroke.' : 'Stays level.'}`;
+}
+
 const ToolRow = memo(function ToolRow({tool, onPick}: {tool: ToolId; onPick: (tool: ToolId) => void}) {
   return (
     <div id="tools" role="group" aria-label="Brushes and knives">
@@ -21,7 +28,7 @@ const ToolRow = memo(function ToolRow({tool, onPick}: {tool: ToolId; onPick: (to
         <button
           key={id}
           data-t={id}
-          title={`${TOOLS[id].name} (key ${i + 1})`}
+          title={`${TOOLS[id].name} (key ${i + 1}). ${facts(TOOLS[id])}`}
           aria-label={TOOLS[id].name}
           aria-pressed={id === tool}
           onClick={() => onPick(id)}
@@ -34,8 +41,8 @@ const ToolRow = memo(function ToolRow({tool, onPick}: {tool: ToolId; onPick: (to
 });
 
 let aimColour = '';
-/** The colour of what a step asks for, from css/base.css. */
-const getAimColour = () => (aimColour ||= getComputedStyle(document.documentElement).getPropertyValue('--on').trim());
+/** The colour of what a step asks for, from css/bench.css. */
+const getAimColour = (drawings: HTMLElement) => (aimColour ||= getComputedStyle(drawings).getPropertyValue('--on').trim());
 
 /** The angle of a place, seen from the middle of the element. In degrees. */
 function angleAt(e: {clientX: number; clientY: number; currentTarget: Element}) {
@@ -44,7 +51,7 @@ function angleAt(e: {clientX: number; clientY: number; currentTarget: Element}) 
 }
 
 /** Which tool, how firmly, at what angle and with which part. Pressure and angle are set by dragging the drawings. */
-export function BrushSettings({zen, onPalette}: {zen: boolean; onPalette: () => void}) {
+export function BrushSettings({onPalette}: {onPalette: () => void}) {
   const {studio, stage} = useStudio(),
     {hand, player} = studio,
     drawings = useRef<HTMLDivElement>(null),
@@ -63,7 +70,7 @@ export function BrushSettings({zen, onPalette}: {zen: boolean; onPalette: () => 
   useLayoutEffect(() => {
     if (!side.current?.clientWidth || !contact.current) return;
     const sheet = prepare(side.current),
-      colour = getAimColour();
+      colour = getAimColour(drawings.current!);
     drawBrush(sheet, now);
     drawPressure(sheet, now, hold.press, colour);
     drawContact(prepare(contact.current), now, {fixed, target: hold.angle == null ? null : hold.angle * DEGREE, colour});
@@ -115,7 +122,7 @@ export function BrushSettings({zen, onPalette}: {zen: boolean; onPalette: () => 
         </div>
       </div>
       <div className="row" id="partrow">
-        <div id="part" role="group" aria-label="Part of the brush touching the canvas" className={off.part ? 'off' : ''}>
+        <div id="part" className="segments" role="group" aria-label="Part of the brush touching the canvas">
           {keysOf(TOOL_PARTS).map(part => (
             <button
               key={part}
@@ -129,8 +136,9 @@ export function BrushSettings({zen, onPalette}: {zen: boolean; onPalette: () => 
             </button>
           ))}
         </div>
+        {/* only in zen mode, which has no tabs for the views */}
         <button className="toPalette" onClick={onPalette}>
-          {zen ? 'Close' : 'Palette'}
+          Close
         </button>
       </div>
     </section>

@@ -17,11 +17,12 @@ import {useFinishedStep} from './use-finished-step.ts';
 import {useShortcuts} from './use-shortcuts.ts';
 import {useWatch} from './use-watch.ts';
 import {useWide} from './use-wide.ts';
+import {Views} from './views.tsx';
 
 /** On a wide screen the brush, the palette and the lesson are all on screen. On a compact one they share the space below
     the canvas: the palette, unless the brush settings or the lesson are open. css/layout.css decides which screens are
     compact. */
-type View = 'palette' | 'brush' | 'lesson';
+export type View = 'palette' | 'brush' | 'lesson';
 type Open = 'help' | 'new' | 'unsaved' | 'paintings';
 
 /** The whole page. It holds only what belongs to the interface: which view, which panels and dialog are open, zen mode, and
@@ -50,8 +51,7 @@ export function App({app}: {app: StudioApp}) {
   useWatch(painting); // its size
   useEffect(stage.refresh, [stage, view, zen, panels]); // the drawings can have another size now
 
-  const toggle = (name: View) => () => setView(view === name ? 'palette' : name),
-    closed = (name: keyof typeof panels) => wide && !zen && !panels[name],
+  const closed = (name: keyof typeof panels) => wide && !zen && !panels[name],
     togglePanel = (name: keyof typeof panels) => () => {
       const now = {...panels, [name]: !panels[name]};
       settings.set('panels', now);
@@ -78,12 +78,11 @@ export function App({app}: {app: StudioApp}) {
       <Header
         zen={zen}
         onZen={toggleZen}
-        lessonShown={view === 'lesson'}
-        onLesson={toggle('lesson')}
         onUnsaved={() => setOpen('unsaved')}
         onPaintings={openPaintings}
         onNew={() => setOpen('new')}
         onSave={save}
+        onHelp={() => setOpen('help')}
       />
       <main
         id="app"
@@ -98,21 +97,15 @@ export function App({app}: {app: StudioApp}) {
         <div id="bench">
           <BrushSummary
             settingsShown={view === 'brush'}
-            onSettings={closed('brush') ? togglePanel('brush') : toggle('brush')}
+            onSettings={closed('brush') ? togglePanel('brush') : () => setView(view === 'brush' ? 'palette' : 'brush')}
             closed={closed('brush')}
             onToggle={togglePanel('brush')}
           />
-          <BrushSettings zen={zen} onPalette={showPalette} />
+          <BrushSettings onPalette={showPalette} />
           <PalettePanel values={values} onValues={toggleValues} />
         </div>
-        <LessonPanel
-          closed={closed('lesson')}
-          onToggle={togglePanel('lesson')}
-          resultShown={result.shown}
-          onResult={result.show}
-          onPalette={showPalette}
-          onHelp={() => setOpen('help')}
-        />
+        <LessonPanel closed={closed('lesson')} onToggle={togglePanel('lesson')} resultShown={result.shown} onResult={result.show} />
+        <Views view={view} onView={setView} />
       </main>
       {open === 'help' && <HelpDialog onClose={close('help')} />}
       {open === 'new' && <StartScreen onBegin={begin} onPaintings={openPaintings} onClose={close('new')} />}

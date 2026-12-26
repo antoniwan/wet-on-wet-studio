@@ -7,34 +7,29 @@
 @media (min-width: 941px) and (min-height: 521px) {
   #brushToggle,
   #lessonToggle {
-    display: block;
-    white-space: nowrap;
+    display: grid;
   }
 }
 
-/* The lesson open: Hide lesson stands between the steps and Help. */
+/* The lesson open: its arrow stands after the steps, in the corner. */
 @media (min-width: 941px) and (min-height: 521px) {
   #lessonbar #lessonToggle {
     position: absolute;
-    right: 50px;
+    right: 0;
   }
   #pLesson:not(.bar) .nav {
-    right: 160px;
+    right: 48px;
   }
   #lessonbar {
-    padding-right: calc(38% + 170px);
+    padding-right: calc(38% + 60px);
   }
 }
 @media (min-width: 941px) and (max-width: 1120px) and (min-height: 521px) {
-  #lessonToggle span {
-    display: none;
-  }
   #pLesson:not(.bar) .nav {
-    right: 104px;
     width: 28%;
   }
   #lessonbar {
-    padding-right: calc(28% + 112px);
+    padding-right: calc(28% + 60px);
   }
 }
 
@@ -53,7 +48,7 @@
   gap: 0 6px;
   padding: 3px 6px;
   border-radius: 10px;
-  background: var(--panel);
+  background: #dededd;
 }
 .bar .name {
   grid-column: 1/4;
@@ -95,9 +90,6 @@
 .bar .actions {
   flex-wrap: nowrap;
 }
-.bar .actions button {
-  white-space: nowrap;
-}
 .bar #lessonToggle {
   grid-area: toggle;
 }
@@ -119,12 +111,11 @@
   font-weight: 600;
   margin-right: 4px;
 }
-.one button {
-  min-height: 40px;
+/* smaller than usual: the row is low */
+.one .icon-button {
   width: 40px;
-  padding: 0;
-  font-size: 22px;
-  line-height: 1;
+  height: 40px;
+  min-height: 40px;
 }
 @container (max-width: 760px) {
   .bar [data-do='result'],
@@ -134,9 +125,6 @@
   .bar .kit {
     width: 34px;
   }
-  .bar button {
-    padding-inline: 8px;
-  }
 }
 
 /* The brush settings closed: the tools, and the brush in one row. */
@@ -145,7 +133,6 @@
 }
 [data-brush='closed'] #set,
 [data-brush='closed'] #partrow,
-[data-brush='closed'] #facts,
 [data-brush='closed'] .effect,
 [data-brush='closed'] .mounds span,
 [data-brush='closed'] .compare small {
@@ -174,13 +161,21 @@
   grid-area: held;
 }
 [data-brush='closed'] #heldn {
-  font-size: 16px;
+  font-size: 18px;
+  line-height: 1;
+}
+[data-brush='closed'] .meter {
+  height: 7px;
+  margin: 5px 0 4px;
 }
 [data-brush='closed'] #heldt {
   font-size: 14px;
 }
+[data-brush='closed'] #heldt:has(+ #aim:not(:empty)) {
+  display: none;
+}
 [data-brush='closed'] #aim {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.2;
 }
 [data-brush='closed'] #mix {
@@ -205,9 +200,17 @@
   grid-area: care;
   margin: 0;
 }
-[data-brush='closed'] #care button {
+[data-brush='closed'] #care .button {
+  width: 40px;
   min-height: 40px;
-  padding: 4px 8px;
+  padding: 0;
+}
+[data-brush='closed'] #care span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 #hand {
   position: relative;
@@ -219,8 +222,8 @@
   top: 2px;
   right: 6px;
   width: 40px;
+  height: 40px;
   min-height: 40px;
-  padding: 0;
 }
 #app:not([data-brush], [data-zen]) #heldn {
   padding-right: 34px;
@@ -228,7 +231,7 @@
 /* the longest name must stay on one line beside the button */
 @media (min-width: 941px) and (max-width: 1120px) {
   #app:not([data-brush], [data-zen]) #heldn {
-    font-size: 16px;
+    font-size: 17px;
     white-space: nowrap;
   }
 }
@@ -255,31 +258,32 @@
   [data-upright] #hand:not(.mixing) #mix {
     display: none;
   }
-  [data-upright] #strip button {
-    padding-inline: 4px;
-    font-size: 13px;
-  }
 }
 
 /* Zen mode: the canvas as high as the window, and the brush and the palette in the space that a 4:3 canvas leaves beside
    it. On a phone held upright there is no such space, so only the header and the lesson go. */
 [data-zen] #pLesson,
-[data-zen] #brushToggle {
+[data-zen] #brushToggle,
+[data-zen] #views {
   display: none;
 }
 /* the button for zen mode is last in both headers, and has the same size and distance to the edge */
 header.zen {
   justify-content: flex-end;
 }
-@media (max-width: 620px) {
-  header #zen {
-    flex: none;
-    padding: 8px 12px;
-  }
-  header.zen button {
-    flex: none;
-    padding: 8px 12px;
-  }
+[data-zen] .toPalette {
+  display: block;
+}
+[data-zen] .meter {
+  margin-right: 0;
+}
+[data-zen] #partrow {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  padding-inline: 4px;
+}
+[data-zen] .segments button {
+  padding-inline: 10px;
 }
 @media (min-width: 941px), (max-height: 520px) and (orientation: landscape) {
   header.zen,
@@ -368,9 +372,6 @@ header.zen {
     min-height: 0;
     padding: 0;
   }
-  [data-zen] #facts {
-    display: none;
-  }
   [data-zen] #mix {
     flex: none;
   }
@@ -391,16 +392,13 @@ header.zen {
     grid-area: auto;
   }
   [data-zen] #set {
-    border-radius: 10px;
+    border-radius: 10px 10px 0 0;
     padding: 8px 8px 0;
   }
   [data-zen] #partrow {
     align-self: auto;
     justify-content: space-between;
     flex-wrap: nowrap;
-  }
-  [data-zen] .toPalette {
-    display: block;
   }
 }
 /* no room for the settings and the palette together */

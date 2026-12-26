@@ -1,27 +1,4 @@
-@font-face {
-  font-family: Jost;
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url(/fonts/jost-latin.woff2) format('woff2');
-}
-:root {
-  color-scheme: dark;
-  --bg: #1a1a1c;
-  --panel: #28282b;
-  --raised: #3a3a3f; /* a button on a panel */
-  --raised-hover: #4b4b51;
-  --line: #434348;
-  --edge: #8a8a90; /* a border that has to be seen */
-  --ink: #f3f1ec;
-  --dim: #b9b6b0;
-  --on: #8fc1ee;
-  --grey: #66666a; /* neutral, behind the brush */
-  --canvas: #f4f2ec; /* CANVAS.ground in data/canvas.ts */
-  --on-light: #1f1f21; /* text on a light panel */
-  --warn: #ffd27a;
-  --no-paint: repeating-linear-gradient(45deg, #3a3a3f 0 5px, #2b2b2f 5px 10px);
-}
+@import './tokens.css';
 * {
   box-sizing: border-box;
   min-width: 0;
@@ -30,11 +7,8 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font:
-    16px/1.5 Jost,
-    'Century Gothic',
-    Futura,
-    sans-serif;
+  font: 16px/1.5 var(--text);
+  -webkit-font-smoothing: antialiased;
   overflow-x: clip;
 }
 #root {
@@ -45,25 +19,15 @@ button {
   color: var(--ink);
   background: none;
   border: 0;
-  border-radius: 7px;
+  border-radius: 8px;
   min-height: 44px;
   padding: 8px 12px;
   cursor: pointer;
   touch-action: manipulation;
 }
-button:hover {
-  background: #ffffff1a;
-}
 button:disabled {
   opacity: 0.4;
   cursor: default;
-}
-button.main {
-  background: var(--ink);
-  color: var(--bg);
-}
-button.main:hover {
-  background: #fff;
 }
 /* ui/components/button.tsx */
 .button {
@@ -82,28 +46,18 @@ button.main:hover {
   text-decoration: none;
   white-space: nowrap;
 }
-.button:hover {
-  background: var(--raised-hover);
-}
 .button.primary {
-  background: var(--ink);
-  color: var(--bg);
-}
-.button.primary:hover {
-  background: #d3d0c8;
+  background: var(--main);
+  color: var(--on-main);
+  font-weight: 600;
 }
 .button.quiet {
   padding: 8px 12px;
   background: none;
 }
-.button.quiet:hover {
-  background: #ffffff1f;
-}
 .button.danger {
-  background: #a3262a;
-}
-.button.danger:hover {
-  background: #bc3236;
+  background: var(--danger);
+  color: #fff;
 }
 .icon-button {
   display: grid;
@@ -115,18 +69,34 @@ button.main:hover {
   border-radius: 8px;
 }
 .icon {
-  width: 20px;
-  height: 20px;
+  display: block;
+  width: 24px;
+  height: 24px;
   flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
-[aria-pressed='true'] {
-  background: #ffffff1f;
-  box-shadow: inset 0 -2px var(--on);
+/* only for a pointer that can be over something: after a tap, a phone keeps the last button in this state */
+@media (hover: hover) {
+  button:hover {
+    background: var(--hover);
+  }
+  .button:hover {
+    background: var(--raised-hover);
+  }
+  .button.primary:hover {
+    background: var(--main-hover);
+  }
+  .button.quiet:hover {
+    background: var(--hover);
+  }
+  .button.danger:hover {
+    background: #bc3236;
+  }
+}
+/* `:root` makes it stronger than the kinds of button above */
+:root button[aria-pressed='true'],
+:root button[aria-pressed='true']:hover {
+  background: var(--selected);
+  color: var(--ink);
 }
 :focus-visible {
   outline: 3px solid var(--on);
@@ -138,14 +108,14 @@ h3,
 p {
   margin: 0;
 }
-h1 {
-  font-weight: 600;
-  font-size: 22px;
-}
+h1,
 h2 {
-  font-weight: 600;
+  font-family: var(--title);
+  font-weight: 500;
   font-size: 24px;
-  line-height: 1.1;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  padding-top: 0.12em; /* the letters of this font stand high in their line */
 }
 h3 {
   font-weight: 600;
@@ -170,7 +140,6 @@ h3 {
 }
 #unsaved {
   color: var(--warn);
-  font-weight: 600;
 }
 input,
 select {
@@ -178,7 +147,7 @@ select {
   font-size: 16px; /* a phone zooms the page into a field with smaller text */
   line-height: 1.2;
   color: var(--ink);
-  background: var(--bg);
+  background: #fff;
   border: 1px solid var(--edge);
   border-radius: 8px;
   min-height: 44px;
@@ -190,8 +159,8 @@ input::placeholder {
 select {
   appearance: none;
   padding-right: 36px;
-  background: var(--bg)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23f3f1ec' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E")
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%231c1c1e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E")
     no-repeat right 10px center;
 }
 /* ui/components/field.tsx */

@@ -31,6 +31,6 @@ Open the address it prints. `npm run build` checks the types and writes the site
 
 ## License
 
-[MIT](LICENSE). The font Jost and the React library have their own licenses: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+[MIT](LICENSE). The fonts, the icons and the React library have their own licenses: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 The privacy, legal and credits pages are in `site/`.

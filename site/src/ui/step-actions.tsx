@@ -1,4 +1,5 @@
 import type {Step} from '../data/lessons/common.ts';
+import {IconButton} from './components/button.tsx';
 
 /** What to do in a step, and what to look for at the end. */
 export const StepActions = ({step: {actions, check}}: {step: Step}) => (
@@ -56,18 +57,8 @@ export function OneAction({step, at, onRead}: {step: Step} & Reading) {
       </p>
       {lines.length > 1 && (
         <>
-          <button id="actionBack" aria-label="Previous action" title="Previous action" disabled={at === 0} onClick={() => onRead(at - 1)}>
-            ‹
-          </button>
-          <button
-            id="actionNext"
-            aria-label="Next action"
-            title="Next action"
-            disabled={at === lines.length - 1}
-            onClick={() => onRead(at + 1)}
-          >
-            ›
-          </button>
+          <IconButton id="actionBack" icon="left" label="Previous action" disabled={at === 0} onClick={() => onRead(at - 1)} />
+          <IconButton id="actionNext" icon="right" label="Next action" disabled={at === lines.length - 1} onClick={() => onRead(at + 1)} />
         </>
       )}
     </div>

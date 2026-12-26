@@ -1,8 +1,16 @@
 /* The brush in use, its settings and the palette. The grey behind the brush is mid grey, so that both white and dark
    paint show against it. */
 #hand,
-#set {
+#set,
+#partrow {
   background: var(--grey);
+  color: #fff;
+  --ink: #fff;
+  --hover: #ffffff1f;
+  --selected: var(--main);
+  --on: #a9d3f6;
+  --warn: #ffd98f;
+  --no-paint: repeating-linear-gradient(45deg, #3a3a3f 0 5px, #2b2b2f 5px 10px);
 }
 #hand {
   grid-area: hand;
@@ -16,27 +24,37 @@
   position: relative;
 }
 #heldn {
-  font-size: 20px;
+  font-size: 23px;
+}
+/* how much paint the brush holds */
+.meter {
+  height: 9px;
+  margin: 5px 0 4px;
+  border-radius: 5px;
+  background: #00000059;
+  overflow: hidden;
+}
+.meter i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #fbfaf6;
 }
 #heldt {
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
-}
-#facts {
-  font-size: 13px;
-  line-height: 1.3;
 }
 #aim {
   font-size: 14px;
   line-height: 1.3;
+  text-wrap: balance;
 }
 #aim:empty {
   display: none;
 }
 /* what the lesson step asks for */
 #part .asked {
-  color: #cfe5fb;
   text-decoration: underline 3px var(--on);
   text-underline-offset: 5px;
 }
@@ -64,9 +82,6 @@
   font-size: 15px;
   line-height: 1.15;
 }
-#hand.mixing #facts {
-  display: none;
-}
 #mix {
   flex: 1;
   min-height: 0;
@@ -85,7 +100,7 @@
 }
 .mounds span {
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.1;
   padding-top: 3px;
 }
@@ -95,7 +110,8 @@
   font-size: 13px;
 }
 .mounds small {
-  font-size: 11px;
+  font-size: 12px;
+  font-stretch: 88%;
 }
 .effect {
   display: flex;
@@ -104,7 +120,7 @@
   margin-top: 5px;
 }
 .effect small {
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
 }
 .effect div {
@@ -116,8 +132,10 @@
 }
 #care {
   display: flex;
-  gap: 2px;
   margin-left: -10px;
+}
+#care .button {
+  padding: 8px 10px;
 }
 
 #tools {
@@ -126,11 +144,11 @@
   grid-template-columns: repeat(8, minmax(0, 1fr));
 }
 #tools button {
+  border-radius: 0;
   padding: 8px 0 3px;
   overflow: hidden;
   display: grid;
   justify-items: center;
-  border-radius: 7px 7px 0 0;
 }
 #tools svg {
   width: 100%;
@@ -149,7 +167,7 @@
   grid-area: set;
   position: relative;
   border-radius: 10px 0 0 10px;
-  padding: 8px 6px 44px 8px;
+  padding: 8px 6px 50px 8px;
   display: grid;
   /* the row must not grow with the drawings, or they keep their size when the window gets smaller */
   grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
@@ -165,7 +183,7 @@
   min-height: 0;
   width: 100%;
   touch-action: none;
-  border-radius: 7px;
+  border-radius: 8px;
 }
 #side {
   cursor: ns-resize;
@@ -190,11 +208,25 @@
 #partrow {
   grid-area: set;
   align-self: end;
+  border-radius: 0 0 0 10px;
+  padding-bottom: 6px;
   justify-content: center;
   z-index: 1;
 }
-#part {
+/* one of a few, side by side */
+.segments {
   display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: #00000038;
+}
+.segments button {
+  min-height: 34px;
+  padding: 4px 14px;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 500;
 }
 
 #palbox {
@@ -202,7 +234,7 @@
   width: min(100cqw, 100cqh * 1.5);
   aspect-ratio: 3/2;
   margin: 0 auto;
-  border-radius: 10px;
+  border-radius: 4px;
   overflow: hidden;
   container-type: inline-size;
 }
@@ -227,10 +259,9 @@
   height: 13%;
   padding: 0;
   border-radius: 3px;
-  color: var(--on-light);
   font-size: clamp(10.5px, 2.35cqw, 14px);
   line-height: 1;
-  letter-spacing: -0.01em;
+  font-stretch: 85%;
   display: grid;
   align-content: start;
   justify-items: center;
@@ -243,7 +274,7 @@
   display: block;
   height: 2px;
   max-width: 70%;
-  background: var(--on-light);
+  background: var(--ink);
 }
 /* the rows are closer together when seen at an angle: the line stays clear of the pile below */
 .solid #names button {
@@ -261,8 +292,7 @@
   gap: 2px;
   min-height: 40px;
   padding-left: 12px;
-  background: #cfcdc6;
-  color: var(--on-light);
+  background: var(--bg);
   cursor: default;
 }
 #reading {
@@ -271,18 +301,9 @@
   line-height: 1.2;
 }
 #strip button {
-  color: inherit;
-  font-size: 14px;
+  font-size: 15px;
   min-height: 40px;
-  padding: 4px 9px;
-  white-space: nowrap;
-}
-#strip [aria-pressed='true'] {
-  background: #1f1f2122;
-  box-shadow: inset 0 -3px #1f5f9a;
-}
-#palbox :focus-visible {
-  outline-color: #0b4a86;
+  padding: 4px 10px;
 }
 .values #cv,
 .values #pal {
@@ -304,6 +325,9 @@
     padding: 0;
     flex: none;
   }
+  :root #toBrush {
+    background: none; /* the tabs show which view is open */
+  }
   #mini {
     width: 100%;
     height: 100%;
@@ -313,12 +337,23 @@
     flex: 0 1 134px;
   }
   #heldn {
-    font-size: 15px;
+    font-size: 17px;
+    line-height: 1.05;
+    padding-top: 0;
   }
-  #heldt {
+  .meter {
+    height: 7px;
+    margin: 3px 0;
+  }
+  #heldt,
+  #aim {
     font-size: 13px;
+    line-height: 1.2;
   }
-  #facts,
+  /* what the step asks for matters more than the amount in words: the bar shows it too */
+  #heldt:has(+ #aim:not(:empty)) {
+    display: none;
+  }
   .effect,
   .mounds span {
     display: none;
@@ -350,11 +385,17 @@
     margin: 0;
     flex: none;
     flex-direction: column;
-    gap: 8px;
   }
-  #care button {
-    padding: 4px 8px;
-    min-height: 44px;
+  #care .button {
+    width: 44px;
+    padding: 0;
+  }
+  #care .button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   #pBrush {
     grid-template: auto minmax(0, 1fr) 44px / minmax(0, 1fr);
@@ -372,21 +413,23 @@
     padding-top: 4px;
   }
   #set {
-    border-radius: 10px;
+    border-radius: 10px 10px 0 0;
     padding: 4px 8px 0;
   }
   #partrow {
     align-self: auto;
-    justify-content: space-between;
+    margin-top: -4px;
+    border-radius: 0 0 10px 10px;
   }
 }
 /* laptops with a low window */
 @media (min-width: 941px) and (max-height: 820px) {
-  #facts {
+  /* the bar shows the amount too */
+  #heldt:has(+ #aim:not(:empty)) {
     display: none;
   }
   .mounds svg {
-    height: 40px;
+    height: 38px;
   }
 }
 @media (min-width: 941px) and (min-height: 521px) and (max-height: 700px) {
@@ -401,10 +444,13 @@
     gap: 2px;
   }
   #heldn {
-    font-size: 17px;
+    font-size: 19px;
+  }
+  .meter {
+    margin: 2px 34px 2px 0;
   }
   #heldt {
-    font-size: 15px;
+    font-size: 14px;
   }
   .effect {
     display: none;
@@ -412,7 +458,7 @@
 }
 /* the comparison with the target needs the room, and the palette says in words what is on the brush */
 @media (min-width: 941px) and (min-height: 521px) {
-  .mixing .effect {
+  .mixing :is(.effect, .meter, #heldt) {
     display: none;
   }
   .mixing .mounds svg {
@@ -432,27 +478,14 @@
     height: 15px;
   }
 }
-/* the strip below the board is on the dark page. With little height the board needs the space for the paint names: there
-   the strip lies over its front edge, as it does on the palette without 3D */
-@container (min-height: 251px) {
-  #palbox.solid #strip {
-    background: none;
-    color: var(--ink);
-  }
-  .solid #strip [aria-pressed='true'] {
-    background: #ffffff1f;
-    box-shadow: inset 0 -3px var(--on);
-  }
-  .solid #strip :focus-visible {
-    outline-color: var(--on);
-  }
-}
+/* with little height the board needs the space for the paint names: there the strip lies over its front edge, as it does on
+   the palette without 3D */
 @container (max-height: 250px) {
   .solid #board {
     bottom: 0;
   }
   #palbox.solid {
-    border-radius: 10px;
+    border-radius: 4px;
   }
 }
 /* a palette too small for names: the line below it says what was loaded */
@@ -462,25 +495,28 @@
     height: 5%;
   }
 }
-/* a narrow palette: the hint first, then the buttons once the palette has been used */
-@container (max-width: 400px) {
-  .used #reading,
-  #palbox:not(.used) #strip button {
-    display: none;
+/* a narrow palette: the buttons show only their icons */
+@container (max-width: 520px) {
+  #strip .button {
+    width: 44px;
+    padding: 0;
   }
-  #strip {
-    padding-left: 6px;
-    justify-content: space-between;
-  }
-  #strip button {
-    font-size: 13px;
-    padding: 4px 7px;
+  #strip .button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 /* phones in the lesson view: a lower brush summary, to make room for the step */
 @media (max-width: 620px) and (orientation: portrait) {
   [data-show='lesson'] #hand {
-    height: 64px;
+    height: 58px;
+  }
+  [data-show='lesson'] #aim {
+    font-size: 12px;
+    line-height: 1.15;
   }
   [data-show='lesson'] #care {
     flex-direction: row;
@@ -488,15 +524,15 @@
   [data-show='lesson'] #held {
     flex: 1;
   }
-  [data-show='lesson'] #heldt:has(+ #aim:not(:empty)),
   [data-show='lesson'] #hand:not(.mixing) #mix {
     display: none;
   }
 }
 /* small phones, and phones held sideways: the brush settings take the place of the brush summary */
 @media (max-width: 940px) and (max-height: 600px), (max-height: 520px) {
-  #hand {
-    height: 64px;
+  #hand,
+  [data-show='lesson'] #hand {
+    height: 60px;
   }
   #care {
     flex-direction: row;
@@ -504,12 +540,11 @@
   #held {
     flex: 1;
   }
-  #heldt:has(+ #aim:not(:empty)),
   #hand:not(.mixing) #mix {
     display: none;
   }
   #heldn {
-    font-size: 14px;
+    font-size: 16px;
     line-height: 1.05;
   }
   #aim {

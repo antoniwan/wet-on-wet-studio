@@ -1,6 +1,8 @@
 import {useRef, useState, type ReactNode} from 'react';
 import {FREE} from '../data/lessons/index.ts';
 import {LESSONS} from '../lessons/index.ts';
+import {IconButton} from './components/button.tsx';
+import {Icon} from './components/icon.tsx';
 import {useStudio} from './context.ts';
 import {LessonDialog} from './dialogs.tsx';
 import {FixList} from './fix-list.tsx';
@@ -65,8 +67,6 @@ interface PanelProps {
   onToggle: () => void;
   resultShown: boolean;
   onResult: (on: boolean) => void;
-  onPalette: () => void;
-  onHelp: () => void;
 }
 type StepProps = Place & Reading & Pick<PanelProps, 'resultShown' | 'onResult'> & {onGo: (index: number) => void};
 
@@ -75,7 +75,7 @@ const Kits = ({step}: Pick<Place, 'step'>) => {
   return step.kits.map((kit, i) => <KitButton key={i} kit={kit} index={i} onTake={() => studio.takeKit(i)} />);
 };
 
-function StepView({lesson, step, index, at, onRead, resultShown, onResult, onPalette, onGo}: StepProps & Pick<PanelProps, 'onPalette'>) {
+function StepView({lesson, step, index, at, onRead, resultShown, onResult, onGo}: StepProps) {
   const {studio} = useStudio(),
     place = `${lesson.id} ${index}`; // a new place begins with the first text, scrolled to the top
   return (
@@ -98,9 +98,6 @@ function StepView({lesson, step, index, at, onRead, resultShown, onResult, onPal
       )}
       <div className="row actions">
         <DemoButtons step={step} resultShown={resultShown} onResult={onResult} />
-        <button className="toPalette" onClick={onPalette}>
-          Palette
-        </button>
       </div>
     </>
   );
@@ -130,7 +127,7 @@ const FreeText = () => (
 );
 
 /** The lesson: which painting, which step, what to load, and the demo buttons. */
-export function LessonPanel({closed, onToggle, resultShown, onResult, onPalette, onHelp}: PanelProps) {
+export function LessonPanel({closed, onToggle, resultShown, onResult}: PanelProps) {
   const {studio} = useStudio(),
     {course, player, painting} = studio,
     [pickerOpen, setPickerOpen] = useState<boolean | null>(null), // null: open until a lesson has been chosen
@@ -182,10 +179,13 @@ export function LessonPanel({closed, onToggle, resultShown, onResult, onPalette,
     onToggle();
   }
   const toggle = (
-    <button id="lessonToggle" aria-label={closed ? undefined : 'Hide lesson'} aria-expanded={!closed} onClick={openOrClose}>
-      {closed ? 'Show lesson' : 'Hide'}
-      {!closed && <span> lesson</span>}
-    </button>
+    <IconButton
+      id="lessonToggle"
+      icon={closed ? 'up' : 'down'}
+      label={closed ? 'Show lesson' : 'Hide lesson'}
+      aria-expanded={!closed}
+      onClick={openOrClose}
+    />
   );
   if (closed) {
     return (
@@ -204,7 +204,8 @@ export function LessonPanel({closed, onToggle, resultShown, onResult, onPalette,
       <section id="pLesson" ref={panel} aria-label="Lesson" className={choosing ? 'choosing' : ''} {...focus}>
         <div className="row" id="lessonbar">
           <button id="chg" aria-controls="pick" aria-expanded={choosing} onClick={() => setPickerOpen(!choosing)}>
-            {course.name + (choosing ? ' ▴' : ' ▾')}
+            {course.name}
+            <Icon name={choosing ? 'up' : 'down'} />
           </button>
           <span id="where">
             {lesson && step && (
@@ -214,12 +215,6 @@ export function LessonPanel({closed, onToggle, resultShown, onResult, onPalette,
             )}
           </span>
           {toggle}
-          <button id="help" onClick={onHelp}>
-            Help
-          </button>
-          <button className="toPalette" onClick={onPalette}>
-            Palette
-          </button>
         </div>
         <div id="pick" role="group" aria-label="Lessons" hidden={!choosing}>
           {LESSONS.map(l => card(l.id, l.name, <img src={l.image} alt="" />))}
@@ -227,16 +222,7 @@ export function LessonPanel({closed, onToggle, resultShown, onResult, onPalette,
         </div>
         <div id="lesson">
           {lesson && step ? (
-            <StepView
-              lesson={lesson}
-              step={step}
-              index={index}
-              {...reading}
-              resultShown={resultShown}
-              onResult={onResult}
-              onPalette={onPalette}
-              onGo={go}
-            />
+            <StepView lesson={lesson} step={step} index={index} {...reading} resultShown={resultShown} onResult={onResult} onGo={go} />
           ) : (
             <FreeText />
           )}

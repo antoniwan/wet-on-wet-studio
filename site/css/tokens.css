@@ -1,0 +1,38 @@
+/* The fonts and colours of every page. base.css, pages.css and print.css import it. */
+@font-face {
+  font-family: 'Instrument Sans';
+  font-weight: 400 700;
+  font-stretch: 75% 100%;
+  font-display: swap;
+  src: url(/fonts/instrument-sans-latin.woff2) format('woff2');
+}
+@font-face {
+  font-family: Newsreader;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/newsreader-latin.woff2) format('woff2');
+}
+:root {
+  color-scheme: light;
+  --text: 'Instrument Sans', system-ui, sans-serif;
+  --title: Newsreader, Georgia, serif; /* weight 500 only */
+  --bg: #d0d0cf; /* neutral, so that it does not change how a colour looks */
+  --panel: #f3f3f1; /* dialogs and text pages */
+  --raised: #e2e2df; /* a button on a panel */
+  --raised-hover: #d5d5d2;
+  --hover: #0000000f;
+  --line: #bcbcba;
+  --edge: #6f6f71; /* a border that has to be seen */
+  --ink: #1c1c1e;
+  --dim: #424246;
+  --main: #1c1c1e; /* the main button, and the selected part of the brush */
+  --main-hover: #3a3a3e;
+  --on-main: #fafaf9;
+  --selected: #fafaf9; /* a button that is on */
+  --on: #1f5f9a; /* focus, the step now, and what a step asks for */
+  --warn: #7a3d00;
+  --danger: #a3262a;
+  --canvas: #f4f2ec; /* CANVAS.ground in data/canvas.ts */
+  --grey: #606063; /* neutral, behind the brush */
+  --no-paint: repeating-linear-gradient(45deg, #b2b2b0 0 5px, #9c9c9a 5px 10px);
+}
