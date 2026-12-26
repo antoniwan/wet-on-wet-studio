@@ -88,6 +88,25 @@ dialog::backdrop {
   margin: 0 auto;
   border-radius: 4px;
 }
+#delete {
+  margin-right: auto;
+}
+/* what a question is about: a small picture beside the text */
+.about {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.about img {
+  flex: none;
+  width: 96px;
+  height: auto;
+  border-radius: 4px;
+  background: var(--canvas);
+}
+.about p {
+  overflow-wrap: anywhere;
+}
 /* ui/components/choices.tsx: each row is one action */
 .choices {
   display: grid;
@@ -205,17 +224,8 @@ dialog::backdrop {
   align-items: center;
   padding: 10px 16px;
 }
-#gallery button:not(.art, .icon-button, .danger) {
-  background: var(--raised);
-}
 #gcount {
   margin-right: auto;
-}
-#gbar label {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  font-size: 15px;
 }
 #paintings {
   flex: 1;
@@ -291,19 +301,6 @@ dialog::backdrop {
 .caption small {
   font-size: 15px;
   color: var(--dim);
-}
-.editor {
-  display: grid;
-  gap: 10px;
-  margin-top: 8px;
-  padding: 12px;
-  background: var(--panel);
-  border-radius: 8px;
-}
-.editor label {
-  display: grid;
-  gap: 4px;
-  font-size: 15px;
 }
 input.folder {
   font-size: 20px;

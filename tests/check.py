@@ -62,6 +62,8 @@ class Page:
         m.move(r['x'] + 200, r['y'] + y); m.down(); m.move(r['x'] + 200 + dx, r['y'] + y + 30, steps=12); m.up()
     def dip(self, tool, paint): self.click(f'[data-t="{tool}"]'); self.click(f'[data-c="{paint}"]')
     def new_canvas(self, kind='white'): self.click('#new'); self.click(f'#dnew [value="{kind}"]'); self.wait(500)
+    def edit(self, id, field, text):
+        self.click(f'[data-act="edit"][data-id="{id}"]'); self.page.fill(f'#dedit [name="{field}"]', text); self.page.press(f'#dedit [name="{field}"]', 'Enter'); self.wait(200)
     def close(self): self.context.close(); assert not self.problems, self.problems
 
 
@@ -205,11 +207,13 @@ def check_saves(b, url):
     p.go(); assert p.pixels() == second, 'reload did not open the last painting'
     p.click('#open'); p.click(f'[data-act="open"][data-id="{one}"]'); p.wait(900); assert p.pixels() == first, 'a late stroke was lost in the switch'
     # names are text, never HTML
-    p.click('#open'); p.click(f'[data-act="edit"][data-id="{one}"]'); p.page.fill('[data-field="name"]', '<b>Lake</b> "1"'); p.page.press('[data-field="name"]', 'Enter'); p.wait(200)
+    p.click('#open'); p.edit(one, 'name', '<b>Lake</b> "1"')
     assert p.page.locator('.caption b', has_text='<b>Lake</b> "1"').count() == 1, 'the name was not kept as typed'
     # deleting asks first, and the other painting takes its place
-    p.click('[data-act="delete"]'); p.click('[data-act="cancel"]'); assert len(p.js(RECORDS)) == 2, 'cancel deleted the painting'
-    p.click('[data-act="delete"]'); p.click('[data-act="really"]'); p.wait(700)
+    ask = lambda: (p.click(f'[data-act="edit"][data-id="{one}"]'), p.click('#delete'))
+    ask(); p.wait(200); assert p.page.locator('#ddelete img').evaluate('i => i.naturalWidth') == 1200, 'the question does not show the painting'
+    p.page.screenshot(path=OUT / 'screen-delete.png'); p.click('#ddelete footer [value=""]'); assert len(p.js(RECORDS)) == 2, 'cancel deleted the painting'
+    ask(); p.click('#ddelete [value="delete"]'); p.wait(700)
     assert [r['id'] for r in p.js(RECORDS)] == [two] and p.pixels() == second, 'delete did not leave the other painting open'
     p.close()
 
@@ -251,11 +255,17 @@ def check_big_collection(b, url):
     p.go(); p.click('#open'); p.wait(300)
     assert p.page.is_visible('#gsort') and p.page.is_visible('#ggroup') and p.page.locator('#paintings section').count() > 2, 'a big collection is not sorted into months'
     for i in (3, 5):
-        p.click(f'[data-act="edit"][data-id="x{i}"]'); p.page.fill('[data-field="folder"]', 'Lakes'); p.page.press('[data-field="folder"]', 'Enter'); p.wait(150)
+        p.edit(f'x{i}', 'folder', 'Lakes')
     p.page.select_option('#ggroup', 'folder'); p.wait(150)
     p.page.fill('input.folder', 'Water'); p.page.press('input.folder', 'Enter'); p.wait(300)
     assert sorted(r['id'] for r in p.js(RECORDS) if r['folder'] == 'Water') == ['x3', 'x5'], 'renaming the folder did not move its paintings'
     p.page.screenshot(path=OUT / 'screen-paintings.png')
+    # typing a folder name and then pressing a button does both
+    p.page.fill('input.folder', 'Ponds'); p.page.click('[data-act="edit"][data-id="x3"]', delay=90); p.wait(300); assert p.page.input_value('#dedit [name="folder"]') == 'Ponds', 'the click after typing was lost'
+    p.page.screenshot(path=OUT / 'screen-edit.png'); p.page.fill('#dedit [name="name"]', 'Other'); p.page.keyboard.press('Escape'); assert not any(r['name'] == 'Other' for r in p.js(RECORDS)), 'closing the dialog changed the name'
+    # a change that fails says so on top of the screen
+    p.js("() => { IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError') } }"); p.page.fill('input.folder', 'Lost'); p.page.press('input.folder', 'Enter'); p.wait(300)
+    assert p.page.inner_text('#gallery #say') == 'That change was not saved' and p.page.input_value('input.folder') == 'Ponds'; p.problems.clear()
     p.close()
 
 
@@ -409,15 +419,13 @@ def check_recovery(b, url):
     p.click('#open'); p.wait(200); p.js(erase, gone); p.click(f'[data-act="open"][data-id="{gone}"]'); p.wait(600)
     assert said(p).startswith('Not opened'), said(p); assert p.js("document.getElementById('say').parentElement.id") == 'frame'; p.stroke(400); p.wait(SETTLE); assert len(p.js(RECORDS)) == 1, 'the open painting was saved twice'
     p.new_canvas(); p.stroke(); p.wait(SETTLE); assert len(p.js(RECORDS)) == 2, 'nothing can be painted after a failed open'
-    # the first click after typing a name works, and focus stays in the list
+    # focus goes back to the button that opened the dialog, and a change that fails keeps the dialog and its text
     one, two = [r['id'] for r in sorted(p.js(RECORDS), key=lambda r: r['created'])]; focus = lambda: p.js("(document.activeElement.dataset.act || '') + (document.activeElement.dataset.id || '')")
-    p.click('#open'); p.click(f'[data-act="edit"][data-id="{two}"]'); p.page.fill('[data-field="name"]', 'My peak'); p.page.press('[data-field="name"]', 'Enter'); p.wait(200); assert focus() == 'edit' + two, focus()
-    p.page.fill('[data-field="name"]', 'Third'); p.page.click('[data-act="delete"]', delay=90); p.wait(200); assert p.page.is_visible('[data-act="really"]'), 'the click after typing was lost'
-    p.click('[data-act="cancel"]'); assert focus() == 'delete' + two, focus()
-    # a change that fails says so on top of the dialog
+    p.click('#open'); p.edit(two, 'name', 'Third'); assert focus() == 'edit' + two, focus()
+    p.click(f'[data-act="edit"][data-id="{two}"]'); p.click('#delete'); p.click('#ddelete footer [value=""]'); assert focus() == 'edit' + two, focus()
     p.js("() => { window.put = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError') } }")
-    p.page.fill('[data-field="name"]', 'Fourth'); p.page.press('[data-field="name"]', 'Enter'); p.wait(200)
-    assert said(p) == 'That change was not saved' and p.js("document.getElementById('say').parentElement.id") == 'gallery'; p.click('#gclose')
+    p.edit(two, 'name', 'Fourth'); assert p.page.is_visible('#dedit .notice') and p.page.input_value('#dedit [name="name"]') == 'Fourth', 'nothing says that the name was not saved'
+    p.click('#dedit [aria-label="Close"]'); p.click('#gclose')
     p.js("() => { IDBObjectStore.prototype.put = window.put }"); p.problems.clear()
     p.click('#save'); assert p.page.get_attribute('#download', 'download') == 'third.png', 'the picture has an old name'; p.click('#dshot button')
     # the lesson is saved with the painting, also without another stroke
@@ -429,7 +437,7 @@ def check_recovery(b, url):
     # a painting that could not be saved is deleted: nothing is unsaved any more
     p.new_canvas(); p.dip('one', 'red'); p.stroke(); p.wait(SETTLE); last = p.js("JSON.parse(localStorage.getItem('wow-current'))")
     p.js("() => { window.put = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError') } }"); p.stroke(500); p.wait(SETTLE); assert p.page.is_visible('#unsaved')
-    p.click('#open'); p.click(f'[data-act="edit"][data-id="{last}"]'); p.click('[data-act="delete"]'); p.click('[data-act="really"]'); p.wait(700); assert not p.page.is_visible('#unsaved'), 'it still says Not saved'
+    p.click('#open'); p.click(f'[data-act="edit"][data-id="{last}"]'); p.click('#delete'); p.click('#ddelete [value="delete"]'); p.wait(700); assert not p.page.is_visible('#unsaved'), 'it still says Not saved'
     p.click('#gclose'); p.js("() => { IDBObjectStore.prototype.put = window.put }")
     # the same when opening saves something first, and a painting that nobody painted on is dropped with its button
     p.new_canvas(); p.dip('one', 'red'); p.stroke(); p.wait(SETTLE); gone = p.js("JSON.parse(localStorage.getItem('wow-current'))"); p.click('#open'); p.click(f'[data-act="open"][data-id="{one}"]'); p.wait(700)

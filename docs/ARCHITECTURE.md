@@ -142,7 +142,7 @@ On wide screens the lesson and the brush settings can be closed. The closed less
 
 While a step's colour is being mixed on a wide screen, the target takes the place of the "Effect on colour" band, because the brush area is at most 300 px high.
 
-`ui/components/dialog.tsx` is the window that every dialog except Paintings uses. The title and the X stay in place at the top, the content scrolls, and the actions are at the bottom with the main one last. The X, Escape and a click outside give the answer `''`, which changes nothing, so a dialog needs no Close or Cancel button. `button.tsx`, `choices.tsx`, `notice.tsx` and `icon.tsx` in the same folder are the parts it is filled with. Their styles are in `css/base.css` (buttons and icons) and `css/dialogs.css`.
+`ui/components/dialog.tsx` is the window that every dialog except Paintings uses. The title and the X stay in place at the top, the content scrolls, and the actions are at the bottom with the main one last. The X, Escape and a click outside give the answer `''`, which changes nothing, so a dialog needs no Close or Cancel button. With `onSubmit` a dialog holds fields: Enter or the main button sends them, and it stays open if they were not saved. `button.tsx`, `field.tsx`, `choices.tsx`, `notice.tsx` and `icon.tsx` in the same folder are the parts it is filled with. Their styles are in `css/base.css` (buttons and icons) and `css/dialogs.css`.
 
 `ui/toast.ts` puts its message inside the open dialog, if there is one, because a dialog covers the rest of the page.
 
