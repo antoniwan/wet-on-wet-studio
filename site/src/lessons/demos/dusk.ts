@@ -84,17 +84,12 @@ export const duskDemos: Record<string, DemoScript> = {
       );
   },
   trees(D) {
-    D.kit(0);
     evergreen(D, 190, 200, 790, 96);
-    D.reload();
     evergreen(D, 70, 300, 800, 84);
-    D.reload();
     evergreen(D, 318, 420, 780, 58);
-    D.reload();
     evergreen(D, 1085, 440, 780, 56);
-    D.reload();
     evergreen(D, 1165, 370, 790, 66);
-    D.kit(1);
+    D.kit(2);
     const bushes: [cx: number, cy: number, w: number, h: number][] = [
       [60, 840, 170, 80],
       [240, 860, 170, 75],
@@ -106,7 +101,7 @@ export const duskDemos: Record<string, DemoScript> = {
       [600, 940, 200, 50],
     ];
     for (const b of bushes) bush(D, ...b, 44, 0.85);
-    D.kit(2);
+    D.kit(3);
     for (const [a, b, y] of [
       [520, 690, 616],
       [660, 800, 617],

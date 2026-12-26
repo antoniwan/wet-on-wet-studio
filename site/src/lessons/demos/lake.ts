@@ -219,19 +219,13 @@ export const lakeDemos: Record<string, DemoScript> = {
     }
   },
   evergreens(D) {
-    D.kit(0);
     evergreen(D, 925, 425, 735, 56);
-    D.reload();
     evergreen(D, 1052, 300, 770, 84);
-    D.reload();
     evergreen(D, 1160, 390, 780, 70);
-    D.reload();
     evergreen(D, 95, 405, 740, 62);
-    D.reload();
     evergreen(D, 14, 330, 760, 66);
-    D.reload();
     evergreen(D, 190, 520, 730, 38);
-    D.kit(1);
+    D.kit(2);
     for (const [x, top, bot, w] of [
       [925, 445, 725, 50],
       [1052, 325, 755, 76],

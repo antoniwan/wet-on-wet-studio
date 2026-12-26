@@ -1,7 +1,7 @@
 import {ANGLE} from '../data/hold.ts';
 import type {Hold} from '../data/lessons/common.ts';
 import type {Studio} from '../studio/studio.ts';
-import {holdWords} from './kit-words.ts';
+import {holdWords, partsOf} from './kit-words.ts';
 import {DEGREE} from './numbers.ts';
 
 const ANGLE_SLACK = 15; // degrees off the angle asked for that still count as right
@@ -18,11 +18,12 @@ export const degreesOf = ({angle}: {angle: number | null}) => Math.round((angle 
 export function aimOf({hand, player}: Studio) {
   const kit = player.playing ? null : hand.kit,
     hold: Hold = kit?.hold ?? {},
-    {part, press, angle} = hold;
+    {press, angle} = hold,
+    parts = partsOf(hold);
   const off = {
-    part: part != null && part !== hand.part,
+    part: parts.length > 0 && !parts.includes(hand.part),
     press: press != null && (hand.pressure < press[0] - 0.01 || hand.pressure > press[1] + 0.01),
     angle: angle != null && Math.abs(halfTurn(degreesOf(hand) - angle)) > ANGLE_SLACK,
   };
-  return {hold, words: kit ? holdWords(kit) : '', off, anyOff: off.part || off.press || off.angle};
+  return {hold, parts, words: kit ? holdWords(kit) : '', off, anyOff: off.part || off.press || off.angle};
 }

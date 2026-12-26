@@ -1,18 +1,18 @@
 import type {Guide, Point} from '../data/lessons/common.ts';
 
 /* Turns a lesson's guide into lines and dots. An arrow is one long stroke. The other guides show the motion:
-   crisscross, small circles, or single taps. */
+   crisscross, an outline to follow, or single taps. */
 const ZIGZAG = 38, // px that a crisscross stroke goes up and down
-  CIRCLE = 13,
-  CIRCLES_APART = 24,
   TAPS_APART = 34,
-  ROWS_APART = 42;
+  ROWS_APART = 26;
 
 export interface Trace {
   line?: Point[];
   dots?: Point[];
   /** drawn without dashes */
   solid?: boolean;
+  /** drawn without an arrowhead */
+  plain?: boolean;
 }
 
 /** Points at equal distances along a line. */
@@ -29,17 +29,29 @@ function along(points: Point[], gap: number): Point[] {
   return out;
 }
 
+/** Points on a line that runs from left to right, at equal distances across the canvas. */
+function acrossOf(points: Point[]): Point[] {
+  const out: Point[] = [];
+  for (let i = 1, x = points[0][0]; i < points.length; i++) {
+    const [[x0, y0], [x1, y1]] = [points[i - 1], points[i]];
+    for (; x <= x1; x += TAPS_APART) out.push([x, y0 + ((y1 - y0) * (x - x0)) / (x1 - x0)]);
+  }
+  return out;
+}
+
 export function trace(guide: Guide): Trace {
   if (Array.isArray(guide)) return {line: guide};
   switch (guide.motion) {
     case 'zigzag':
       return {line: along(guide.along, ZIGZAG * 1.4).map(([x, y], i) => [x, y + (i % 2 ? ZIGZAG : -ZIGZAG)])};
-    case 'circles': {
-      const path = along(guide.along, CIRCLES_APART / 10);
-      return {solid: true, line: path.map(([x, y], i) => [x + CIRCLE * Math.cos(i * 0.63), y + CIRCLE * Math.sin(i * 0.63)])};
+    case 'outline':
+      return {solid: true, plain: true, line: guide.along};
+    case 'fill': {
+      const {top, bottom} = guide,
+        dots: Point[] = [];
+      for (const [x, y] of acrossOf(top)) for (let row = bottom; row >= y; row -= ROWS_APART) dots.push([x, row]);
+      return {dots};
     }
-    case 'taps':
-      return {dots: along(guide.along, TAPS_APART)};
     case 'tree': {
       const {
           top: [x, y],

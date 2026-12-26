@@ -1,4 +1,5 @@
-import type {Kit} from '../data/lessons/common.ts';
+import type {ToolPart} from '../data/hold.ts';
+import type {Hold, Kit} from '../data/lessons/common.ts';
 import {TOOLS} from '../data/tools.ts';
 import {paintName} from '../engine/index.ts';
 import {isReadyOnly} from '../lessons/index.ts';
@@ -20,11 +21,16 @@ export function recipe(kit: Kit) {
 const pressureRange = ([from, to]: [number, number]) =>
   `${percent(from).slice(0, -1)}\u2060–\u2060${percent(to)}`; /* no line break inside */
 
+/** The parts of the tool that a step uses, in order. */
+export const partsOf = ({part}: Hold): readonly ToolPart[] => (part == null ? [] : typeof part === 'string' ? [part] : part);
+
 /** How to hold the tool, for example "corner, pressure 45–65%, angle 90°". Empty if the kit does not say. */
 export function holdWords({hold}: Kit) {
   if (!hold) return '';
-  const {part, press, angle} = hold;
-  return [part, press && `pressure ${pressureRange(press)}`, angle != null && `angle ${angle}°`].filter(Boolean).join(', ');
+  const {press, angle} = hold;
+  return [partsOf(hold).join(', then '), press && `pressure ${pressureRange(press)}`, angle != null && `angle ${angle}°`]
+    .filter(Boolean)
+    .join(', ');
 }
 /** For example "1-inch landscape, corner, pressure 45–65%". */
 export const toolAndHold = (kit: Kit) => [TOOLS[kit.tool].name, holdWords(kit)].filter(Boolean).join(', ');

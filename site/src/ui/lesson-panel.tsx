@@ -9,6 +9,7 @@ import {useStudio} from './context.ts';
 import {LessonDialog} from './dialogs.tsx';
 import {FixList} from './fix-list.tsx';
 import {recipe, toolAndHold} from './kit-words.ts';
+import {StepActions} from './step-actions.tsx';
 import {useRefocus} from './use-refocus.ts';
 import {useWatch} from './use-watch.ts';
 
@@ -38,7 +39,7 @@ function StepTexts({lesson, step, index, onCatchUp}: Place & {onCatchUp: () => v
     [
       'Instructions',
       <>
-        <p>{step.text}</p>
+        <StepActions step={step} />
         {index > 1 && (
           <p className="more">
             <button data-do="catchup" onClick={onCatchUp}>

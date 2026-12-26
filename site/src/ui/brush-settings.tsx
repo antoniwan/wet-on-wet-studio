@@ -57,7 +57,7 @@ export function BrushSettings({onPalette}: {onPalette: () => void}) {
   useResize(drawings, stage.refresh);
 
   const now = studio.inUse,
-    {hold, off} = aimOf(studio),
+    {hold, parts, off} = aimOf(studio),
     fixed = hand.angle != null,
     turning = player.playing || hand.live != null || fixed;
   useLayoutEffect(() => {
@@ -121,7 +121,7 @@ export function BrushSettings({onPalette}: {onPalette: () => void}) {
               key={part}
               data-p={part}
               aria-pressed={part === hand.part}
-              className={part === hold.part ? 'asked' : ''}
+              className={parts.includes(part) ? 'asked' : ''}
               disabled={part === 'edge' && isKnife(hand.tool)}
               onClick={() => hand.hold(part)}
             >

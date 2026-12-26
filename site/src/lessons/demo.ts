@@ -143,7 +143,9 @@ export function cloud(D: Demo, cx: number, cy: number, w: number, h: number) {
     D.reload();
   }
 }
+/** Uses the step's first kit for the trunk and its second for the branches. */
 export function evergreen(D: Demo, x: number, top: number, bot: number, w: number, o: {gap?: number} = {}) {
+  D.kit(0);
   D.line(
     [
       [x, top - 4],
@@ -152,7 +154,7 @@ export function evergreen(D: Demo, x: number, top: number, bot: number, w: numbe
     0.22,
     {angle: Math.PI / 2, part: 'edge'},
   );
-  D.reload();
+  D.kit(1);
   for (let y = top + 4; y < bot; y += o.gap || 8) {
     const f = (y - top) / (bot - top),
       s = (4 + w * f) * (0.82 + 0.32 * D.random());
