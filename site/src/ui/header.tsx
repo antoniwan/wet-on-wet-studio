@@ -14,11 +14,12 @@ interface HeaderProps {
   onNew: () => void;
   onSave: () => void;
   onHelp: () => void;
+  onFeedback: () => void;
 }
 
 /** The row above the canvas. In zen mode only what is needed while painting is left of
     it. The button for zen mode stays in the same place, so that the same click turns it on and off. */
-export function Header({zen, onZen, onUnsaved, onPaintings, onNew, onSave, onHelp}: HeaderProps) {
+export function Header({zen, onZen, onUnsaved, onPaintings, onNew, onSave, onHelp, onFeedback}: HeaderProps) {
   const {studio} = useStudio(),
     {painting, player, keeper} = studio;
   useWatch(painting);
@@ -73,6 +74,8 @@ export function Header({zen, onZen, onUnsaved, onPaintings, onNew, onSave, onHel
       {/* with a single painting there is nothing to pick from */}
       <IconButton id="open" icon="paintings" label="Paintings" hidden={keeper.library.all.length < PICKER_FROM} onClick={onPaintings} />
       <IconButton id="save" icon="download" label="Save picture" onClick={onSave} />
+      {/* only on wide screens: elsewhere it is in Help */}
+      <IconButton id="feedback" icon="feedback" label="Send feedback" onClick={onFeedback} />
       <IconButton id="help" icon="help" label="Help" onClick={onHelp} />
       {zenButton}
     </header>

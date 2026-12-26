@@ -63,6 +63,7 @@ Outside the layers:
 | `keys.ts` | Keyboard shortcuts and their Help text |
 | `storage.ts` | Names in IndexedDB and localStorage, and the default of every setting |
 | `paintings.ts` | When the Paintings screen shows more controls, and their labels |
+| `feedback.ts` | Types of feedback, the address of the issues page, and the limits of the text |
 | `lessons/` | Texts, kits, holds and guides of each lesson, free painting, and the list of supplies |
 
 - Order matters. `PAINTS` sets the order in which mixes are recorded, `TOOLS` sets keys 1 to 8, and the order inside a mix sets the order in which it is added up. Changing any of them can change the paint slightly.
@@ -164,6 +165,8 @@ While a step's colour is being mixed on a wide screen, the target takes the plac
 
 The interface is light grey (`--bg`), without a tint, so that it does not change how a colour looks. The area behind the brush is darker (`--grey`), so that white and dark paint both show. There `css/bench.css` gives the colours other values for text on a dark ground. Titles use Newsreader (`--title`), other text Instrument Sans (`--text`). `ui/components/icon.tsx` lists the Phosphor icons in use by what they mean here: outlined, or filled when a button is on. Brushes and knives are never icons; they are the drawings in `tool-icon.tsx`.
 
+`ui/feedback-dialog.tsx` is opened from the header on wide screens and from Help everywhere, because a phone header has no room. It sends nothing: `issueAddress` in `ui/feedback-issue.ts` makes the address of a new GitHub issue with the title and text in it, and the visitor posts it there. The dialog stays open afterwards, and `App` keeps the text until the page is reloaded. The technical details are shown before they are added; when they change, change `privacy.html` too. The address has no `labels`, because GitHub answers with an error page if the visitor may not set them.
+
 `ui/toast.ts` puts its message inside the open dialog, if there is one, because a dialog covers the rest of the page.
 
 `ui/brush-summary.tsx` and `ui/brush-settings.tsx` show `studio.inUse`: the brush in hand, or the demo's brush while a demo plays. `ui/brush-drawing.ts` draws it from the bristles' own data, so colour, load and contact are what the engine uses. `ui/mix-view.tsx` shows amounts as mounds and effect as a band. `ui/components/tool-icon.tsx` draws the row of tools as SVG. Those drawings are fixed and do not show paint. Both take the colours of wood and steel from `ui/tool-colours.ts`.
@@ -206,4 +209,5 @@ Vercel tells search engines not to index preview deployments, so only the public
 - failed, slow and blocked storage, and paintings deleted in another tab; room for the mix beside Wash at six window sizes
 - trying a stroke again after undo, undo during a stroke, palette restore, changing lessons, mixing a step's colour, pausing a demo, keyboard focus, a failed save, and the print page
 - the palette in 3D at five window sizes: names, taps on piles, strokes, reset, changing to the flat view and back, and a lost graphics processor. It runs on slow software drawing, so it says nothing about speed. All other checks run without 3D
+- the feedback dialog: the address it opens, the text it keeps, and its messages. GitHub itself is not contacted
 - no page errors and no requests to other sites
