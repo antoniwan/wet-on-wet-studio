@@ -410,6 +410,22 @@
     padding: 4px 7px;
   }
 }
+/* phones in the lesson view: a lower brush summary, to make room for the step */
+@media (max-width: 620px) and (orientation: portrait) {
+  [data-show='lesson'] #hand {
+    height: 64px;
+  }
+  [data-show='lesson'] #care {
+    flex-direction: row;
+  }
+  [data-show='lesson'] #held {
+    flex: 1;
+  }
+  [data-show='lesson'] #heldt:has(+ #aim:not(:empty)),
+  [data-show='lesson'] #hand:not(.mixing) #mix {
+    display: none;
+  }
+}
 /* small phones, and phones held sideways: the brush settings take the place of the brush summary */
 @media (max-width: 940px) and (max-height: 600px), (max-height: 520px) {
   #hand {

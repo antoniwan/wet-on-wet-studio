@@ -34,6 +34,7 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - "Paint previous steps" still repaints the open canvas. Undo restores it.
 - Lessons show how to hold the tool but do not set it. Why: the reviewers who first wanted it set agreed that nobody sets a real brush for you.
 - Steps load a finished mix unless "Mix it yourself" is on. Why: if the mix and the stroke both fail, a beginner cannot tell which was wrong.
+- On phones a brush button shows its purpose and paint, not the tool. Why: the space is needed for the demo button and two brushes. The line below the canvas names the tool once it is loaded.
 - Undo covers the canvas and the brush, not the palette. Why: a shared order would remove a mix when the learner meant a stroke. The reviewers split 3 to 3 on this.
 - Left out after the review: colour matching as a separate exercise, a reference photo, strokes without holding the button, a small mirrored view, notes per painting, the mouse wheel for pressure (a touchpad would change it by accident). No scores, layers or colour picker.
 - Pictures are exported with `toDataURL`, not `toBlob`. Why: `toBlob` stalled in headless Chrome. Cause not found.

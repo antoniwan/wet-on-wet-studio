@@ -6,7 +6,7 @@ import {$, ask, onButton} from './dom.js';
 import {fixList, recipe, toolAndHold} from './kit-words.js';
 
 const kitButton = (kit, i) =>
-  `<button class="kit" data-k="${i}"><span class="sw" style="background:${kit.mix ? cssColour(mix(kit.mix)) : 'var(--no-paint)'}"></span><span>${kit.does}<small>${toolAndHold(kit)}</small><small>${recipe(kit)}</small></span></button>`;
+  `<button class="kit" data-k="${i}"><span class="sw" style="background:${kit.mix ? cssColour(mix(kit.mix)) : 'var(--no-paint)'}"></span><span>${kit.does}<small class="tool">${toolAndHold(kit)}</small><small>${recipe(kit)}</small></span></button>`;
 
 const FREE_TEXT = `<div class="how"><p>${FREE.text}</p><p class="more"><b>Order of work.</b> ${FREE.order}</p></div>`;
 
@@ -48,7 +48,7 @@ function stepText(course, {playing, paused, slow}, {part, showing}) {
   <div class="how"><div class="texts" role="group" aria-label="Text to show">${TEXTS.map(([name], i) => `<button data-part="${i}" aria-pressed="${i === part}">${name}</button>`).join('')}</div>
   <div class="scrolls" tabindex="0" role="region" aria-label="${TEXTS[part][0]}">${TEXTS[part][1](course)}</div></div>
   ${step.kits.length ? `<div class="kits scrolls">${step.kits.map(kitButton).join('')}</div>` : ''}
-  <div class="row actions">${actions.join('')}</div>`;
+  <div class="row actions">${actions.join('')}<button class="toPalette">Palette</button></div>`;
 }
 
 /* The lesson: which painting, which step, what to load, and the demo buttons. */
@@ -82,7 +82,7 @@ export function lessonPanel(studio) {
         slow: () => player.toggleSlow(),
         guides: () => course.toggleGuides(),
         result: () => showResult(!showing),
-      })[b.dataset.do]();
+      })[b.dataset.do]?.();
   });
   $('dlesson').onclose = () => {
     const answer = $('dlesson').returnValue;

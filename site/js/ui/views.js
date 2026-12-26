@@ -13,6 +13,9 @@ export function views(first, onChange) {
   const toggle = name => () => show($('app').dataset.show === name ? 'palette' : name);
   $('toBrush').onclick = toggle('brush');
   $('toLesson').onclick = toggle('lesson');
-  for (const b of document.querySelectorAll('.toPalette')) b.onclick = () => show('palette');
+  // on the parent, because the lesson panel rebuilds its own Palette button
+  $('app').addEventListener('click', e => {
+    if (e.target.closest('.toPalette')) show('palette');
+  });
   show(first);
 }

@@ -248,6 +248,44 @@
     aspect-ratio: 4/3;
   }
 }
+/* phones: the step, the demo button and the first two brushes to load must fit on the screen. The row with the lesson
+   name goes below them. */
+@media (max-width: 620px) and (orientation: portrait) {
+  #lesson {
+    display: contents;
+  }
+  /* the buttons above the brushes, because some steps have three or four brushes */
+  .kits {
+    order: 1;
+  }
+  #pLesson:not(.choosing):has(.nav) #lessonbar {
+    order: 2;
+  }
+  #pLesson:not(.choosing):has(.nav) #lessonbar .toPalette {
+    display: none;
+  }
+  .nav button {
+    min-height: 40px;
+  }
+  .brief {
+    font-size: 15px;
+    line-height: 1.2;
+  }
+  /* the line under the brush name says how to hold it */
+  .kit .tool {
+    display: none;
+  }
+  .kits .kit {
+    min-height: 44px;
+  }
+  .actions {
+    gap: 2px;
+  }
+  .actions button {
+    padding: 8px;
+    white-space: nowrap;
+  }
+}
 /* small phones: the first brush to load must fit on the screen */
 @media (max-width: 940px) and (max-height: 600px) and (orientation: portrait) {
   #pLesson,
