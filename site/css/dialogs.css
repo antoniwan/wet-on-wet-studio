@@ -255,6 +255,10 @@ dialog::backdrop {
   padding: 0;
   border: 0;
 }
+/* six in one row on a wide screen, two rows of three on a phone */
+#what {
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+}
 .options legend {
   margin-bottom: 8px;
   padding: 0;

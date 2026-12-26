@@ -1,10 +1,13 @@
 import {CANVAS} from '../canvas.ts';
+import {cabin} from './cabin.ts';
 import type {Lesson} from './common.ts';
 import {dusk} from './dusk.ts';
+import {falls} from './falls.ts';
 import {lake} from './lake.ts';
+import {wave} from './wave.ts';
 
 /** In the order the page shows them. */
-export const LESSON_DATA: Lesson[] = [lake, dusk];
+export const LESSON_DATA: Lesson[] = [lake, dusk, cabin, falls, wave];
 
 /** Painting without a lesson. The id is saved with paintings. */
 export const FREE = {

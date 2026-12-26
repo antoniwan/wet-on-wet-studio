@@ -19,7 +19,7 @@ Open the address it prints. `npm run build` checks the types and writes the site
     pip install playwright && playwright install chromium
     python3 tests/check.py
 
-`CHROME=/path/to/chrome` uses an installed Chrome. Then look at the images in `tests/out/`: `lake-*.jpg` and `dusk-*.jpg` are the lesson steps, `screen-*.png` the interface.
+`CHROME=/path/to/chrome` uses an installed Chrome. Then look at the images in `tests/out/`: `lake-*.jpg`, `dusk-*.jpg`, `cabin-*.jpg`, `falls-*.jpg` and `wave-*.jpg` are the lesson steps, `screen-*.png` the interface.
 
 ## Documents
 

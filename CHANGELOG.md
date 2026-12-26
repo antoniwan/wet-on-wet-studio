@@ -2,6 +2,20 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
+## 1.2.0 (2026-12-26)
+
+New:
+
+- Three lessons, each with a demo, guides, remedies and tips for real paint:
+  - Winter cabin, 10 steps: snow on evergreens, a cabin painted with the knife, a bare tree and a fence
+  - Forest waterfall, 9 steps: light between trees, rock faces, falling water and foam
+  - Ocean wave, 9 steps: evening clouds, a wave with light in the water, foam and a beach
+
+Changed:
+
+- The start screen shows the lessons in smaller pictures, so that all of them fit in one row on a computer
+- The list of lessons in the lesson panel has smaller pictures, so that all of them fit on a phone
+
 ## 1.1.1 (2026-12-26)
 
 - The address is now https://sfop.stronghandssoftheart.com. Paintings are saved per address, so those made at an earlier address do not appear here. https://wet-on-wet-studio.vercel.app still works, and paintings made there are still there

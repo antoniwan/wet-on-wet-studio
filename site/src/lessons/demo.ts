@@ -118,6 +118,45 @@ export function band(D: Demo, k: number, y: number, amp: number, press: number) 
     D.line(p, press);
   }
 }
+/** Blends a sky from its light base up to the top edge, with a clean brush for every row: crisscross, then long strokes. */
+export function blendUp(D: Demo, kit: number, base: number) {
+  const across = (pts: Point[], isBack: boolean, press: number) => {
+    D.kit(kit);
+    D.line(isBack ? pts.reverse() : pts, press);
+  };
+  for (let y = base, row = 0; y > -40; y -= 38, row++) {
+    const p: Point[] = [];
+    for (let x = -82, i = 0; x <= 1292; x += 52, i++) p.push([x, y + (i % 2 ? 54 : -54)]);
+    across(p, row % 2 > 0, 0.42);
+  }
+  for (let y = base + 20, row = 0; y > 0; y -= 48, row++)
+    across(
+      [
+        [-30, y],
+        [1230, y + D.jitter(4)],
+      ],
+      row % 2 > 0,
+      0.25,
+    );
+}
+/** One level row in two halves, each with a full brush. They overlap at a different place in every row. */
+export function halves(D: Demo, kit: number, y: number, press: number, options: HoldOptions = {}) {
+  const middle = 600 + D.jitter(200);
+  for (const [edge, end] of [
+    [-30, middle + 40],
+    [1230, middle - 40],
+  ]) {
+    D.kit(kit);
+    D.line(
+      [
+        [edge, y],
+        [end, y],
+      ],
+      press,
+      options,
+    );
+  }
+}
 export function cloud(D: Demo, cx: number, cy: number, w: number, h: number) {
   const n = 5,
     lob: [x: number, y: number, rw: number, rh: number][] = [];

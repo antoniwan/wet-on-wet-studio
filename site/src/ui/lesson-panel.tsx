@@ -161,6 +161,7 @@ export function LessonPanel({closed, onToggle, resultShown, onResult}: PanelProp
     }
     setPickerOpen(false);
     studio.chooseLesson(id);
+    toTop();
   }
   function answer(how: string) {
     setWanted(null);
@@ -168,9 +169,14 @@ export function LessonPanel({closed, onToggle, resultShown, onResult}: PanelProp
     setPickerOpen(false);
     if (how === 'new') studio.begin(wanted);
     else studio.chooseLesson(wanted);
+    toTop();
   }
   function go(index: number) {
     studio.goTo(index);
+    toTop();
+  }
+  /** On a phone the panel scrolls, and the list of lessons may have been scrolled. */
+  function toTop() {
     if (panel.current) panel.current.scrollTop = 0;
   }
 

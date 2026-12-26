@@ -9,6 +9,7 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - DONE: paint engine, 8 tools, 13 paints plus liquid white, mixing palette, undo and redo.
 - DONE: interface built around the brush and the palette, without tabs on wide screens. The palette shows paint height, replaces the paint tubes and records what each mix is made of. The brush is drawn from its bristles, with its load and mix. The paint on the canvas did not change: the lesson renders match the earlier reference.
 - DONE: two guided paintings (Mountain lake, 10 steps; Evening glow, 6 steps) with demos and guides, plus free painting.
+- DONE: three more lessons (2026-12-26): Winter cabin (10 steps), Forest waterfall (9) and Ocean wave (9). The owner asked for lessons in the tradition of television wet-on-wet painting; the scenes and the text are original. Each teaches something the first two do not: shapes cut with the knife and thin branches; water over rock and light in a forest; a wave, foam and a beach. The two earlier lessons paint the same as before. Tested with the demos only: nobody has followed the new instructions by hand yet.
 - DONE: many saved paintings, a full-screen Paintings screen, sorting, grouping by month, folders (from 12 paintings), names, delete. The painting saved by the first version is moved in.
 - DONE: one painting open in two tabs keeps the strokes of both. If both changed, the second is saved as a separate painting.
 - DONE: interface for phone, touchpad and mouse. Interface and lesson text in simple technical language.
@@ -55,7 +56,7 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - Demos run on the real engine on the learner's own canvas, as one undo entry. Why: they prove the result is reachable with the same tools.
 - Each step has a "With real paint" note. Why: transfer to physical painting is the point.
 - The page does not use Bob Ross's name, likeness or quotes.
-- The name Sky First: after the liquid white, both lessons start with the sky. Why: the old name had an unwanted double meaning. The logo is one brush stroke in the shape of an S, in the colours of a sky.
+- The name Sky First: after the liquid white, the lessons start with the sky (Forest waterfall with the light behind the trees). Why: the old name had an unwanted double meaning. The logo is one brush stroke in the shape of an S, in the colours of a sky.
 - Neutral grey interface. Why: colour is easier to judge against a surround without a tint. It was dark until the Daylight look.
 - Height on the palette means amount of paint. Colour strength is shown separately: a line under each paint name, and the "Effect on colour" band for the brush. Why: one height cannot show both. This is a reading of the owner's request, so it may change.
 - Taps on the palette use up less paint than the brush gains, and low piles are filled up. Why: refilling by hand would interrupt painting.
