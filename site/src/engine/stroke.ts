@@ -2,6 +2,8 @@ import type {ToolPart} from '../data/hold.ts';
 import type {Brush} from './brush.ts';
 import type {Surface} from './surface.ts';
 
+const BEND_MOST = 6; // most contacts that one is split into where the brush turns
+
 /* One stroke in progress: turns pointer positions into evenly spaced contacts. */
 export class Stroke {
   readonly surface: Surface;
@@ -13,6 +15,7 @@ export class Stroke {
   x: number | null = null; // null until the stroke has a start
   y = 0;
   press = 0;
+  #corner: [x: number, y: number, press: number] | null = null; // the last point of a curve, not reached yet
 
   /** @param angle radians, or null to let the tool decide: follow the hand, or stay level */
   constructor(surface: Surface, brush: Brush, {angle = null, part = 'full'}: {angle?: number | null; part?: ToolPart} = {}) {
@@ -37,7 +40,51 @@ export class Stroke {
     return (this.angle = a);
   }
 
-  /** Moves to a point. The first call only sets the start. */
+  /** One contact, or several where the brush turns: its outer bristles then travel further than its centre. */
+  #contact(x: number, y: number, vx: number, vy: number, press: number) {
+    const {spacing, width} = this.brush.tool,
+      before = this.angle,
+      angle = this.#angleFor(vx, vy),
+      turn = this.fixedAngle == null && before != null && this.angle != null ? angle - before : 0,
+      count = Math.min(BEND_MOST, Math.max(1, Math.round(1 + (Math.abs(turn) * width) / 2 / spacing)));
+    for (let i = count - 1; i >= 0; i--) {
+      const back = (i / count) * spacing;
+      this.brush.touch(this.surface, x - vx * back, y - vy * back, angle - (turn * i) / count, press, this.part, {share: 1 / count});
+    }
+  }
+
+  /** Moves along a smooth curve, for a hand whose positions arrive far apart. It runs from the middle of one pair of
+      points to the middle of the next, so it stays half a step behind until `finish`. */
+  curveTo(x: number, y: number, press: number) {
+    if (this.x == null) {
+      this.to(x, y, press);
+      return;
+    }
+    const from = [this.x, this.y, this.press],
+      corner = this.#corner,
+      next = [x, y, press];
+    this.#corner = [x, y, press];
+    if (!corner) {
+      this.to((from[0] + x) / 2, (from[1] + y) / 2, (from[2] + press) / 2);
+      return;
+    }
+    const middle = corner.map((v, k) => (v + next[k]) / 2),
+      length = Math.hypot(corner[0] - from[0], corner[1] - from[1]) + Math.hypot(middle[0] - corner[0], middle[1] - corner[1]),
+      steps = Math.max(1, Math.ceil(length / this.brush.tool.spacing));
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps,
+        [px, py, pp] = corner.map((v, k) => (1 - t) ** 2 * from[k] + 2 * t * (1 - t) * v + t * t * middle[k]);
+      this.to(px, py, pp);
+    }
+  }
+
+  /** Paints the last part of a curve, up to its last point. */
+  finish() {
+    if (this.#corner) this.to(...this.#corner);
+    this.#corner = null;
+  }
+
+  /** Moves to a point in a straight line. The first call only sets the start. */
   to(x: number, y: number, press: number) {
     if (this.x == null) {
       this.x = x;
@@ -53,14 +100,7 @@ export class Stroke {
     let s = spacing - this.rest;
     while (s <= d) {
       const f = s / d;
-      this.brush.touch(
-        this.surface,
-        this.x + dx * f,
-        this.y + dy * f,
-        this.#angleFor(dx, dy),
-        this.press + (press - this.press) * f,
-        this.part,
-      );
+      this.#contact(this.x + dx * f, this.y + dy * f, dx / d, dy / d, this.press + (press - this.press) * f);
       s += spacing;
     }
     this.rest = d - (s - spacing);

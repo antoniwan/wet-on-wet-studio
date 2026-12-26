@@ -417,7 +417,7 @@ export const lake: Lesson = {
         ['The highlights turn dark green.', 'Use less pressure, and load the brush again more often.'],
       ],
       kits: [
-        {tool: 'fan', mix: DARK_TREE, amount: 1, does: 'Dark mix for trunks', hold: {part: 'edge', press: [0.15, 0.3], angle: 90}},
+        {tool: 'fan', mix: DARK_TREE, amount: 0.3, does: 'Dark mix for trunks', hold: {part: 'edge', press: [0.15, 0.3], angle: 90}},
         {
           tool: 'fan',
           mix: DARK_TREE,
