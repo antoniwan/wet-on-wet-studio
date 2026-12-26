@@ -17,5 +17,7 @@ What it has:
 
 New in this version:
 
+- The address is now https://wet-on-wet-studio.stronghandssoftheart.com. The earlier address still works, and paintings made there are only there
+- The Paintings button is always shown, beside New canvas
 - Help shows the version number, with a link to this list
 - The technical details of Send feedback include the version
