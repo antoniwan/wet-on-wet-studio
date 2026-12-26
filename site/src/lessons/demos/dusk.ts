@@ -12,36 +12,30 @@ export const duskDemos: Record<string, DemoScript> = {
   darkSky(D) {
     for (const y of [285, 215, 725]) band(D, 0, y, 42, 0.5);
     for (const y of [135, 60, -5, 800, 875]) band(D, 1, y, 42, 0.6);
-    const x3 = (y: number) => {
+    // every row starts from the other side and overlaps half of the one before it, so that no edges are left
+    let back = false;
+    const across = (pts: Point[], press: number) => {
       D.kit(2);
-      const p: Point[] = [];
-      for (let x = -30, i = 0; x <= 1240; x += 52, i++) p.push([x, y + (i % 2 ? 62 : -62)]);
-      D.line(p, 0.42);
+      D.line(back ? pts.reverse() : pts, press);
+      back = !back;
     };
-    for (let k = 0; k < 2; k++) {
-      for (const y of [440, 360, 280, 200, 120, 40]) x3(y);
-      for (const y of [590, 670, 750, 840]) x3(y);
-    }
-    for (let y = 500; y > 0; y -= 50) {
-      D.kit(2);
-      D.line(
+    const crissCrossRow = (y: number) => {
+      const p: Point[] = [];
+      for (let x = -82, i = 0; x <= 1292; x += 52, i++) p.push([x, y + (i % 2 ? 62 : -62)]);
+      across(p, 0.42);
+    };
+    const longStroke = (y: number) =>
+      across(
         [
           [-30, y],
           [1230, y + D.jitter(6)],
         ],
-        0.28,
+        0.25,
       );
-    }
-    for (let y = 540; y < 900; y += 50) {
-      D.kit(2);
-      D.line(
-        [
-          [-30, y],
-          [1230, y + D.jitter(6)],
-        ],
-        0.28,
-      );
-    }
+    for (let y = 440; y > -40; y -= 40) crissCrossRow(y);
+    for (let y = 590; y < 940; y += 40) crissCrossRow(y);
+    for (let y = 500; y > 0; y -= 50) longStroke(y);
+    for (let y = 540; y < 900; y += 50) longStroke(y);
   },
   hills(D) {
     D.kit(0);

@@ -9,6 +9,7 @@ import {PALETTE} from '../site/src/data/palette.ts';
 import {SETTINGS} from '../site/src/data/storage.ts';
 import {TOOLS} from '../site/src/data/tools.ts';
 import {ABSORBANCE, Brush, cssColour, describeMix, mix, PARTS, shares, Stroke, Surface, type Rgb} from '../site/src/engine/index.ts';
+import {lightOn} from '../site/src/engine/light.ts';
 import {demoOps} from '../site/src/lessons/demo.ts';
 import {trace} from '../site/src/ui/guides.ts';
 import {partsOf} from '../site/src/ui/kit-words.ts';
@@ -120,6 +121,80 @@ export const tests = {
         `${id}: a colour that does not exist`,
       );
     }
+  },
+  'a curve goes through the middle of far points and ends at the last one'() {
+    const s = new Surface(document.createElement('canvas'), 300, 300, '#ffffff', 0),
+      k = new Stroke(s, new Brush('liner')),
+      seen: number[] = [];
+    const touch = k.brush.touch.bind(k.brush);
+    k.brush.touch = (...a) => {
+      seen.push(Math.hypot(a[1] - 150, a[2] - 150));
+      touch(...a);
+    };
+    for (let i = 0; i <= 14; i++)
+      k.curveTo(150 + 100 * Math.cos((i / 14) * 2 * Math.PI), 150 + 100 * Math.sin((i / 14) * 2 * Math.PI), 0.5);
+    k.finish();
+    ok(k.x === 250 && Math.abs(k.y - 150) < 0.001, `it ends at ${k.x}, ${k.y}`);
+    ok(Math.max(...seen) - Math.min(...seen) < 3, `distance from the centre: ${Math.min(...seen)} to ${Math.max(...seen)}`);
+  },
+  'a turning brush makes more contacts, which add up to the same paint'() {
+    const laid = (turns: number[]) => {
+      const s = new Surface(document.createElement('canvas'), 600, 300, '#ffffff', 0),
+        b = new Brush('two');
+      b.fill({pblue: 1});
+      const k = new Stroke(s, b),
+        touch = b.touch.bind(b);
+      let contacts = 0;
+      b.touch = (...a) => {
+        contacts++;
+        touch(...a);
+      };
+      turns.forEach((y, i) => k.to(80 + i * 40, 150 + y, 0.5));
+      return {contacts, paint: s.thick.reduce((sum, v) => sum + v, 0)};
+    };
+    const straight = laid([0, 0, 0, 0, 0, 0]),
+      bent = laid([0, 14, 0, -14, 0, 14]);
+    ok(bent.contacts > straight.contacts * 1.2, `contacts ${straight.contacts}, ${bent.contacts}`);
+    ok(Math.abs(bent.paint / straight.paint - 1) < 0.15, `paint ${straight.paint}, ${bent.paint}`);
+  },
+  'flat paint keeps its colour in the light, and only slopes that face it shine'() {
+    const {dim, shine} = lightOn(0, 0);
+    ok(Math.abs(dim) < 1e-6 && shine === 0, `flat: ${dim}, ${shine}`);
+    const facing = {...lightOn(0.4, 0.5)},
+      away = {...lightOn(-0.4, -0.5)};
+    ok(facing.dim < 0 && facing.shine > 0 && away.dim > 0 && away.shine === 0, 'the light comes from the wrong side');
+  },
+  'drawing only what changed gives the same picture as drawing everything'() {
+    const s = new Surface(document.createElement('canvas'), 400, 300, '#f4f2ec', 0.05),
+      b = new Brush('fan');
+    s.coat({liquid: 1}, 0.2);
+    s.render();
+    b.fill({crimson: 1});
+    const k = new Stroke(s, b);
+    for (let i = 0; i < 20; i++) {
+      k.to(20 + i * 20, 150 + 60 * Math.sin(i), 0.6);
+      s.render();
+    }
+    const read = () => s.ctx.getImageData(0, 0, 400, 300).data,
+      parts = read();
+    s.redrawAll();
+    s.render();
+    const whole = read();
+    ok(
+      parts.every((v, i) => v === whole[i]),
+      'the pictures differ',
+    );
+  },
+  'a canvas that changes size is lit over its whole new area'() {
+    const s = new Surface(document.createElement('canvas'), 100, 80, '#ffffff', 0);
+    s.render();
+    s.resize(200, 150);
+    s.render();
+    const {data} = s.ctx.getImageData(0, 0, 200, 150);
+    ok(
+      data.every(v => v === data[0] && v > 250),
+      'bare canvas is not one even colour',
+    );
   },
   'new piles hold equal amounts, and stay within reach of a tap'() {
     const {surface} = new Palette(document.createElement('canvas')),

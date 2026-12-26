@@ -113,7 +113,7 @@ export class PointerPainter {
           s.press = Math.max(s.press, this.#press(c));
           if (!s.moved && !this.#hasLeft(s, c)) continue;
           s.moved = true;
-          s.stroke.to(...surface.locate(...at(c)), this.#press(c));
+          s.stroke.curveTo(...surface.locate(...at(c)), this.#press(c));
         }
         this.#studio.hand.move(this.#press(e), s.stroke.angle);
       }
@@ -124,7 +124,8 @@ export class PointerPainter {
     const end = (e: PointerEvent) => {
       const s = this.#stroke;
       if (s?.pointerId !== e.pointerId) return;
-      if (!s.moved && !onTap(s.stroke.x!, s.stroke.y)) s.stroke.dab(s.press);
+      if (s.moved) s.stroke.finish();
+      else if (!onTap(s.stroke.x!, s.stroke.y)) s.stroke.dab(s.press);
       this.#stroke = null;
       if (e.pointerType === 'touch') this.#stage.pointer = null;
       onEnd(s.held);
