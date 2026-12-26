@@ -19,9 +19,14 @@ export function createStudio() {
   const studio = new Studio<Keeper>({canvas, palette, settings, say}),
     {painting, hand, course, player} = studio,
     mixing = studio.palette.surface;
-  mixing.board = Board.for(mixing); // without it, the palette draws itself on its own canvas
-  mixing.picture.element.id = 'pal';
-  mixing.picture.element.ariaLabel = 'Mixing palette';
+  mixing.board = Board.for(mixing);
+  mixing.solid = settings.get('palette3d');
+  // the palette has a canvas for each view, and the page contains one of them at a time
+  const views = mixing.board ? [palette, mixing.board.element] : [palette];
+  for (const view of views) {
+    view.id = 'pal';
+    view.ariaLabel = 'Mixing palette';
+  }
   studio.keeper = new Keeper({library: new Library(), painting, course, settings, say});
 
   const stage = new Stage(studio);
@@ -50,10 +55,11 @@ export function createStudio() {
       if (studio.strokeAdvice) say(studio.strokeAdvice);
     },
   });
-  pointers.attach(mixing.picture.element, mixing, {
-    onEnd: () => studio.endMixing(),
-    onTap: (x, y) => studio.takePaint(x, y),
-  });
+  for (const view of views)
+    pointers.attach(view, mixing, {
+      onEnd: () => studio.endMixing(),
+      onTap: (x, y) => studio.takePaint(x, y),
+    });
 
   addEventListener('visibilitychange', () => {
     if (document.hidden) studio.keeper.save();

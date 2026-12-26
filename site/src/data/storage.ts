@@ -23,6 +23,8 @@ export interface Settings {
   press: number;
   /** "Mix it yourself" */
   mix: boolean;
+  /** show the palette in 3D, where the browser can */
+  palette3d: boolean;
   /** id of the open painting */
   current: string | null;
   /** which panels beside the canvas are open, on wide screens */
@@ -37,6 +39,7 @@ export const SETTINGS: Settings = {
   step: 0,
   press: 50,
   mix: false,
+  palette3d: true,
   current: null,
   panels: {lesson: true, brush: true},
   view: {},

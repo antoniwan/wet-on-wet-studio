@@ -553,7 +553,11 @@ def check_board(b, url):
             covered = p.js("""() => { const all = [...document.querySelectorAll('#names button')], box = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() };
               return all.filter((e, i) => i % 7 < 6 && box(e).right > box(all[i + 1]).left + 1).map(e => e.innerText) }""")
             assert not covered, f'names run into the next one on a {name}{mode}: {covered}'
-            p.page.screenshot(path=OUT / f'palette-3d-{name}{mode}.png')
+            p.click('[data-c="red"]'); p.wait(200)
+            for view in ('3d', 'flat'):   # the buttons below the palette
+                wide = p.js("() => { const s = strip.getBoundingClientRect(), b = [...strip.querySelectorAll('button')].map(e => e.getBoundingClientRect()); return b[0].width > 0 && b.every((r, i) => r.right <= (b[i + 1]?.left ?? s.right) + 1 && r.left >= s.left) }")
+                p.page.screenshot(path=OUT / f'palette-{view}-{name}{mode}.png'); assert wide, f'the buttons below the {view} palette do not fit on a {name}{mode}'
+                p.click('#solid'); p.wait(300)
         p.click('#zen'); p.wait(300)
         if name != 'laptop': p.close(); continue
         # a tap on a pile, above its name, and a stroke in the free space
@@ -565,6 +569,13 @@ def check_board(b, url):
         m.move(*at(.35, .75)); m.down(); m.move(*at(.6, .8), steps=5); p.wait(300); m.up(); mixed = shot(); assert mixed != clean, 'a stroke on the palette does not show'
         p.click('#wash'); m.click(*at(.45, .77)); p.wait(200); assert load() > 0 and 'Bright Red' in mix(), f'a tap on the stroke gave {mix()}'
         used = shot(); p.click('#scrape'); assert shot() != used; p.click('#scrape'); assert shot() == used, 'the palette did not come back'
+        # the flat view shows the same paint, the brush works in it, and the choice is kept
+        p.click('#wash'); p.click('#solid'); p.wait(300); assert p.page.locator('.solid').count() == 0 and p.page.locator('canvas#pal').count() == 1 and shot() != used
+        p.page.screenshot(path=OUT / 'palette-flat.png'); pile = p.page.locator('[data-c="pblue"]').bounding_box(); m.click(pile['x'] + pile['width'] / 2, pile['y'] - 12); p.wait(200); assert 'Blue' in mix(), f'a tap on a pile in the flat view gave {mix()}'
+        r = p.page.locator('#pal').bounding_box(); before = shot(); m.move(*at(.35, .72)); m.down(); m.move(*at(.6, .78), steps=5); m.up(); assert shot() != before, 'a stroke in the flat view does not show'
+        p.click('#solid'); p.wait(300); assert p.page.locator('.solid canvas#pal').count() == 1; used, r = shot(), p.page.locator('#pal').bounding_box(); assert used != clean
+        p.click('#solid'); p.go(); assert p.page.locator('#pal').count() == 1 and p.page.locator('.solid').count() == 0, 'the flat view was not kept'
+        p.click('#solid'); p.wait(300); used = shot()
         # the browser may take the graphics processor away, for example from a page in the background
         p.js('() => { window.lost = gl3.getExtension("WEBGL_lose_context"); lost.loseContext() }'); p.wait(200); p.js('() => lost.restoreContext()'); p.wait(500)
         assert shot() == used, 'the palette was not drawn again after the graphics processor was lost'
