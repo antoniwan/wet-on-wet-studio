@@ -1,0 +1,117 @@
+# The brushes, a field guide
+
+Eight tools live in the jar: six brushes and two knives. Between them they have 921 bristles, if we agree to call the edge of a knife a row of very stiff ones. (The engine does.)
+
+![Each tool's mark with the whole tool, with a corner and as taps, painted by the studio's engine on dry canvas](images/brushes.jpg)
+
+Every mark above was made by the real paint engine on dry canvas. Keys `1` to `8` pick the tools in this order.
+
+## The residents
+
+### 1. The 2-inch background brush
+
+*Three hundred bristles and no interest in detail.*
+
+It does skies. It does water. Washed clean, it does the most important job in the building, which is making everyone else's hard edges go away. It drags more wet paint than any other brush, so whatever you put it near will be softened, including the thing you had just finished.
+
+**Give it:** big areas, blending, mist, reflections. **Keep it away from:** the snow.
+
+### 2. The 1-inch landscape brush
+
+*The 2-inch brush's sensible younger sibling.*
+
+Half the width and noticeably less smudgy. It paints the distant trees by the lake and the hills at dusk: things that should have a shape, but not a personality.
+
+**Give it:** far-off trees, hills. **Keep it away from:** leaves you intend to count.
+
+### 3. The 1-inch round brush
+
+*Never quite touches down with everything it has.*
+
+When it taps, only about a third of its bristles land, and never the same third. That is a dreadful quality in a paint roller and a perfect one in a bush.
+
+**Give it:** taps, dark first and light on top. **Keep it away from:** straight lines.
+
+### 4. The No. 6 fan brush
+
+*Spread out, clumpy, and proud of it.*
+
+Its bristles sit in little bunches along an arc. Tap with the corner for clouds, use the edge for a tree trunk, then tap your way down for branches. One brush, one evergreen.
+
+**Give it:** evergreens and cloud tops. **Keep it away from:** blending. It leaves tracks.
+
+### 5. The No. 6 filbert
+
+*Employed at last.*
+
+A small oval brush with good manners and a firm load of paint. It spent two whole lessons waiting in the jar. Then Winter cabin needed a tree trunk and four fence posts, and it has not stopped talking about it.
+
+**Give it:** trunks, posts, anything about half an inch wide. **Keep it away from:** the sky. It would try.
+
+### 6. The No. 2 script liner
+
+*Nine bristles. That's all of them.*
+
+Long thin lines and your signature. It needs thinned paint, because thin sticks to thick and firm does not. It barely disturbs what is underneath, which makes it the only tool here with tact.
+
+**Give it:** thinned paint, your name. **Keep it away from:** the sky, unless you have all week.
+
+### 7. The No. 10 knife
+
+*The big eraser that isn't one.*
+
+Two inches of steel. It lays a slab of paint, and when it is clean it lifts most of what it passes over, about 85% in one pass. Mountain lake sends you to it when the sky has gone wrong. Winter cabin uses it for a whole snowy roof in one stroke, and Forest waterfall to clear the way for the water. It still prefers being the hero.
+
+### 8. The No. 5 knife
+
+*Cuts mountains. Then puts snow on them.*
+
+Smaller, with crisp edges. Press hard and it lays solid rock. Barely touch, and the paint breaks over the canvas and leaves gaps, which is exactly what snow on a ridge looks like. It also draws the bright line where water meets land.
+
+**Give it:** peaks, snow, water lines. **Keep it away from:** your nerves. The light touch takes practice.
+
+## How to hold them
+
+| You choose | What it does |
+|---|---|
+| **Full** | The whole tool touches |
+| **Corner** | Only one end touches. For clouds, small shapes and tiny amounts of strong paint |
+| **Edge** | A brush turned to its thin side, for trunks. Knives do not have it: they are already an edge |
+| **Pressure** | How many bristles arrive, and how much they leave. A light touch wakes only the longest ones. Under a knife, it leaves gaps |
+| **Angle** | Left alone, flat brushes, the filbert and the knives turn with your hand. The round, the fan and the liner stay level |
+
+Lessons show how to hold the tool in blue on the brush drawing, but do not set it for you. Nobody reaches over and sets a real brush, either.
+
+## Care and feeding
+
+- **`W` washes.** A clean brush blends. A brush you *think* is clean paints a grey smear through a cloud.
+- **`R` reloads** the last paint you had, exactly as you had it.
+- **Paint runs out**, on purpose. Skies fade because of it.
+- **A mix is a mess you meant.** Tap a pile to load, tap another to add to it, or stir them together on the palette with a stroke.
+
+## Vital statistics
+
+This is what `site/src/data/tools.ts` says, and the file wins if we disagree. Sizes are on a canvas of 24 by 18 inches, at 50 px to the inch.
+
+| Key | Tool | Width | Bristles | One load lasts | Drag | Lift | Share that lands in a tap | Turns with the hand |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 2-inch background | 100 px | 300 | 950 px | 0.86 | 0.10 | 0.50 | yes |
+| 2 | 1-inch landscape | 50 px | 130 | 700 px | 0.70 | 0.10 | 0.50 | yes |
+| 3 | 1-inch round | 54 px | 150 | 520 px | 0.35 | 0.08 | 0.34 | no |
+| 4 | No. 6 fan | 84 px | 110 | 520 px | 0.35 | 0.08 | 0.70 | no |
+| 5 | No. 6 filbert | 24 px | 60 | 420 px | 0.35 | 0.08 | 0.80 | yes |
+| 6 | No. 2 script liner | 4 px | 9 | 700 px | 0.06 | 0.03 | 1.00 | no |
+| 7 | No. 10 knife | 100 px | 110 | 420 px | 0.10 | 0.85 | 1.00 | yes |
+| 8 | No. 5 knife | 46 px | 52 | 320 px | 0.10 | 0.85 | 1.00 | yes |
+
+*Drag* is the share of colour pulled along in one pass, and *lift* the share of wet paint picked up. Pressure changes the share that lands in a tap.
+
+To retune a tool, change its values there before touching the calculations in `engine/brush.ts`, then look at the lesson pictures. The same brush paints everybody's mountains.
+
+## The paints
+
+Thirteen tubes and a pot:
+
+Titanium White, Phthalo Blue, Prussian Blue, Midnight Black, Van Dyke Brown, Dark Sienna, Alizarin Crimson, Bright Red, Indian Yellow, Cadmium Yellow, Yellow Ochre, Sap Green, Phthalo Green, and **liquid white**, which is the slippery coat that makes all of this possible.
+
+White barely whispers. Yellow Ochre is mild. Nearly all the dark ones shout, and Midnight Black shouts loudest: use Corner, take a little, and then take less than that. Why they win every argument is in [How the paint paints](PAINT.md#why-blue-and-yellow-make-green).
