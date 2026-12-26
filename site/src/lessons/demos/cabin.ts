@@ -1,5 +1,5 @@
 import type {Point} from '../../data/lessons/common.ts';
-import {band, blendUp, evergreen, type Demo, type DemoScript} from '../demo.ts';
+import {crossSky, evergreen, taper, wisp, type Demo, type DemoScript} from '../demo.ts';
 
 const SLOPE = Math.atan2(70, 65); // of the roof
 
@@ -18,9 +18,37 @@ function farTrees(D: Demo, kit: number, base: number, low: number, high: number,
 /* What each step of Winter cabin paints, by step id. D.kit(0) is the first kit of that step in data/lessons/cabin.ts. */
 export const cabinDemos: Record<string, DemoScript> = {
   sky(D) {
-    for (const y of [500, 430, 360]) band(D, 0, y, 36, 0.5);
-    for (const y of [285, 215, 140, 65, 0]) band(D, 1, y, 40, 0.5);
-    blendUp(D, 2, 460);
+    // the light is low, behind the cabin
+    crossSky(D, 480, 3, 4, (x, y) => Math.floor(((500 - y) / 500 + Math.abs(x - 780) / 2600 + 0.05 * Math.sin(x / 130)) * 4.2 - 0.35));
+    // long thin clouds, lit from below
+    const C: [x: number, y: number, half: number, high: number, rise: number][] = [
+      [820, 306, 250, 15, 16],
+      [520, 250, 190, 12, 14],
+      [1030, 214, 170, 12, 14],
+      [340, 336, 170, 9, 8],
+      [720, 158, 140, 9, 12],
+      [900, 376, 170, 8, 4],
+    ];
+    for (const c of C)
+      for (const [dx, dy, m] of [
+        [0, 0, 1],
+        [-c[2] * 0.25, 9, 0.6],
+        [c[2] * 0.2, -9, 0.5],
+      ]) {
+        D.kit(3);
+        wisp(D, c[0] + dx, c[1] + dy, c[2] * m, c[3], c[4] * m, 0.3);
+      }
+    for (const [x, y, half, , rise] of C) {
+      D.kit(4);
+      D.line(
+        [
+          [x - half * 1.1, y + rise + 6],
+          [x, y + 4],
+          [x + half * 1.1, y - rise + 2],
+        ],
+        0.3,
+      );
+    }
   },
   woods(D) {
     farTrees(D, 0, 560, 70, 170, 0.6);
@@ -93,14 +121,46 @@ export const cabinDemos: Record<string, DemoScript> = {
       if (x % 3 === 0) D.reload();
     }
     D.reload();
-    // boards
-    for (let y = 516; y < 612; y += 13) {
-      D.kit(2);
-      for (let x = 724; x <= 880; x += 40) D.dab(x, y, 0.7, {angle: 0});
-      for (let x = 595; x <= 665; x += 46) D.dab(x, y + 2, 0.7, {angle: 0});
+    // light on the logs: thin lines, broken where the liner skips
+    for (let y = 514; y < 616; y += 12) {
+      for (const [x0, x1, dy] of [
+        [703, 888, 0],
+        [572, 676, 2],
+      ]) {
+        D.kit(2);
+        D.line(
+          [
+            [x0, y + dy],
+            [(x0 + x1) / 2, y + dy + D.jitter(1.2)],
+            [x1, y + dy],
+          ],
+          0.25 + 0.2 * D.random(),
+        );
+      }
     }
   },
   roof(D) {
+    // the chimney stands behind the roof
+    for (const x of [796, 808]) {
+      D.kit(2);
+      D.line(
+        [
+          [x, 392],
+          [x, 440],
+        ],
+        1,
+        {angle: 0, part: 'corner'},
+      );
+    }
+    D.kit(1);
+    D.line(
+      [
+        [802, 386],
+        [802, 394],
+      ],
+      1,
+      {angle: 0},
+    );
     D.kit(0);
     D.line(
       [
@@ -144,16 +204,33 @@ export const cabinDemos: Record<string, DemoScript> = {
       {angle: 0, part: 'corner'},
     );
     D.kit(3);
-    for (const x of [760, 830]) {
+    for (const x of [752, 764, 828, 840]) {
       D.line(
         [
           [x, 536],
-          [x, 566],
+          [x, 570],
         ],
         1,
         {angle: 0, part: 'corner'},
       );
       D.reload();
+    }
+    for (const x of [758, 834]) {
+      D.kit(4);
+      D.line(
+        [
+          [x, 536],
+          [x, 571],
+        ],
+        0.6,
+      );
+      D.line(
+        [
+          [x - 14, 552],
+          [x + 14, 552],
+        ],
+        0.6,
+      );
     }
   },
   snow(D) {
@@ -188,7 +265,7 @@ export const cabinDemos: Record<string, DemoScript> = {
     for (let row = 0; row < 3; row++)
       for (let x = -10; x < 1220; x += 17) {
         if (x > 596 && x < 654) continue;
-        D.dab(x + D.jitter(5), 606 + row * 16 + 8 * Math.sin(x * 0.017) + D.jitter(4), 0.7, {angle: D.jitter(0.3)});
+        D.dab(x + D.jitter(5), 606 + row * 16 + 8 * Math.sin(x * 0.017) + D.jitter(4), 0.6, {angle: D.jitter(0.9)});
         if (n++ % 9 === 8) D.reload();
       }
     // soften the lower side of the bank
@@ -220,58 +297,92 @@ export const cabinDemos: Record<string, DemoScript> = {
         for (let t = 0; t <= 1.001; t += 0.125)
           p.push([x0 + (x1 - x0) * (1 - r * 0.12) * t, y + r * 15 - h * Math.sin(t * Math.PI) + 12 * t]);
         mound(1, p, 0.5 - r * 0.12);
+        if (r === rows - 1)
+          mound(
+            2,
+            p.map(([x, y]) => [x, y + 10] as Point),
+            0.3,
+          );
       }
   },
   bareTree(D) {
+    /** The upper side of a limb, where snow stays. */
+    const ledges: Point[][] = [];
+    // a limb gets thinner, bends, and divides until it is a twig
+    const limb = (x: number, y: number, a: number, l: number, w: number) => {
+      const p: Point[] = [[x, y]],
+        bend = D.jitter(0.16);
+      let [X, Y, A] = [x, y, a];
+      for (let i = 0; i < 4; i++) {
+        A += bend + D.jitter(0.13) - A * 0.05; // back toward the light
+        X += (Math.sin(A) * l) / 4;
+        Y -= (Math.cos(A) * l) / 4;
+        p.push([X, Y]);
+      }
+      const end = w * 0.62;
+      D.kit(1);
+      if (w > 2.6) taper(D, p, w, end, 0.75);
+      else D.line(p, Math.max(0.1, w * 0.16));
+      if (w > 2.2 && Math.abs(a) > 0.4) ledges.push(p.map(([q, r]) => [q, r - w * 0.5 - 1]));
+      if (w < 0.8 || l < 12) return;
+      const side = D.random() < 0.5 ? 1 : -1;
+      limb(X, Y, A + side * (0.16 + 0.2 * D.random()), l * (0.76 + 0.12 * D.random()), end);
+      limb(X, Y, A - side * (0.42 + 0.35 * D.random()), l * (0.6 + 0.16 * D.random()), end * 0.7);
+      if (w > 1.6) limb(p[2][0], p[2][1], a - side * (0.6 + 0.4 * D.random()), l * 0.55, Math.min(1.9, end));
+      if (w > 4) limb(p[3][0], p[3][1], a + side * (0.7 + 0.4 * D.random()), l * 0.55, 1.9);
+    };
+    const TRUNK: Point[] = [
+      [434, 672],
+      [438, 610],
+      [433, 550],
+      [440, 490],
+      [436, 440],
+    ];
     D.kit(0);
-    D.line(
-      [
-        [437, 668],
-        [441, 570],
-        [435, 490],
-      ],
-      0.6,
-      {angle: 0},
-    );
-    D.line(
-      [
-        [440, 668],
-        [442, 590],
-      ],
-      0.6,
-      {angle: 0},
-    );
-    const branch = (x: number, y: number, a: number, l: number, press: number) => {
-      const bend = D.jitter(0.25),
-        x1 = x + Math.sin(a) * l * 0.5,
-        y1 = y - Math.cos(a) * l * 0.5,
-        x2 = x1 + Math.sin(a + bend) * l * 0.5,
-        y2 = y1 - Math.cos(a + bend) * l * 0.5;
+    for (const [d, y] of [
+      [-7, 672],
+      [7, 674],
+      [0, 672],
+    ]) {
       D.reload();
       D.line(
         [
-          [x, y],
-          [x1, y1],
-          [x2, y2],
+          [434 + d * 1.7, y],
+          [437 + d, 630],
+          [434 + d * 0.7, 560],
         ],
-        press,
+        0.55,
+        {angle: 0},
       );
-      if (l < 20) return;
-      branch(x2, y2, a + bend + 0.3 + D.random() * 0.25, l * (0.62 + D.random() * 0.18), press * 0.8);
-      branch(x2, y2, a + bend - 0.3 - D.random() * 0.25, l * (0.62 + D.random() * 0.18), press * 0.8);
-    };
+    }
     D.kit(1);
-    for (const [y, a, l] of [
-      [492, 0.05, 84],
-      [500, -0.4, 70],
-      [516, 0.55, 66],
-      [540, -0.8, 54],
-      [556, 0.8, 44],
-    ])
-      branch(437, y, a, l, 0.9);
+    taper(D, TRUNK, 34, 15, 0.8);
+    limb(438, 446, 0.1, 86, 13);
+    limb(436, 462, -0.5, 82, 10);
+    limb(440, 492, 0.72, 76, 9);
+    limb(434, 528, -0.95, 66, 7);
+    limb(438, 556, 1.05, 46, 5);
+    // light on the bark, on the side of the cabin
+    for (let i = 0; i < 44; i++) {
+      const y = 662 - 214 * D.random(),
+        half = 15 - (662 - y) * 0.034,
+        x = 436 + half * (1.5 * D.random() - 0.6);
+      D.kit(2);
+      D.line(
+        [
+          [x, y],
+          [x + D.jitter(2), y - 8 - 20 * D.random()],
+        ],
+        0.35,
+      );
+    }
+    for (const p of ledges) {
+      D.kit(3);
+      D.line(p.slice(0, 4), 0.7);
+    }
     // snow covers its base
-    D.kit(2);
-    for (let i = 0; i < 9; i++) D.dab(416 + i * 6, 668 + D.jitter(3), 0.6, {angle: D.jitter(0.3)});
+    D.kit(4);
+    for (let i = 0; i < 12; i++) D.dab(404 + i * 6, 676 + D.jitter(3), 0.5, {angle: D.jitter(0.3)});
   },
   fence(D) {
     const posts: [x: number, y: number, h: number][] = [

@@ -7,9 +7,9 @@ What changed for people who use the studio, newest first. How versions are numbe
 New:
 
 - Three lessons, each with a demo, guides, remedies and tips for real paint:
-  - Winter cabin, 10 steps: snow on evergreens, a cabin painted with the knife, a bare tree and a fence
-  - Forest waterfall, 9 steps: light between trees, rock faces, falling water and foam
-  - Ocean wave, 9 steps: evening clouds, a wave with light in the water, foam and a beach
+  - Winter cabin, 10 steps: an evening sky with thin clouds, snow on evergreens, a cabin painted with the knife, a bare tree and a fence
+  - Forest waterfall, 11 steps: light between trees, ledges of rock, falling water, foam, ripples and a near tree
+  - Ocean wave, 10 steps: evening clouds, a wave with light in the water, foam, wet sand and beach grass
 
 Changed:
 

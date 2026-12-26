@@ -14,7 +14,7 @@ It is meant for a MacBook touchpad, a mouse on Windows 11, and a finger on an iP
 
 - **Paint:** eight tools, thirteen paints and liquid white, on a canvas of 2400 x 1800 pixels, in five sizes. Undo and redo.
 - **Palette:** in 3D or flat, and it says what each mix is made of.
-- **Lessons:** Mountain lake (10 steps), Evening glow (6), Winter cabin (10), Forest waterfall (9) and Ocean wave (9), with demos, guides, finished-step pictures, remedies and a print page. Free painting besides.
+- **Lessons:** Mountain lake (10 steps), Evening glow (6), Winter cabin (10), Forest waterfall (11) and Ocean wave (10), with demos, guides, finished-step pictures, remedies and a print page. Free painting besides.
 - **Paintings:** as many as the browser will hold, with names, folders, sorting and picture download. The palette, the brushes and the last undo steps survive a reload.
 - **Room to work:** panels that close, zen mode, zoom, and layouts for phone, touchpad and mouse.
 - **Pens:** pressure, palm rejection, and an eraser end that is a clean brush. Read "Not verified" before promising this to anyone.

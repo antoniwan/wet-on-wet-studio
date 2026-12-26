@@ -1,357 +1,613 @@
 import type {Point} from '../../data/lessons/common.ts';
-import {bush, crissCross, halves, heightAt, type Demo, type DemoScript} from '../demo.ts';
+import {bush, crosses, halves, heightAt, taper, type Demo, type DemoScript} from '../demo.ts';
 
-/** Strokes along an oval around the light: crisscross, or smooth with `size` 0. */
-function ring(D: Demo, kit: number, rx: number, ry: number, press: number, size = 26) {
-  for (const side of [1, -1]) {
+/** The middle of the light. */
+const SUN: Point = [610, 215];
+const LIP = 392, // where the water starts to fall
+  LEDGE = 548,
+  POOL = 706;
+
+/** Crisscross strokes along an oval around the light. */
+function ring(D: Demo, kit: number, rx: number, press: number, size: number, gap = 58) {
+  const ry = rx * 0.78,
+    places: Point[] = [];
+  for (let a = 0.6 * D.random(), end = a + 2 * Math.PI; a < end; a += gap / Math.hypot(rx * Math.sin(a), ry * Math.cos(a))) {
+    const [x, y] = [SUN[0] + Math.cos(a) * rx + D.jitter(8), SUN[1] + Math.sin(a) * ry + D.jitter(8)];
+    if (x > -40 && x < 1240 && y > -40 && y < 700) places.push([x, y]);
+  }
+  crosses(D, kit, places, press, size);
+}
+/** Leaves tapped inside ovals: middle, half width, half height, number of taps. */
+function leaves(D: Demo, kit: number, press: number, places: [x: number, y: number, w: number, h: number, n: number][]) {
+  for (const [cx, cy, w, h, n] of places) {
     D.kit(kit);
-    const p: Point[] = [];
-    for (let a = -Math.PI / 2, i = 0; a < Math.PI / 2 + 0.1; a += 36 / Math.max(rx, ry), i++) {
-      const s = i % 2 ? size : -size;
-      p.push([600 + side * Math.cos(a) * (rx + s), 250 + Math.sin(a) * (ry + s)]);
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI * 2 * D.random(),
+        q = Math.sqrt(D.random());
+      D.dab(cx + Math.cos(a) * w * q, cy + Math.sin(a) * h * q, press, {angle: D.jitter(1.2)});
+      if (i % 10 === 9) D.reload();
     }
-    D.line(p, press);
   }
 }
-const LIP = 400, // where the water starts to fall
-  POOL = 700;
+/** The outline of both rock faces: the top edge, then the side next to the water (x by height). */
+const LEFT = {
+  top: [
+    [-10, 318],
+    [70, 306],
+    [150, 330],
+    [230, 338],
+    [300, 366],
+    [370, 372],
+    [430, 398],
+    [500, 408],
+  ] as Point[],
+  side: [
+    [400, 508],
+    [450, 522],
+    [500, 510],
+    [540, 520],
+    [560, 478],
+    [610, 492],
+    [660, 474],
+    [710, 440],
+    [770, 372],
+  ] as Point[],
+};
+const RIGHT = {
+  top: [
+    [690, 412],
+    [750, 398],
+    [810, 408],
+    [880, 380],
+    [960, 386],
+    [1050, 356],
+    [1130, 362],
+    [1210, 340],
+  ] as Point[],
+  side: [
+    [400, 690],
+    [450, 676],
+    [500, 690],
+    [545, 684],
+    [565, 728],
+    [620, 718],
+    [670, 740],
+    [715, 772],
+    [770, 846],
+  ] as Point[],
+};
+const isRock = (x: number, y: number, gap = 0) =>
+  x < 600 ? y > heightAt(LEFT.top, x) && x < heightAt(LEFT.side, y) - gap : y > heightAt(RIGHT.top, x) && x > heightAt(RIGHT.side, y) + gap;
+
+/** A rounded shape: middle of its base, width and height. */
 type Rock = [x: number, y: number, w: number, h: number];
-/** x and y of the middle of the base, width and height. */
+/** A slab of the rock face: the outer corner of its top, its width toward the water, its height, and how much its top slopes down. */
+type Slab = [x: number, y: number, w: number, h: number, slope: number];
+const FACE_LEFT: Slab[] = [
+  [-6, 372, 92, 120, 16],
+  [100, 392, 124, 78, 20],
+  [246, 408, 84, 104, 12],
+  [344, 424, 108, 62, 16],
+  [462, 436, 44, 96, 8],
+  [64, 508, 112, 96, 18],
+  [194, 500, 76, 132, 14],
+  [288, 540, 122, 74, 20],
+  [424, 520, 60, 118, 12],
+  [-10, 616, 96, 90, 14],
+  [104, 634, 128, 64, 20],
+  [250, 652, 88, 92, 14],
+  [352, 642, 104, 70, 16],
+  [30, 716, 120, 48, 14],
+  [176, 722, 84, 40, 10],
+];
+const FACE_RIGHT: Slab[] = [
+  [1206, 402, 104, 104, 18],
+  [1086, 414, 90, 132, 14],
+  [980, 432, 124, 70, 20],
+  [846, 440, 76, 112, 12],
+  [756, 452, 60, 80, 10],
+  [1196, 528, 130, 82, 20],
+  [1050, 568, 106, 78, 16],
+  [932, 534, 84, 124, 14],
+  [834, 578, 92, 70, 14],
+  [1206, 634, 90, 104, 14],
+  [1100, 668, 134, 72, 20],
+  [946, 680, 94, 70, 14],
+  [838, 664, 62, 86, 10],
+];
+/** The rocks that stand in the water. */
 const LOOSE: Rock[] = [
-  [452, 762, 120, 62],
-  [764, 770, 130, 66],
-  [566, 828, 120, 44],
-  [690, 858, 76, 30],
+  [444, 766, 150, 78],
+  [790, 778, 136, 70],
+  [352, 806, 96, 44],
+  [690, 822, 112, 46],
+  [880, 826, 82, 36],
 ];
-/** The top of the left rock face. The right one is its mirror image, moved a little. */
-const TOP: Point[] = [
-  [-10, 372],
-  [60, 356],
-  [130, 372],
-  [170, 400],
-  [240, 390],
-  [300, 408],
-  [345, 428],
-  [400, 420],
-  [450, 432],
-  [486, 452],
-];
-/** Its side, next to the water: x by height. */
-const SIDE: Point[] = [
-  [420, 494],
-  [470, 488],
-  [520, 502],
-  [570, 484],
-  [620, 492],
-  [670, 470],
-  [720, 452],
-  [780, 400],
-];
-const topOf = (x: number) => heightAt(TOP, x < 600 ? x : 1212 - x);
-const mirror = (x: number, side: number) => (side > 0 ? x : 1206 - x);
-const dome = (h: number, u: number) => h * Math.sqrt(1 - u * u * 0.9);
+const dome = (h: number, u: number) => h * Math.pow(1 - Math.abs(u) ** 2.6, 0.5);
+
+/** Light on a rock in the water: the strokes start at its rounded top and follow its side down. `lit` is 1 when the light comes from the right. */
+function light(D: Demo, [x, y, w, h]: Rock, lit: number) {
+  const pull = (kit: number, v: number, from: number, share: number, press: number) => {
+    const u = v * lit,
+      top = y - dome(h, u) + from;
+    D.kit(kit);
+    D.line(
+      [
+        [x + (u * w) / 2, top],
+        [x + (u * w) / 2 + u * 10, top + h * share * 0.5],
+        [x + (u * w) / 2 + u * 13, top + h * share],
+      ],
+      press,
+      {angle: u * 0.75 + D.jitter(0.08), part: 'corner'},
+    );
+  };
+  for (let v = -0.84; v < -0.3; v += 24 / w) pull(2, v, 8 + D.jitter(3), 0.42 + D.jitter(0.1), 0.33);
+  for (let v = -0.32; v < 0.86; v += 24 / w) pull(0, v, 6 + D.jitter(3), 0.5 + D.jitter(0.14), 0.36);
+  for (let v = 0.02; v < 0.8; v += 26 / w) pull(1, v, 3 + D.jitter(2), 0.24 + D.jitter(0.06), 0.4);
+}
+/** Light on a slab: its shadow side, its front, then its top edge. `lit` is 1 on the left face, where the light comes from the right. */
+function slab(D: Demo, [x, y, w, h, slope]: Slab, lit: number) {
+  const near = 1 - Math.min(1, Math.abs(x + (lit * w) / 2 - 600) / 640), // 1 next to the water
+    tilt = lit * Math.atan2(slope, w),
+    down = (kit: number, u: number, share: number, press: number) => {
+      const X = x + lit * u * w,
+        top = y + slope * u + 5 + D.jitter(4);
+      D.kit(kit);
+      D.line(
+        [
+          [X, top],
+          [X + lit * D.jitter(5), top + (h * share) / 2],
+          [X - lit * (2 + D.random() * 6), top + h * share],
+        ],
+        press,
+        {angle: tilt + D.jitter(0.12), part: D.random() < 0.6 ? 'corner' : 'full'},
+      );
+    };
+  for (let u = 0.02; u < 0.36; u += 19 / w) down(2, u, 0.62 + D.jitter(0.25), 0.3);
+  for (let u = 0.36; u < 0.98; u += 19 / w) down(0, u, 0.68 + D.jitter(0.3), 0.31 + D.jitter(0.03));
+  for (let u = 0.5; u < 0.98; u += 22 / w) if (D.random() < 0.35 + near) down(1, u, 0.2 + 0.34 * near * D.random(), 0.3 + 0.08 * near);
+  // the top edge catches the most light
+  D.kit(1);
+  D.line(
+    [
+      [x + lit * w * 0.3, y + slope * 0.3 + D.jitter(2)],
+      [x + lit * w * 0.7, y + slope * 0.7 - 2 + D.jitter(2)],
+      [x + lit * w, y + slope],
+    ],
+    0.35 + 0.3 * near,
+    {angle: tilt + 0.25 * lit, part: 'corner'},
+  );
+}
+/** The dark shape of a rock in the water. */
+function stone(D: Demo, kit: number, [x, y, w, h]: Rock) {
+  let n = 0;
+  D.kit(kit);
+  for (let u = -0.9; u <= 0.91; u += 18 / w) {
+    if (n++ % 4 === 3) D.reload();
+    D.line(
+      [
+        [x + (u * w) / 2, y - dome(h, u) + D.jitter(2)],
+        [x + (u * w) / 2, y + 3 - Math.abs(u) * 4],
+      ],
+      1,
+      {angle: u * 0.8, part: 'corner'},
+    );
+  }
+}
 
 /* What each step of Forest waterfall paints, by step id. D.kit(0) is the first kit of that step in data/lessons/falls.ts. */
 export const fallsDemos: Record<string, DemoScript> = {
   light(D) {
-    D.kit(0);
-    crissCross(D, 480, 720, 180, 330, 3, 0.5, 60);
-    ring(D, 0, 150, 120, 0.5);
-    ring(D, 0, 220, 175, 0.4);
-    ring(D, 1, 290, 230, 0.5);
-    ring(D, 1, 360, 285, 0.5);
-    for (const [rx, ry] of [
-      [430, 335],
-      [500, 385],
-      [570, 430],
-      [640, 470],
-      [720, 510],
-    ])
-      ring(D, 2, rx, ry, 0.55);
-    for (let rx = 160; rx < 720; rx += 45) ring(D, 3, rx, rx * 0.76, 0.4, 34);
-    for (let rx = 180; rx < 720; rx += 60) ring(D, 3, rx, rx * 0.76, 0.25, 0);
+    for (const r of [30, 105, 175]) ring(D, 0, r, 0.5, 36);
+    for (const r of [245, 315, 380]) ring(D, 1, r, 0.5, 36);
+    for (const r of [450, 520, 590, 660, 730]) ring(D, 2, r, 0.55, 36);
+    for (let r = 60; r < 770; r += 56) ring(D, 3, r, 0.4, 46, 62);
+    // the light once more, and one last light pass
+    for (const r of [20, 85]) ring(D, 0, r, 0.45, 34);
+    for (const r of [60, 140, 220]) ring(D, 3, r, 0.25, 50, 80);
+    // the lower rings: light strokes from side to side
+    for (let y = 430, i = 0; y < 640; y += 40, i++) {
+      const p: Point[] = [];
+      for (let x = -30; x <= 1230; x += 90) p.push([x, y + 14 * Math.sin(x / 190 + i * 1.7)]);
+      D.kit(3);
+      D.line(i % 2 ? p.reverse() : p, 0.3);
+    }
   },
   woods(D) {
-    const leaves = (k: number, places: [number, number, number, number, number][]) => {
-      for (const [cx, cy, w, h, n] of places) {
-        D.kit(k);
-        for (let i = 0; i < n; i++) {
-          const a = Math.PI * 2 * D.random(),
-            q = Math.sqrt(D.random());
-          D.dab(cx + Math.cos(a) * w * q, cy + Math.sin(a) * h * q, 0.5, {angle: Math.PI / 2 + D.jitter(0.6), part: 'corner'});
-          if (i % 12 === 11) D.reload();
-        }
-      }
-    };
-    leaves(0, [
-      [420, 330, 120, 90, 80],
-      [780, 330, 120, 90, 80],
-      [600, 385, 160, 36, 60],
-      [330, 130, 90, 70, 40],
-      [870, 130, 90, 70, 40],
+    leaves(D, 0, 0.5, [
+      [440, 345, 110, 60, 60],
+      [760, 350, 110, 55, 60],
+      [600, 385, 130, 26, 44],
+      [370, 190, 80, 90, 44],
+      [850, 200, 80, 90, 44],
     ]);
-    for (const [x, y0, lean, wide] of [
-      [318, -10, 10, 5],
-      [392, -10, -14, 2],
-      [452, -10, 12, 1],
-      [526, -10, -8, 0],
-      [690, -10, 10, 0],
-      [748, -10, -9, 1],
-      [826, -10, 14, 3],
-      [905, -10, -9, 5],
-    ] as const)
-      for (let d = 0; d <= wide; d += 1.5) {
-        D.kit(1);
-        D.line(
-          [
-            [x + lean + d * 0.5, y0],
-            [x + d * 0.8, 230],
-            [x - lean * 0.3 + d, 430],
-          ],
-          0.6,
-        );
-      }
-    D.kit(3);
-    for (let x = 330; x <= 880; x += 26) D.dab(x, 405 + D.jitter(14), 0.5, {angle: D.jitter(0.8)});
-    leaves(2, [
-      [220, 330, 150, 90, 90],
-      [985, 330, 150, 90, 90],
-      [60, 260, 110, 130, 70],
-      [1145, 260, 110, 130, 70],
-      [330, 400, 90, 36, 34],
-      [880, 400, 90, 36, 34],
-      [270, 90, 120, 70, 50],
-      [950, 80, 120, 70, 50],
+    // clean brush: turns the first leaves into mist
+    for (let x = 330, i = 0; x <= 900; x += 34, i++) {
+      if (i % 4 === 0) D.kit(3);
+      D.dab(x, 372 + D.jitter(26), 0.45, {angle: D.jitter(0.8)});
+    }
+    for (const [pts, wide] of [
+      [
+        [
+          [498, -10],
+          [492, 180],
+          [500, 410],
+        ],
+        3,
+      ],
+      [
+        [
+          [716, -10],
+          [726, 200],
+          [718, 410],
+        ],
+        4,
+      ],
+      [
+        [
+          [764, -10],
+          [756, 210],
+          [764, 410],
+        ],
+        2,
+      ],
+      [
+        [
+          [432, -10],
+          [446, 170],
+          [438, 400],
+        ],
+        7,
+      ],
+      [
+        [
+          [846, -10],
+          [834, 200],
+          [842, 400],
+        ],
+        8,
+      ],
+    ] as [Point[], number][]) {
+      D.kit(1);
+      taper(D, pts, wide * 0.55, wide * 1.2);
+    }
+    for (const p of [
+      [
+        [445, 180],
+        [470, 140],
+        [482, 96],
+      ],
+      [
+        [441, 120],
+        [416, 84],
+        [404, 40],
+      ],
+      [
+        [835, 190],
+        [806, 146],
+        [796, 100],
+      ],
+      [
+        [838, 130],
+        [866, 92],
+        [874, 50],
+      ],
+      [
+        [724, 150],
+        [706, 118],
+        [702, 84],
+      ],
+    ] as Point[][]) {
+      D.kit(1);
+      D.line(p, 0.5);
+    }
+    leaves(D, 2, 0.5, [
+      [330, 330, 110, 60, 56],
+      [905, 335, 110, 56, 56],
+      [240, 190, 130, 110, 80],
+      [985, 200, 120, 110, 80],
+      [300, 40, 150, 56, 54],
+      [930, 36, 150, 56, 54],
+      [90, 250, 110, 110, 60],
+      [1130, 260, 90, 110, 56],
     ]);
   },
   pool(D) {
-    for (let y = 650; y < 920; y += 26) halves(D, 0, y, 0.5);
-    for (let y = 660, i = 0; y < 900; y += 34, i++) {
-      D.kit(1);
+    for (let y = 676; y < 800; y += 30) halves(D, 0, y, 0.5);
+    for (let y = 800; y < 930; y += 30) halves(D, 1, y, 0.45);
+    // clean brush: crisscross where the two colours meet, then level strokes
+    for (const y of [770, 800, 830]) {
+      D.kit(3);
+      const p: Point[] = [];
+      for (let x = -40, i = 0; x <= 1240; x += 46, i++) p.push([x, y + (i % 2 ? 34 : -34)]);
+      D.line(p, 0.35);
+    }
+    // the light of the waterfall, pulled down into the water
+    for (let x = 505; x <= 715; x += 35) {
+      D.kit(2);
       D.line(
-        i % 2
-          ? [
-              [1230, y],
-              [-30, y],
-            ]
-          : [
-              [-30, y],
-              [1230, y],
-            ],
-        0.25,
+        [
+          [x, 690],
+          [x + D.jitter(4), 880 - Math.abs(x - 610) * 0.7],
+        ],
+        0.5,
+        {angle: 0},
       );
+    }
+    for (let y = 684, i = 0; y < 905; y += 30, i++) {
+      D.kit(3);
+      const p: Point[] = [
+        [-30, y],
+        [1230, y],
+      ];
+      D.line(i % 2 ? p.reverse() : p, 0.12);
     }
   },
   cliff(D) {
     D.kit(0);
     let n = 0;
-    for (const side of [1, -1])
-      for (let y0 = 340; y0 < 760; y0 += 60)
-        for (let x = 0; x < 500; x += 15) {
-          const X = mirror(x, side),
-            top = Math.max(topOf(X), y0) + D.jitter(5);
-          if (top > y0 + 60 || x > heightAt(SIDE, top + 30) - 8) continue;
+    for (const right of [false, true])
+      for (let y0 = 300; y0 < 770; y0 += 58)
+        for (let x = 0; x <= 520; x += 15) {
+          const X = right ? 1200 - x : x,
+            crown = heightAt(right ? RIGHT.top : LEFT.top, X),
+            top = Math.max(crown, y0) + D.jitter(5),
+            end = Math.min(y0 + 72, 768 + D.jitter(5));
+          if (top > y0 + 56 || !isRock(X, Math.max(top + 24, 400), 10)) continue;
           D.line(
             [
               [X, top],
-              [X + D.jitter(4), Math.min(y0 + 72, 770)],
+              [X + D.jitter(4), end],
             ],
             1,
-            {angle: side * 0.12 + D.jitter(0.25), part: x > 440 || top > y0 ? 'corner' : 'full'},
+            {
+              angle: (right ? 0.12 : -0.12) + D.jitter(0.3),
+              part: !isRock(X, Math.max(top + 24, 400), 50) || top > y0 + 8 ? 'corner' : 'full',
+            },
           );
           if (n++ % 3 === 2) D.reload();
         }
-    for (const side of [1, -1])
-      for (let x = 20; x <= 370; x += 40) {
-        D.kit(1);
-        D.line(
-          [
-            [mirror(x, side), 750],
-            [mirror(x, side) + D.jitter(3), 830 + D.jitter(16)],
-          ],
-          0.35,
-          {angle: 0},
-        );
-      }
+    for (let x = 20; x < 1200; x += 40) {
+      if (!isRock(x, 740, 20)) continue;
+      D.kit(1);
+      D.line(
+        [
+          [x, 752],
+          [x + D.jitter(3), 838 + D.jitter(20)],
+        ],
+        0.35,
+        {angle: 0},
+      );
+    }
     for (const [a, b] of [
-      [410, -30],
-      [790, 1230],
+      [440, -30],
+      [770, 1230],
     ])
-      for (let y = 780; y < 850; y += 30) {
+      for (let y = 784; y < 860; y += 24) {
         D.kit(1);
         D.line(
           [
             [a, y],
             [b, y],
           ],
-          0.12,
+          0.14,
         );
       }
   },
   water(D) {
-    for (let x = 530; x <= 680; x += 70) {
+    for (const [x, y0, y1] of [
+      [558, LIP, LEDGE],
+      [642, LIP, LEDGE],
+      [548, LEDGE, POOL],
+      [608, LEDGE, POOL],
+      [668, LEDGE, POOL],
+    ]) {
       D.kit(0);
       D.line(
         [
-          [x, LIP],
-          [x, POOL],
+          [x, y0],
+          [x, y1],
         ],
         1,
         {angle: 0},
       );
     }
-    for (let x = 494; x <= 712; x += 20) {
+    // pale blue behind the falling water, the upper part narrower than the lower
+    for (let x = 520; x <= 680; x += 20) {
       D.kit(1);
       D.line(
         [
-          [x, LIP + 4 + Math.abs(x - 600) * 0.06],
-          [x, POOL + 6],
+          [x, LIP + 4],
+          [x, LEDGE + 10],
+        ],
+        0.5,
+        {angle: 0},
+      );
+    }
+    for (let x = 492; x <= 724; x += 20) {
+      D.kit(1);
+      D.line(
+        [
+          [x, LEDGE],
+          [x, POOL + 8],
         ],
         0.5,
         {angle: 0},
       );
     }
     const fall = (x: number, y0: number, y1: number, out: number, press: number) => {
-      const p: Point[] = [[x - Math.sign(out) * 6, y0 - 5]];
+      const p: Point[] = [[x - Math.sign(out) * 5, y0 - 7]];
       for (let t = 0; t <= 1.001; t += 0.125) p.push([x + out * Math.sqrt(t), y0 + (y1 - y0) * t]);
       D.kit(2);
-      D.line(p, press, {part: 'edge', angle: 0.0});
+      D.line(p, press, {part: 'edge', angle: 0});
     };
-    for (let i = 0; i < 7; i++) fall(522 + i * 26 + D.jitter(5), LIP + 6, 548 + D.jitter(12), (i - 3) * 3, 0.3 + 0.15 * D.random());
-    for (let i = 0; i < 9; i++)
-      fall(500 + i * 25 + D.jitter(5), 562 + D.jitter(5), POOL + D.jitter(6), (i - 4) * 3, 0.3 + 0.15 * D.random());
-    // foam where the water lands: solid at the base, softer above
+    for (const [x, out, press] of [
+      [524, -7, 0.3],
+      [541, -4, 0.55],
+      [562, -2, 0.35],
+      [589, 1, 0.6],
+      [611, 1, 0.3],
+      [636, 3, 0.6],
+      [655, 4, 0.35],
+      [675, 7, 0.45],
+    ])
+      fall(x, LIP + 4 + D.jitter(3), LEDGE + D.jitter(12), out, press);
+    for (const [x, y, out, press] of [
+      [500, 566, -10, 0.45],
+      [519, 556, -8, 0.6],
+      [545, 552, -4, 0.3],
+      [606, 556, 0, 0.55],
+      [628, 550, 1, 0.3],
+      [650, 560, 3, 0.6],
+      [676, 558, 6, 0.4],
+      [698, 572, 8, 0.6],
+      [718, 580, 9, 0.4],
+    ])
+      fall(x, y, POOL + D.jitter(6), out, press);
+    // foam: a broken row on the ledge, a mound where the water lands
     D.kit(2);
-    for (let i = 0; i < 80; i++) {
-      const u = D.random() * 2 - 1;
-      D.dab(606 + u * 135, POOL + 14 - D.random() * 34 * (1 - u * u * 0.6), 0.6, {angle: D.jitter(1.2), part: 'corner'});
-      if (i % 10 === 9) D.reload();
-    }
-    D.kit(2);
-    for (let i = 0; i < 26; i++) {
-      D.dab(515 + i * 7, 556 + D.jitter(6), 0.4, {angle: D.jitter(1), part: 'corner'});
+    for (let i = 0; i < 34; i++) {
+      const x = 502 + i * 6.4;
+      D.dab(x, LEDGE + 8 + Math.sin(x / 23) * 9 + D.jitter(5), 0.4, {angle: D.jitter(1), part: 'corner'});
       if (i % 9 === 8) D.reload();
     }
-    D.kit(3);
-    for (let x = 480; x <= 735; x += 20) D.dab(x, POOL - 24 + D.jitter(8), 0.4, {angle: D.jitter(0.8)});
-    for (const [a, b, y] of [
-      [480, 740, 724],
-      [510, 700, 742],
-      [545, 670, 762],
-    ]) {
-      D.kit(2);
-      D.line(
-        [
-          [a, y],
-          [b, y],
-        ],
-        0.2,
-        {part: 'edge', angle: 0},
-      );
+    for (let i = 0; i < 110; i++) {
+      if (i % 10 === 0) D.kit(2);
+      const u = D.random() * 2 - 1;
+      D.dab(608 + u * 150, POOL + 16 - D.random() * 44 * (1 - u * u * 0.8), 0.55, {angle: D.jitter(1.2), part: 'corner'});
+    }
+    // mist
+    for (let x = 470, i = 0; x <= 750; x += 24, i++) {
+      if (i % 4 === 0) D.kit(3);
+      D.dab(x, POOL - 34 + D.jitter(10), 0.35, {angle: D.jitter(0.8)});
     }
   },
   rocks(D) {
-    // ledges in uneven rows. The side of each one next to the water is lit
-    for (const side of [1, -1])
-      for (let row = 0; row < 6; row++)
-        for (let x = 10 + (row % 2) * 46; x < 480; x += 84 + D.jitter(16)) {
-          const y = Math.max(topOf(mirror(x, side)) + 12, 420) + row * 56 + D.jitter(16);
-          if (y > 725 || x > heightAt(SIDE, y) - 34 || D.random() < 0.12) continue;
-          const tilt = side * (0.12 + D.jitter(0.2)),
-            wide = 1 + Math.floor(D.random() * 2.4);
-          for (let k = 0; k <= wide; k++) {
-            const X = mirror(x + k * 17, side),
-              l = (34 + D.random() * 26) * (1 - k * 0.18);
-            if (x + k * 17 > heightAt(SIDE, y) - 22) break;
-            D.kit(0);
-            D.line(
-              [
-                [X, y + k * 5],
-                [X + side * 5, y + k * 5 + l],
-              ],
-              0.3 + D.random() * 0.14,
-              {angle: tilt, part: k % 2 ? 'corner' : 'full'},
-            );
-          }
-          D.kit(1);
-          D.line(
-            [
-              [mirror(x - 26, side), y + 8],
-              [mirror(x - 34, side), y + 50 + D.jitter(12)],
-            ],
-            0.32,
-            {angle: -side * 0.5},
-          );
-        }
-    for (const [x, y, w, h] of LOOSE) {
-      for (let u = -0.92; u <= 0.93; u += 14 / w) {
-        D.kit(2);
-        D.line(
-          [
-            [x + (u * w) / 2, y - dome(h, u) + D.jitter(2)],
-            [x + (u * w) / 2, y + 4],
-          ],
-          1,
-          {angle: u * 0.8, part: 'corner'},
-        );
-      }
-      const lit = x < 600 ? 1 : -1;
-      for (const [k, u, share] of [
-        [1, -0.6, 0.5],
-        [0, 0, 0.35],
-        [0, 0.35, 0.5],
-        [0, 0.65, 0.5],
-      ] as const) {
-        const v = u * lit,
-          top = y - dome(h, v);
-        D.kit(k);
-        D.line(
-          [
-            [x + (v * w) / 2, top + 6],
-            [x + (v * w) / 2 + v * 14, top + 6 + h * share],
-          ],
-          0.42,
-          {angle: v * 0.8, part: 'corner'},
-        );
-      }
-      D.kit(3);
-      D.line(
-        [
-          [x - w * 0.55, y + 4],
-          [x + w * 0.55, y + 4],
-        ],
-        0.6,
-        {angle: 0},
-      );
+    for (const r of FACE_LEFT) slab(D, r, 1);
+    for (const r of FACE_RIGHT) slab(D, r, -1);
+    for (const r of LOOSE) {
+      stone(D, 3, r);
+      light(D, r, r[0] < 610 ? 1 : -1);
     }
   },
-  leaves(D) {
-    const L: Rock[] = [
-      [60, 372, 110, 60],
-      [215, 392, 100, 46],
-      [345, 402, 80, 36],
-      [432, 436, 56, 34],
-      [60, 850, 150, 110],
-      [220, 900, 150, 80],
-    ];
-    const R: Rock[] = [
-      [1150, 358, 110, 60],
-      [1000, 378, 100, 46],
-      [865, 396, 80, 36],
-      [776, 434, 56, 34],
-      [1145, 850, 150, 110],
-      [985, 905, 150, 80],
+  ripples(D) {
+    const arc = (kit: number, x: number, y: number, w: number, sag: number, press: number) => {
+      const p: Point[] = [];
+      for (let t = -1; t <= 1.01; t += 0.2) p.push([x + (t * w) / 2, y + sag * (1 - t * t) + D.jitter(0.8)]);
+      D.kit(kit);
+      D.line(p, press);
+    };
+    for (const [x, y, w] of LOOSE) {
+      arc(0, x, y + 2, w * 1.12, 5, 0.8);
+      arc(0, x + w * 0.1, y + 11, w * 0.8, 4, 0.4);
+    }
+    for (let i = 0; i < 16; i++) {
+      const y = 736 + i * 8.6,
+        spread = 60 + (y - 730) * 1.1;
+      arc(0, 612 + D.jitter(spread), y, 26 + D.random() * 70, 2, 0.2 + 0.25 * D.random());
+    }
+  },
+  tree(D) {
+    const T: Point[] = [
+      [150, 360],
+      [158, 280],
+      [150, 190],
+      [164, 90],
+      [158, -20],
     ];
     D.kit(0);
-    for (const b of [...L, ...R]) bush(D, ...b, 40, 0.8);
-    [...L, ...R].forEach(([x, y, w, h], i) => {
-      D.kit(i % 3 === 1 ? 2 : 1);
-      for (let n = 0; n < 20; n++) {
-        const a = 0.3 + 2.5 * D.random(),
-          q = 0.45 + 0.55 * D.random();
-        D.dab(x + Math.cos(a) * w * q * 0.9, y - Math.sin(a) * h * q, 0.5, {angle: D.jitter(1.2)});
-        if (n % 5 === 4) D.reload();
+    taper(D, T, 54, 30, 0.9);
+    D.kit(0);
+    taper(
+      D,
+      [
+        [156, 170],
+        [210, 120],
+        [262, 96],
+        [320, 40],
+      ],
+      14,
+      5,
+    );
+    D.kit(0);
+    taper(
+      D,
+      [
+        [156, 220],
+        [104, 170],
+        [70, 110],
+        [20, 80],
+      ],
+      13,
+      5,
+    );
+    // bark: broken lines on the side of the light
+    for (let i = 0; i < 60; i++) {
+      const y = 350 - D.random() * 360,
+        x = heightAt(
+          [...T].reverse().map(([a, b]) => [b, a] as Point),
+          y,
+        ),
+        side = D.random() ** 0.7;
+      D.kit(1);
+      D.line(
+        [
+          [x - 6 + side * 24, y],
+          [x - 7 + side * 24 + D.jitter(2), y - 14 - D.random() * 30],
+        ],
+        0.3 + 0.4 * side,
+      );
+    }
+    leaves(D, 2, 0.6, [
+      [60, 40, 110, 60, 60],
+      [200, 20, 110, 46, 50],
+      [330, 26, 70, 40, 30],
+      [30, 130, 60, 40, 26],
+      [290, 90, 50, 26, 16],
+    ]);
+    leaves(D, 3, 0.5, [
+      [90, 24, 90, 40, 26],
+      [226, 14, 90, 30, 26],
+      [340, 18, 56, 30, 18],
+      [40, 118, 46, 26, 12],
+      [298, 80, 40, 18, 9],
+    ]);
+  },
+  leaves(D) {
+    const TOPS: Rock[] = [
+      [40, 330, 90, 64],
+      [150, 350, 84, 50],
+      [250, 360, 80, 54],
+      [345, 388, 74, 44],
+      [428, 408, 60, 38],
+      [488, 424, 32, 24],
+      [1160, 368, 96, 62],
+      [1050, 378, 84, 52],
+      [945, 400, 82, 50],
+      [850, 406, 72, 46],
+      [768, 418, 62, 36],
+      [706, 428, 34, 22],
+    ];
+    const LOW: Rock[] = [
+      [40, 900, 170, 130],
+      [190, 920, 130, 80],
+      [1170, 900, 170, 140],
+      [1020, 925, 130, 76],
+    ];
+    D.kit(0);
+    for (const b of [...TOPS, ...LOW]) bush(D, ...b, Math.round((b[2] * b[3]) / 130) + 12, 0.8);
+    // moss on the shoulders of a few boulders
+    const crown = (kit: number, [x, y, w, h]: Rock, n: number, press: number) => {
+      const lit = x < 600 ? 1 : -1;
+      D.kit(kit);
+      for (let i = 0; i < n; i++) {
+        const a = Math.PI / 2 - lit * (0.35 + D.jitter(0.95)),
+          q = 0.55 + 0.42 * D.random();
+        D.dab(x + Math.cos(a) * w * q, y - Math.sin(a) * h * q, press, {angle: D.jitter(1.2)});
+        if (i % 6 === 5) D.reload();
       }
-    });
+    };
+    TOPS.forEach((b, i) => crown(i % 5 === 1 ? 2 : 1, b, Math.round(b[2] / 4), 0.5));
+    LOW.forEach((b, i) => crown(i % 2 ? 1 : 2, b, 30, 0.5));
   },
 };
