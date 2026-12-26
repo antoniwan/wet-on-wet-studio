@@ -20,7 +20,7 @@ const step = (s, i) => `<section><h2>${i + 1}. ${s.title}</h2>
   <dl>${fixList(s)}</dl>
   <p class="notes">Notes</p></section>`;
 
-document.title = `${lesson.name} - Wet-on-wet studio`;
+document.title = `${lesson.name} - Sky First`;
 $('sheet').innerHTML = `<h1>${lesson.name}</h1>
   <p>Mixes are given in parts. Pressure is the setting in the studio: 100% is firm. The studio's colours are approximate, so mix by eye.</p>
   <div class="columns"><div><h2>Brushes and knives</h2>${list(tools.map(id => TOOLS[id].name))}</div>

@@ -15,7 +15,7 @@ GOLDEN = ROOT / 'tests' / 'golden.json'
 TOLERANCE = 4   # of 255, per grid cell
 SETTLE = 1500   # ms: longer than the autosave delay
 ADDRESS = 'https://wet-on-wet-studio.vercel.app/'   # the public address and name: see "Search and link previews" in docs/ARCHITECTURE.md
-NAME = 'Wet-on-wet studio'
+NAME = 'Sky First'
 LAYERS = ['data', 'engine', 'lessons', 'studio', 'saves', 'ui']
 
 PIXELS = """() => { const c = document.getElementById('cv'), d = c.getContext('2d').getImageData(0, 0, 1200, 900).data; let s = 0;

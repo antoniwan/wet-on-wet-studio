@@ -1,4 +1,4 @@
-# Wet-on-wet studio
+# Sky First
 
 - Read HANDOFF.md before working, and docs/ARCHITECTURE.md before changing code.
 - Run with: `python3 -m http.server 8000 --directory site`
