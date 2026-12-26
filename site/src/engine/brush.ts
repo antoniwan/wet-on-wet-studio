@@ -275,8 +275,11 @@ export class Brush {
         b = i * 3,
         dragging = this.dragging[i];
       const deposit = flicks ? dabDeposit * this.uneven[i] : this.#depositRate * (0.5 + press * 0.9);
-      const pickup =
-        (flicks ? 0.02 : this.#pickupRate) * (surface.grab || 1) * (1 - Math.min(1, load * (knife ? 1.4 : 0.95))) * (0.4 + press);
+      // never more than all of it: a knife on the palette would otherwise leave less than no paint, and wrong colours
+      const pickup = Math.min(
+        1,
+        (flicks ? 0.02 : this.#pickupRate) * (surface.grab || 1) * (1 - Math.min(1, load * (knife ? 1.4 : 0.95))) * (0.4 + press),
+      );
       const smear = (flicks ? T.smear * 0.13 : this.#smearRate * (0.55 + press * 0.7)) * (1 - 0.6 * Math.min(1, load));
       let laid = 0,
         lifted = 0,
