@@ -1,13 +1,16 @@
-import {useEffect, useLayoutEffect, useReducer, useRef, useState, type FocusEvent, type KeyboardEvent} from 'react';
+import {useLayoutEffect, useReducer, useRef, useState, type FocusEvent, type KeyboardEvent} from 'react';
 import {GROUPS, NAME_LENGTH, PICKER_FROM, SORTS} from '../data/paintings.ts';
 import type {Settings} from '../data/storage.ts';
 import {lessonName} from '../lessons/index.ts';
 import {arrange, folders, plan, type Section} from '../saves/arrange.ts';
 import {sizeOf, type PaintingRecord} from '../saves/library.ts';
 import {keysOf} from '../typed.ts';
-import {IconButton} from './components/button.tsx';
+import {Button, IconButton} from './components/button.tsx';
+import {Field} from './components/field.tsx';
 import {useStudio} from './context.ts';
 import {ratioOf} from './numbers.ts';
+import {DeletePaintingDialog, EditPaintingDialog} from './painting-dialogs.tsx';
+import {PaintingPicture} from './painting-picture.tsx';
 import {useRefocus} from './use-refocus.ts';
 import {useWatch} from './use-watch.ts';
 
@@ -16,96 +19,16 @@ const nameOf = (record: PaintingRecord) => record.name || lessonName(record.less
 
 const LONGEST_PRESS = 1000; // ms to wait for a button to be let go
 
-/** The picture of a painting. It is read only when it comes near the screen. */
-function Picture({record}: {record: PaintingRecord}) {
-  const {id, updated} = record,
-    {library} = useStudio().studio.keeper,
-    image = useRef<HTMLImageElement>(null),
-    [url, setUrl] = useState<string>();
-  useEffect(() => {
-    let wanted = true;
-    const near = new IntersectionObserver(
-      entries => {
-        if (!entries.some(e => e.isIntersecting)) return;
-        near.disconnect();
-        library.picture(id).then(
-          found => {
-            if (wanted && found) setUrl(found);
-          },
-          () => {},
-        );
-      },
-      {root: image.current!.closest('#paintings'), rootMargin: '400px'},
-    );
-    near.observe(image.current!);
-    return () => {
-      wanted = false;
-      near.disconnect();
-    };
-  }, [library, id, updated]);
-  return <img ref={image} data-picture={id} src={url} alt="" {...sizeOf(record)} />;
-}
-
-interface TextFieldProps {
-  value: string;
-  /** Called when the visitor has finished typing. Gives false if the text was not kept. */
-  onCommit: (value: string) => Promise<boolean>;
-  data: Record<`data-${string}`, string>;
-  className?: string;
-  label?: string;
-  placeholder?: string;
-  list?: string;
-  autoFocus?: boolean;
-}
-/** A text that is kept when the field loses the focus. Enter leaves the field. */
-function TextField({value, onCommit, data, label, ...rest}: TextFieldProps) {
+/** The name of a folder, as a heading that can be edited. It is kept when the field loses the focus.
+    @param onRename gives false if the name was not kept */
+function FolderName({folder, onRename}: {folder: string; onRename: (name: string) => Promise<boolean>}) {
   const commit = async ({currentTarget: field}: FocusEvent<HTMLInputElement>) => {
-    const text = field.value.trim();
-    field.value = text;
-    if (text !== value && !(await onCommit(text))) field.value = value;
+    const name = field.value.trim();
+    field.value = name;
+    if (name !== folder && !(name && (await onRename(name)))) field.value = folder;
   };
-  return <input {...data} {...rest} aria-label={label} defaultValue={value} maxLength={NAME_LENGTH} onBlur={commit} />;
-}
-
-type EditField = 'name' | 'folder';
-interface EditorProps {
-  record: PaintingRecord;
-  canGroup: boolean;
-  deleting: boolean;
-  onEdit: (field: EditField, value: string) => Promise<boolean>;
-  onDeleting: (on: boolean) => void;
-  onDelete: () => void;
-}
-function Editor({record, canGroup, deleting, onEdit, onDeleting, onDelete}: EditorProps) {
-  const {id, name, folder} = record;
-  const field = (key: EditField, label: string, value: string, extra: Partial<TextFieldProps>) => (
-    <label>
-      {label}
-      <TextField key={value} value={value} onCommit={text => onEdit(key, text)} data={{'data-id': id, 'data-field': key}} {...extra} />
-    </label>
-  );
   return (
-    <div className="editor">
-      {field('name', 'Name', name, {placeholder: nameOf(record)})}
-      {canGroup && field('folder', 'Folder', folder, {placeholder: 'None', list: 'folders'})}
-      {deleting ? (
-        <div className="row">
-          <span>Delete this painting? This cannot be undone.</span>
-          <button data-act="really" data-id={id} className="danger" onClick={onDelete}>
-            Delete
-          </button>
-          <button data-act="cancel" autoFocus onClick={() => onDeleting(false)}>
-            Cancel
-          </button>
-        </div>
-      ) : (
-        <div>
-          <button data-act="delete" data-id={id} onClick={() => onDeleting(true)}>
-            Delete painting
-          </button>
-        </div>
-      )}
-    </div>
+    <input className="folder" aria-label="Folder name" data-folder={folder} defaultValue={folder} maxLength={NAME_LENGTH} onBlur={commit} />
   );
 }
 
@@ -118,17 +41,14 @@ export function Gallery({onNew, onClose}: {onNew: () => void; onClose: () => voi
     dialog = useRef<HTMLDialogElement>(null),
     list = useRef<HTMLDivElement>(null),
     [chosen, setChosen] = useState(() => settings.get('view')),
-    [editing, setEditing] = useState<string | null>(null),
-    [deleting, setDeleting] = useState(false),
+    [asked, setAsked] = useState<{id: string; about: 'edit' | 'delete'} | null>(null),
     released = useRef(Promise.resolve()),
     [, redraw] = useReducer((n: number) => n + 1, 0);
   useWatch(keeper);
   useLayoutEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal();
   }, []);
-  const focus = useRefocus(list, ['data-act', 'data-id', 'data-field', 'data-folder'], was =>
-    was.dataset.act === 'cancel' ? ['[data-act=delete]'] : was.dataset.act === 'really' ? ['[data-act=edit]'] : [],
-  );
+  const focus = useRefocus(list, ['data-act', 'data-id', 'data-folder'], () => ['[data-act=edit]']);
 
   // typing and then pressing a button changes the field first: the list may only move once that press has done its work
   const onPress = () => {
@@ -151,18 +71,12 @@ export function Gallery({onNew, onClose}: {onNew: () => void; onClose: () => voi
     return kept;
   };
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key !== 'Enter' || !(e.target instanceof HTMLInputElement)) return;
-    e.preventDefault(); // or the button that gets the focus is pressed too
-    const {id} = e.target.dataset;
-    // leaving the field saves it
-    if (id) list.current?.querySelector<HTMLElement>(`[data-act="edit"][data-id="${id}"]`)?.focus();
-    else e.target.blur();
+    if (e.key === 'Enter' && e.target instanceof HTMLInputElement) e.target.blur(); // leaving the field saves it
   };
   const remove = async (id: string) => {
     await studio.deletePainting(id);
     if (library.all.length < PICKER_FROM) dialog.current?.close();
-    setEditing(null);
-    setDeleting(false);
+    redraw();
   };
   const choose = (choice: Settings['view']) => {
     const view = {...settings.get('view'), ...choice};
@@ -189,7 +103,7 @@ export function Gallery({onNew, onClose}: {onNew: () => void; onClose: () => voi
             studio.openPainting(id);
           }}
         >
-          <Picture record={record} />
+          <PaintingPicture record={record} />
         </button>
         <div className="caption">
           <span>
@@ -199,29 +113,10 @@ export function Gallery({onNew, onClose}: {onNew: () => void; onClose: () => voi
               {open ? ' · open' : ''}
             </small>
           </span>
-          <button
-            data-act="edit"
-            data-id={id}
-            aria-expanded={editing === id}
-            aria-label={`Edit ${name}`}
-            onClick={() => {
-              setEditing(editing === id ? null : id);
-              setDeleting(false);
-            }}
-          >
+          <Button kind="quiet" data-act="edit" data-id={id} aria-label={`Edit ${name}`} onClick={() => setAsked({id, about: 'edit'})}>
             Edit
-          </button>
+          </Button>
         </div>
-        {editing === id && (
-          <Editor
-            record={record}
-            canGroup={view.canGroup}
-            deleting={deleting}
-            onEdit={(field, value) => change(library.edit(id, {[field]: value}))}
-            onDeleting={setDeleting}
-            onDelete={() => remove(id)}
-          />
-        )}
       </article>
     );
   };
@@ -229,17 +124,7 @@ export function Gallery({onNew, onClose}: {onNew: () => void; onClose: () => voi
     <section key={title}>
       {title && (
         <h3>
-          {folder ? (
-            <TextField
-              className="folder"
-              label="Folder name"
-              value={folder}
-              data={{'data-folder': folder}}
-              onCommit={async name => (await change(library.renameFolder(folder, name || folder))) && name !== ''}
-            />
-          ) : (
-            title
-          )}{' '}
+          {folder ? <FolderName folder={folder} onRename={name => change(library.renameFolder(folder, name))} /> : title}{' '}
           <span className="note">{records.length}</span>
         </h3>
       )}
@@ -247,48 +132,70 @@ export function Gallery({onNew, onClose}: {onNew: () => void; onClose: () => voi
     </section>
   );
 
+  const record = records.find(r => r.id === asked?.id);
+  const answered = (answer: string) => {
+    setAsked(null);
+    if (answer && asked) {
+      if (asked.about === 'edit') setAsked({...asked, about: 'delete'});
+      else remove(asked.id);
+    }
+  };
+
   return (
-    <dialog id="gallery" ref={dialog} aria-labelledby="galleryt" onClose={onClose}>
-      <div id="gbar">
-        <h2 id="galleryt">Paintings</h2>
-        <span className="note" id="gcount">
-          {records.length} paintings
-        </span>
-        <label id="gsortl" hidden={!view.canSort}>
-          Sort <Choice id="gsort" all={SORTS} value={view.sort} onChange={sort => choose({sort})} />
-        </label>
-        <label id="ggroupl" hidden={!view.canGroup}>
-          Group <Choice id="ggroup" all={GROUPS} value={view.group} onChange={group => choose({group})} />
-        </label>
-        <button
-          id="gnew"
-          onClick={() => {
-            dialog.current?.close();
-            onNew();
+    <>
+      <dialog id="gallery" ref={dialog} aria-labelledby="galleryt" onClose={onClose}>
+        <div id="gbar">
+          <h2 id="galleryt">Paintings</h2>
+          <span className="note" id="gcount">
+            {records.length} paintings
+          </span>
+          {view.canSort && (
+            <Field label="Sort" inline>
+              <Choice id="gsort" all={SORTS} value={view.sort} onChange={sort => choose({sort})} />
+            </Field>
+          )}
+          {view.canGroup && (
+            <Field label="Group" inline>
+              <Choice id="ggroup" all={GROUPS} value={view.group} onChange={group => choose({group})} />
+            </Field>
+          )}
+          <Button
+            id="gnew"
+            onClick={() => {
+              dialog.current?.close();
+              onNew();
+            }}
+          >
+            <span>
+              New<span className="w"> canvas</span>
+            </span>
+          </Button>
+          <IconButton id="gclose" icon="close" label="Close" onClick={() => dialog.current?.close()} />
+        </div>
+        <div
+          id="paintings"
+          ref={list}
+          data-size={records.length <= 2 ? 'few' : records.length <= 6 ? 'some' : 'many'}
+          onPointerDown={e => {
+            if (!e.button) onPress();
           }}
+          onKeyDown={onKeyDown}
+          {...focus}
         >
-          New<span className="w"> canvas</span>
-        </button>
-        <IconButton id="gclose" icon="close" label="Close" onClick={() => dialog.current?.close()} />
-      </div>
-      <div
-        id="paintings"
-        ref={list}
-        data-size={records.length <= 2 ? 'few' : records.length <= 6 ? 'some' : 'many'}
-        onPointerDown={e => {
-          if (!e.button) onPress();
-        }}
-        onKeyDown={onKeyDown}
-        {...focus}
-      >
-        <datalist id="folders">
-          {folders(records).map(f => (
-            <option key={f} value={f} />
-          ))}
-        </datalist>
-        {arrange(records, view, nameOf).map(section)}
-      </div>
-    </dialog>
+          {arrange(records, view, nameOf).map(section)}
+        </div>
+      </dialog>
+      {record && asked?.about === 'edit' && (
+        <EditPaintingDialog
+          record={record}
+          unnamed={lessonName(record.lesson)}
+          folders={view.canGroup ? folders(records) : null}
+          onSave={text => library.edit(record.id, text)}
+          onClose={answered}
+        />
+      )}
+      {record && asked?.about === 'delete' && <DeletePaintingDialog record={record} name={nameOf(record)} onClose={answered} />}
+    </>
   );
 }
 

@@ -2,8 +2,8 @@ import type {AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode} from 'react'
 import {Icon, type IconName} from './icon.tsx';
 
 interface Look {
-  /** `primary` is the main action, at most one in a dialog. `danger` is for an action that cannot be undone. */
-  kind?: 'primary' | 'danger';
+  /** `primary` is the main action, at most one in a dialog. `quiet` has no background until the pointer is over it. `danger` is for an action that cannot be undone. */
+  kind?: 'primary' | 'quiet' | 'danger';
   icon?: IconName;
   children: ReactNode;
 }

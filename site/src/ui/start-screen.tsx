@@ -85,7 +85,7 @@ export function StartScreen({onBegin, onPaintings, onClose}: StartScreenProps) {
       <div
         className="starting"
         onKeyDown={e => {
-          if (e.key === 'Enter') e.preventDefault(); // it would press the first button of the form, which is Close
+          if (e.key === 'Enter') e.preventDefault(); // it would press the first button at the bottom
         }}
       >
         {painting.touched && <p className="note">The current painting stays saved.</p>}
