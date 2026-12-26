@@ -2,19 +2,24 @@ import type {AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode} from 'react'
 import {Icon, type IconName} from './icon.tsx';
 
 interface Look {
-  /** `primary` is the main action, at most one in a dialog. `quiet` has no background until the pointer is over it. `danger` is for an action that cannot be undone. */
+  /** `primary` is the main action, at most one in a dialog or panel. `quiet` has no background until the pointer is over it. `danger` is for an action that cannot be undone. */
   kind?: 'primary' | 'quiet' | 'danger';
   icon?: IconName;
   children: ReactNode;
 }
+interface Switch {
+  /** Only for a button that switches something on and off. */
+  on?: boolean;
+}
 const classes = (kind: Look['kind']) => (kind ? `button ${kind}` : 'button');
 
-/** An action, named by a verb. In a dialog, its value is the answer that the dialog closes with. */
-export function Button({kind, icon, children, ...rest}: Look & ButtonHTMLAttributes<HTMLButtonElement>) {
+/** An action, named by a verb. In a dialog, its value is the answer that the dialog closes with. Where there is little room,
+    the style sheet can hide the words and leave the icon: screen readers still read them. */
+export function Button({kind, icon, on, children, ...rest}: Look & Switch & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button {...rest} className={classes(kind)}>
-      {icon && <Icon name={icon} />}
-      {children}
+    <button {...rest} className={classes(kind)} aria-pressed={on}>
+      {icon && <Icon name={icon} filled={on || kind === 'primary'} />}
+      <span>{children}</span>
     </button>
   );
 }
@@ -24,20 +29,20 @@ export function ButtonLink({kind, icon, children, ...rest}: Look & AnchorHTMLAtt
   return (
     <a {...rest} className={classes(kind)}>
       {icon && <Icon name={icon} />}
-      {children}
+      <span>{children}</span>
     </a>
   );
 }
 
-interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface IconButtonProps extends Switch, ButtonHTMLAttributes<HTMLButtonElement> {
   icon: IconName;
   /** What the button does, for screen readers and as a tooltip. */
   label: string;
 }
-export function IconButton({icon, label, ...rest}: IconButtonProps) {
+export function IconButton({icon, label, on, ...rest}: IconButtonProps) {
   return (
-    <button {...rest} className="icon-button" aria-label={label} title={label}>
-      <Icon name={icon} />
+    <button title={label} aria-pressed={on} {...rest} className="icon-button" aria-label={label}>
+      <Icon name={icon} filled={on} />
     </button>
   );
 }

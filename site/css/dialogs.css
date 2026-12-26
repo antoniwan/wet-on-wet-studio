@@ -4,16 +4,17 @@ dialog {
   color: var(--ink);
 }
 dialog::backdrop {
-  background: #000000b8;
+  background: #1c1c1e99;
 }
 .dialog {
   width: min(480px, calc(100vw - 32px));
   max-height: calc(100vh - 32px);
   max-height: calc(100dvh - 32px);
   padding: 0;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: 12px;
   overflow: hidden;
+  box-shadow: 0 20px 60px #0006;
 }
 .dialog.wide {
   width: min(640px, calc(100vw - 32px));
@@ -35,8 +36,7 @@ dialog::backdrop {
 }
 .dialog h2 {
   flex: 1;
-  font-size: 20px;
-  line-height: 1.2;
+  font-size: 25px;
 }
 .dialog h2:focus {
   outline: none;
@@ -186,7 +186,6 @@ dialog::backdrop {
     width: 100%;
     max-width: none;
     margin: auto 0 0;
-    border-width: 1px 0 0;
     border-radius: 12px 12px 0 0;
   }
   .dialog header {
@@ -208,8 +207,8 @@ dialog::backdrop {
   max-width: none;
   max-height: none;
   margin: 0;
-  border: 0;
   border-radius: 0;
+  background: var(--bg);
 }
 .starting {
   display: grid;
@@ -249,7 +248,7 @@ dialog::backdrop {
   gap: 12px;
 }
 .options label:has(:checked) {
-  background: var(--raised);
+  background: var(--selected);
   box-shadow: inset 0 0 0 2px var(--on);
 }
 .options label:has(:focus-visible) {
@@ -356,6 +355,12 @@ dialog::backdrop {
   align-items: center;
   padding: 10px 16px;
 }
+#gallery {
+  --raised: var(--selected);
+}
+#paintings h3 .note {
+  font-family: var(--text);
+}
 #gcount {
   margin-right: auto;
 }
@@ -376,7 +381,7 @@ dialog::backdrop {
   margin-top: 26px;
 }
 #paintings h3 {
-  font-size: 20px;
+  font: 500 22px/1.2 var(--title);
   margin-bottom: 10px;
   display: flex;
   gap: 8px;
@@ -400,9 +405,12 @@ dialog::backdrop {
   width: 100%;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: 2px;
   overflow: hidden;
-  background: var(--panel);
+  background: var(--canvas);
+  box-shadow:
+    0 2px 4px #0003,
+    0 10px 24px #0003;
 }
 .art img {
   display: block;
@@ -435,9 +443,9 @@ dialog::backdrop {
   color: var(--dim);
 }
 input.folder {
-  font-size: 20px;
-  font-weight: 600;
+  font: 500 22px/1.2 var(--title);
   border-color: transparent;
+  background: none;
   padding-left: 0;
   field-sizing: content;
   min-width: 120px;

@@ -1,31 +1,13 @@
+@import './tokens.css';
 /* Shared by privacy.html, legal.html and credits.html. Colours match index.html. */
-@font-face {
-  font-family: Jost;
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url(/fonts/jost-latin.woff2) format('woff2');
-}
-:root {
-  color-scheme: dark;
-  --bg: #1a1a1c;
-  --line: #434348;
-  --ink: #f3f1ec;
-  --dim: #b9b6b0;
-  --on: #8fc1ee;
-}
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--panel);
   color: var(--ink);
-  font:
-    17px/1.6 Jost,
-    'Century Gothic',
-    Futura,
-    sans-serif;
+  font: 17px/1.6 var(--text);
 }
 header,
 main,
@@ -64,15 +46,19 @@ a {
   outline: 3px solid var(--on);
   outline-offset: 2px;
 }
+h1,
+h2 {
+  font-family: var(--title);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
 h1 {
-  font-weight: 600;
-  font-size: 32px;
+  font-size: 38px;
   line-height: 1.15;
   margin: 24px 0 8px;
 }
 h2 {
-  font-weight: 600;
-  font-size: 21px;
+  font-size: 25px;
   line-height: 1.25;
   margin: 32px 0 8px;
 }

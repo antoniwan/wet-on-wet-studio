@@ -161,14 +161,13 @@ export function Gallery({onNew, onClose}: {onNew: () => void; onClose: () => voi
           )}
           <Button
             id="gnew"
+            icon="new"
             onClick={() => {
               dialog.current?.close();
               onNew();
             }}
           >
-            <span>
-              New<span className="w"> canvas</span>
-            </span>
+            New<span className="w"> canvas</span>
           </Button>
           <IconButton id="gclose" icon="close" label="Close" onClick={() => dialog.current?.close()} />
         </div>

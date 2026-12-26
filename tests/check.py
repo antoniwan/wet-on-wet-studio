@@ -105,7 +105,7 @@ def check_data_in_one_place():
         code = re.sub(r'/\*.*?\*/|(?<!:)//[^\n]*', '', f.read_text(), flags=re.S)
         for copy in copies: assert not re.search(copy, code), f'{f.relative_to(ROOT)} repeats {copy}, which belongs in site/src/data'
     ground = re.search(r"WHITE = '(#\w+)'", data('canvas.ts'))[1]
-    assert f'--canvas: {ground};' in (css / 'base.css').read_text(), 'the canvas colour in base.css is not the one in data/canvas.ts'
+    assert f'--canvas: {ground};' in (css / 'tokens.css').read_text(), 'the canvas colour in tokens.css is not the one in data/canvas.ts'
     ratios = set(re.findall(r'aspect-ratio: ([^;]+);', ''.join(f.read_text() for f in css.glob('*.css')))) - {'auto'}; assert ratios == {'4/3', '3/2', 'var(--ratio)'}, f'the shapes of the lesson pictures, the palette and the canvas in css/: {ratios}'
     wide, high = (int(re.search(rf'{k}: (\d+)', data('palette.ts'))[1]) for k in ('width', 'height')); assert wide * 2 == high * 3, 'the styles draw the palette 3 wide by 2 high'
     width, height = (int(re.search(rf'{k}: (\d+)', data('canvas.ts'))[1]) for k in ('width', 'height'))
@@ -289,7 +289,7 @@ def check_upgrade(b, url):
 def check_touch(b, url):
     p = Page(b, url, '/site/index.html', viewport={'width': 390, 'height': 664}, has_touch=True, is_mobile=True, device_scale_factor=2)
     p.js("""async () => { const {Brush} = await import('/site/src/engine/index.ts'); window.log = []; for (const n of ['touch', 'dab']) { const o = Brush.prototype[n]; Brush.prototype[n] = function (...a) { if (n === 'dab' || a[6]?.tap == null) log.push(n); return o.apply(this, a) } } }""")
-    p.page.tap('#pLesson .toPalette:visible'); p.page.tap('[data-c="red"]')
+    p.page.tap('[data-view=palette]'); p.page.tap('[data-c="red"]')
     r = p.page.locator('#cv').bounding_box(); x, y = r['x'] + 150, r['y'] + 120; cdp = p.context.new_cdp_session(p.page)
     touch = lambda kind, *pts: cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': a, 'y': d, 'id': i} for i, (a, d) in enumerate(pts)]})
     seen = lambda: p.js('() => { const l = log; log = []; return [l.filter(n => n === "dab").length, l.filter(n => n === "touch").length] }')
@@ -306,16 +306,15 @@ def check_touch(b, url):
 def check_screens(b, url):
     """The canvas and what you need next to it are on screen together, without scrolling."""
     need = {'palette': '#palbox', 'brush': '#set', 'lesson': '.kit'}
-    shown = {'palette': 'main .toPalette:visible', 'brush': '#toBrush', 'lesson': '#toLesson'}
+    tab_of = '[data-view={}]'.format
     for w, h in ((390, 664), (375, 553), (750, 342), (820, 1106)):
         p = Page(b, url, viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=2)
         p.page.tap('[data-l="lake"]'); p.page.tap('#next')
         for tab, thing in need.items():
-            if tab == 'lesson' and not p.page.is_visible('#pPalette'): p.page.tap(shown['palette'])
-            p.page.tap(shown[tab]); p.wait(100); p.page.screenshot(path=OUT / f'screen-{w}x{h}-{tab}.png')
-            c, t = p.page.locator('#cv').bounding_box(), p.page.locator(thing).first.bounding_box()
+            p.page.tap(tab_of(tab)); p.wait(100); p.page.screenshot(path=OUT / f'screen-{w}x{h}-{tab}.png')
+            c, t = p.page.locator('#cv').bounding_box(), p.page.locator(thing).first.bounding_box(); end = h if w > h else p.page.locator('#views').bounding_box()['y']
             assert c['y'] >= 0 and c['y'] + c['height'] <= h and c['width'] >= 280, f'canvas at {w}x{h}: {c}'
-            assert t['y'] + (min(t['height'], 44) if tab == 'lesson' else t['height']) <= h, f'{tab} at {w}x{h} needs scrolling: {t}'
+            assert t['y'] + (min(t['height'], 44) if tab == 'lesson' else t['height']) <= end + 1, f'{tab} at {w}x{h} needs scrolling: {t}'
             assert p.js('document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight'), f'the page scrolls at {w}x{h}'
         p.close()
     # on a phone, every step shows its demo button and the first two brushes to load
@@ -329,7 +328,7 @@ def check_screens(b, url):
             assert not hidden, f'{lesson}, {p.page.inner_text("#steps b")}: {hidden} need scrolling'
             if p.page.is_disabled('#next'): break
             p.page.tap('#next')
-    p.page.tap('.actions .toPalette'); assert p.page.is_visible('#palbox'), 'Palette in the lesson does not open the palette'
+    p.page.tap('[data-view=palette]'); assert p.page.is_visible('#palbox') and not p.page.is_visible('#pLesson'), 'the Palette tab does not open the palette'
     p.close()
     for name, w, h in (('macbook', 1512, 860), ('windows', 1920, 950), ('small-laptop', 1280, 680), ('zoom-125', 1210, 688), ('zoom-150', 1008, 573)):
         p = Page(b, url, viewport={'width': w, 'height': h})
@@ -514,7 +513,7 @@ def check_room(b, url):
         p.click('#toBrush'); assert p.page.is_visible('#set'); fits(p, 'zen mode, brush settings'); p.click('#pBrush .toPalette'); assert p.page.is_visible('#palbox') and not p.page.is_visible('#set')
         p.close()
     p = Page(b, url); p.click('[data-l="lake"]'); p.click('#next'); p.click('#lessonToggle'); p.click('#brushToggle'); p.go()
-    assert p.page.inner_text('#lessonToggle') == 'Show lesson' and not p.page.is_visible('#set'), 'closed panels were not kept'
+    assert p.page.get_attribute('#lessonToggle', 'aria-label') == 'Show lesson' and not p.page.is_visible('#set'), 'closed panels were not kept'
     p.click('.kit'); assert p.page.inner_text('#heldt').startswith('Loaded'), 'a colour in the closed lesson did not load the brush'
     p.click('#toBrush'); assert p.page.is_visible('#set'), 'the drawing of the brush did not open the settings'
     p.click('#lessonToggle'); assert p.page.is_visible('.reading'); p.click('[data-action="1"]'); assert p.page.get_attribute('[data-action="1"]', 'aria-current') == 'step'
@@ -545,7 +544,7 @@ def check_board(b, url):
     allow = lambda p: p.page.add_init_script(ALLOW_SLOW)
     for name, w, h in (('laptop', 1280, 680), ('phone', 390, 664), ('tall-phone', 390, 844), ('small-phone', 375, 553), ('phone-sideways', 750, 342)):
         p = Page(b, url, before=allow, viewport={'width': w, 'height': h}, has_touch=w < 900, is_mobile=w < 900)
-        if w < 900: p.click('main .toPalette:visible')
+        if w < 900: p.click('[data-view=palette]')
         p.wait(300); assert p.page.locator('.solid canvas#pal').count() == 1, 'the palette is not in 3D'
         for mode in ('', '-zen'):
             if mode: p.click('#zen'); p.wait(500)

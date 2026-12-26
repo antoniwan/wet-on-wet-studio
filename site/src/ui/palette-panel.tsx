@@ -2,6 +2,7 @@ import {memo, useCallback, useLayoutEffect, useRef, useState} from 'react';
 import {ABSORPTION, paintName, strength, type Board} from '../engine/index.ts';
 import {PALETTE} from '../data/palette.ts';
 import {PILES, type Pile} from '../studio/palette.ts';
+import {Button} from './components/button.tsx';
 import {useStudio} from './context.ts';
 import {mixInWords} from './mix-words.ts';
 import {useResize} from './use-resize.ts';
@@ -90,6 +91,8 @@ export function PalettePanel({values, onValues}: {values: boolean; onValues: () 
     stage.refresh();
   };
 
+  const resetName = palette.canRestore ? 'Restore palette' : 'Reset palette';
+
   const onBrush = () => {
     const colour = hand.brush.averageColour();
     return colour ? 'On the brush: ' + mixInWords({parts: hand.brush.averageParts(), colour}) : 'The brush is clean.';
@@ -99,26 +102,26 @@ export function PalettePanel({values, onValues}: {values: boolean; onValues: () 
 
   return (
     <section id="pPalette" aria-label="Palette">
-      <div id="palbox" className={(palette.touched ? 'used' : '') + (board ? ' solid' : '')}>
+      <div id="palbox" className={board ? 'solid' : ''}>
         <div id="board" ref={picture}>
           <Names board={board} shape={shape} onTake={take} />
         </div>
         <div id="strip">
           <p id="reading">{paint ? mixInWords(paint) : palette.touched ? onBrush() : HINT}</p>
-          <button id="own" aria-pressed={hand.mixing} disabled={!course.step} onClick={toggleMixing}>
+          <Button id="own" kind="quiet" icon="mix" title="Mix it yourself" on={hand.mixing} disabled={!course.step} onClick={toggleMixing}>
             Mix it yourself
-          </button>
-          <button id="values" aria-pressed={values} title="Show light and dark only (V)" onClick={onValues}>
+          </Button>
+          <Button id="values" kind="quiet" icon="values" title="Values: show light and dark only (V)" on={values} onClick={onValues}>
             Values
-          </button>
+          </Button>
           {surface.board && (
-            <button id="solid" aria-pressed={solid} title="Show the palette in 3D" onClick={toggleSolid}>
+            <Button id="solid" kind="quiet" icon="solid" title="Show the palette in 3D" on={solid} onClick={toggleSolid}>
               3D
-            </button>
+            </Button>
           )}
-          <button id="scrape" onClick={reset}>
-            {palette.canRestore ? 'Restore palette' : 'Reset palette'}
-          </button>
+          <Button id="scrape" kind="quiet" icon={palette.canRestore ? 'undo' : 'reset'} title={resetName} onClick={reset}>
+            {resetName}
+          </Button>
         </div>
       </div>
     </section>

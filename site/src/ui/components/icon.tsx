@@ -1,19 +1,70 @@
-/* Line icons on a grid of 20 by 20, drawn in the colour of the text. */
-const PATHS = {
-  close: 'M5 5l10 10M15 5L5 15',
-  right: 'M8 5l5 5-5 5',
-  down: 'M5 8l5 5 5-5',
-  up: 'M5 12l5-5 5 5',
-  warning: 'M10 3L2 17h16zM10 8v4M10 14.5v.1',
-  download: 'M10 3v9M6 8.5l4 4 4-4M4 16.5h12',
-};
-export type IconName = keyof typeof PATHS;
+import {
+  ArrowClockwiseIcon,
+  ArrowCounterClockwiseIcon,
+  ArrowUUpLeftIcon,
+  ArrowUUpRightIcon,
+  BookOpenTextIcon,
+  CaretDownIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  CaretUpIcon,
+  CircleHalfIcon,
+  CornersInIcon,
+  CornersOutIcon,
+  CubeIcon,
+  DownloadSimpleIcon,
+  EyedropperIcon,
+  ImageIcon,
+  ImagesIcon,
+  PaintBrushIcon,
+  PaletteIcon,
+  PathIcon,
+  PauseIcon,
+  PlayIcon,
+  PlusIcon,
+  QuestionIcon,
+  StopIcon,
+  WarningIcon,
+  DropIcon,
+  XIcon,
+} from '@phosphor-icons/react';
 
-/** Hidden from screen readers: the button or text beside it says what it means. */
-export function Icon({name}: {name: IconName}) {
-  return (
-    <svg className="icon" viewBox="0 0 20 20" aria-hidden="true">
-      <path d={PATHS[name]} />
-    </svg>
-  );
+/* The icons of the interface, from the Phosphor library. Each name says what the icon stands for here. */
+const ICONS = {
+  brush: PaintBrushIcon,
+  close: XIcon,
+  down: CaretDownIcon,
+  download: DownloadSimpleIcon,
+  finished: ImageIcon,
+  guides: PathIcon,
+  help: QuestionIcon,
+  left: CaretLeftIcon,
+  lesson: BookOpenTextIcon,
+  mix: EyedropperIcon,
+  new: PlusIcon,
+  paintings: ImagesIcon,
+  palette: PaletteIcon,
+  pause: PauseIcon,
+  play: PlayIcon,
+  redo: ArrowUUpRightIcon,
+  reload: ArrowClockwiseIcon,
+  reset: ArrowCounterClockwiseIcon,
+  right: CaretRightIcon,
+  solid: CubeIcon,
+  stop: StopIcon,
+  undo: ArrowUUpLeftIcon,
+  up: CaretUpIcon,
+  values: CircleHalfIcon,
+  warning: WarningIcon,
+  wash: DropIcon,
+  zen: CornersOutIcon,
+  zenOff: CornersInIcon,
+};
+export type IconName = keyof typeof ICONS;
+
+/** Hidden from screen readers: the button or text beside it says what it means.
+    @param filled the filled form, for a button that is on */
+export function Icon({name, filled = false}: {name: IconName; filled?: boolean}) {
+  const Shape = ICONS[name];
+  return <Shape className="icon" weight={filled ? 'fill' : 'regular'} aria-hidden="true" />;
 }
