@@ -14,9 +14,9 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The Sky First logo and name on a mountain lake painted in the studio">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/png" sizes="192x192" href="images/icon.png">
-<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css">
+<link rel="icon" type="image/png" sizes="192x192" href="/images/icon.png">
+<link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+<link rel="stylesheet" href="./css/pages.css">
 </head><body>
 <header><nav aria-label="Site"><a href="./">Studio</a><a href="privacy.html">Privacy</a><a href="legal.html">Legal</a><a href="credits.html" aria-current="page">Credits</a></nav></header>
 <main>
@@ -26,7 +26,7 @@
 <p>Anthropic does not sponsor or endorse this project.</p>
 
 <h2>How it was built</h2>
-<p>The studio is plain HTML, CSS and JavaScript. It uses no framework, no code libraries and no build step, so the files the browser loads are the files we edit.</p>
+<p>The studio is written in TypeScript. The buttons, panels and dialogs use React, a library for building interfaces. The paint program uses no library. A build tool, Vite, turns the TypeScript into the JavaScript that the browser loads. That JavaScript is not shortened, so it can be read in the browser's developer tools.</p>
 <ul>
 <li><strong>Canvas.</strong> The canvas is 1200 by 900 pixels and stands for 24 by 18 inches. For each pixel the program stores the paint's thickness and how much red, green and blue light it absorbs.</li>
 <li><strong>Mixing.</strong> Where paints meet, the program averages their light absorption, weighted by thickness. This is why blue and yellow make green instead of grey.</li>
@@ -41,6 +41,9 @@
 <h2>Where the design came from</h2>
 <p>Claude designed the interface and the paint simulation from its general training. No specific app was recorded as a source, so we cannot name one. Eight of the paint names were checked against a retail paint set. The other names and the on-screen colour values came from Claude's general knowledge and were not measured from real paint.</p>
 <p>Claude drew the logo with code: one brush stroke in the shape of an S. The picture shown when a link to the studio is shared is part of the finished Mountain lake demonstration, with the logo and the name added.</p>
+
+<h2>Software</h2>
+<p>The site includes <a href="https://react.dev">React</a>, copyright Meta Platforms, Inc. and affiliates. It is used under the <a href="REACT-LICENSE.txt">MIT License</a>.</p>
 
 <h2>Font</h2>
 <p>The text is set in Jost, copyright 2020 <a href="https://github.com/indestructible-type/Jost">The Jost Project Authors</a>, designed by Owen Earl. It is used under the <a href="fonts/OFL.txt">SIL Open Font License 1.1</a>.</p>

@@ -1,17 +1,21 @@
 # Sky First
 
-An oil painting simulator for practising wet-on-wet landscape painting in a browser. Plain HTML, CSS and JavaScript modules: no framework, no build step, no server code.
+An oil painting simulator for practising wet-on-wet landscape painting in a browser. Written in TypeScript, with React for the interface and Vite to build it. The paint engine uses no library, and there is no server code.
 
 Use it at https://wet-on-wet-studio.vercel.app
 
 ## Run
 
-    python3 -m http.server 8000 --directory site
+Needs Node.js 22.12 or later.
 
-Open http://localhost:8000. Opening `index.html` as a file does not work, because browsers do not load JavaScript modules that way.
+    npm ci
+    npm run dev
+
+Open the address it prints. `npm run build` checks the types and writes the site to `site/dist/`, and `npm run preview` serves that copy.
 
 ## Check
 
+    npm ci
     pip install playwright && playwright install chromium
     python3 tests/check.py
 
@@ -27,6 +31,6 @@ Open http://localhost:8000. Opening `index.html` as a file does not work, becaus
 
 ## License
 
-[MIT](LICENSE). The font Jost has its own license: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+[MIT](LICENSE). The font Jost and the React library have their own licenses: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 The privacy, legal and credits pages are in `site/`.

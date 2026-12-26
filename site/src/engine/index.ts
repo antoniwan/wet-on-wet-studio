@@ -1,0 +1,9 @@
+/* The paint engine's public face. It knows nothing about lessons, saving or the page. Paints and tools are in data/. */
+export {ABSORBANCE, CANVAS_KEY, cssColour, describeMix, difference, mix, paintName, PARTS, shares, strength} from './colour.ts';
+export {reseed} from './random.ts';
+export {Surface} from './surface.ts';
+export {ReliefSurface} from './relief.ts';
+export {Brush, EDGE_DEPTH, isKnife} from './brush.ts';
+export type {MixPart, PartKey, Rgb} from './colour.ts';
+export type {BrushPaint, PaintSample} from './brush.ts';
+export {Stroke} from './stroke.ts';

@@ -1,0 +1,31 @@
+/* The paints. Their order is the order in which mixes are recorded and paints are printed. */
+export interface Paint {
+  name: string;
+  hex: string;
+}
+
+export const PAINTS = {
+  white: {name: 'Titanium White', hex: '#fbfaf6'},
+  pblue: {name: 'Phthalo Blue', hex: '#07286b'},
+  prus: {name: 'Prussian Blue', hex: '#0d2140'},
+  black: {name: 'Midnight Black', hex: '#121116'},
+  vandyke: {name: 'Van Dyke Brown', hex: '#2c1a12'},
+  sienna: {name: 'Dark Sienna', hex: '#45200f'},
+  crimson: {name: 'Alizarin Crimson', hex: '#650a22'},
+  red: {name: 'Bright Red', hex: '#c92015'},
+  indian: {name: 'Indian Yellow', hex: '#e08e08'},
+  cad: {name: 'Cadmium Yellow', hex: '#f8ca08'},
+  ochre: {name: 'Yellow Ochre', hex: '#b9832e'},
+  sap: {name: 'Sap Green', hex: '#2d3d0e'},
+  pgreen: {name: 'Phthalo Green', hex: '#063a30'},
+} satisfies Record<string, Paint>;
+export type PaintKey = keyof typeof PAINTS;
+
+/** The key of the wet coat. Not a tube of paint, but it can be mixed like one. */
+export const LIQUID = 'liquid';
+export const LIQUID_WHITE: Paint = {name: 'Liquid white', hex: '#fcfbf8'};
+
+/** Everything that can go into a mix. */
+export type MixKey = PaintKey | typeof LIQUID;
+/** How many parts of each paint. The order is the order in which they are added up. */
+export type Mix = Partial<Record<MixKey, number>>;

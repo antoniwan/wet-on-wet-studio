@@ -1,7 +1,7 @@
 /* The page never scrolls: only the lesson text does.
    Wide: the canvas with the lesson below it on the left, the brush and the palette on the right.
    Compact (phones, and tablets held upright): the canvas, the brush in use, then the palette, the brush settings or
-   the lesson. js/ui/views.js sets data-show, which only matters here. */
+   the lesson. src/ui/app.tsx sets data-show, which only matters here. */
 body {
   height: 100vh;
   height: 100dvh;

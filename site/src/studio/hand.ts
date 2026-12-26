@@ -1,0 +1,168 @@
+import type {ToolPart} from '../data/hold.ts';
+import type {Kit} from '../data/lessons/common.ts';
+import type {ToolId} from '../data/tools.ts';
+import {Brush, isKnife, type BrushPaint, type PaintSample} from '../engine/index.ts';
+import {isReadyOnly} from '../lessons/index.ts';
+import {Observable} from '../observable.ts';
+import type {SettingsStore} from './settings.ts';
+
+/** Load added by one tap on the palette. */
+export const DIP = 0.32;
+/** With only a corner of the tool, a tap takes this share of a load: for strong paints. */
+export const SMALL_DIP = 1 / 8;
+
+/** The paint of a brush before and after a stroke. */
+export interface Held {
+  brush: Brush;
+  before: BrushPaint;
+  after: BrushPaint | null; // null until the stroke ends
+  was: object;
+}
+/** Some paint, and how much of a load it is. */
+export interface PaintLoad extends PaintSample {
+  amount: number;
+}
+
+/* What the painter is holding: which tool, how it is held, and what paint is on it. */
+export class Hand extends Observable {
+  tool: ToolId = 'two';
+  part: ToolPart = 'full';
+  angle: number | null = null; // radians, or null: the tool decides
+  pressure: number;
+  kit: Kit | null = null; // the lesson kit in use: what to aim for
+  mixing: boolean; // the learner mixes and washes, instead of taking up a finished mix
+  live: {press: number; angle: number} | null = null; // during a stroke
+  #settings: SettingsStore;
+  #brushes: Partial<Record<ToolId, Brush>> = {};
+  #lastLoad: BrushPaint | null = null; // the brush as it was when last loaded, for Reload
+  #states = new WeakMap<Brush, object>(); // per brush: a token for the paint it holds now, so that undo knows if it is still the same
+
+  constructor(settings: SettingsStore) {
+    super();
+    this.#settings = settings;
+    this.pressure = settings.get('press') / 100;
+    this.mixing = settings.get('mix');
+  }
+
+  get brush() {
+    return (this.#brushes[this.tool] ??= new Brush(this.tool));
+  }
+  get canReload() {
+    return this.#lastLoad != null;
+  }
+
+  pick(tool: ToolId) {
+    if (tool !== this.tool) {
+      this.tool = tool;
+      this.#lastLoad = null;
+      this.kit = null;
+    }
+    if (isKnife(tool) && this.part === 'edge') this.part = 'full';
+    this.notify();
+  }
+  hold(part: ToolPart) {
+    this.part = part;
+    this.notify();
+  }
+  turn(angle: number | null) {
+    this.angle = angle;
+    this.notify();
+  }
+  press(pressure: number) {
+    this.pressure = pressure;
+    this.#settings.set('press', Math.round(pressure * 100));
+    this.notify();
+  }
+
+  /** Takes up a lesson kit: right tool, washed, loaded. When the learner mixes, only the right tool. */
+  take(kit: Kit) {
+    this.pick(kit.tool);
+    this.kit = kit;
+    if (!this.mixing || isReadyOnly(kit)) {
+      this.brush.prepare(kit);
+      this.#lastLoad = kit.mix ? this.brush.snapshot() : null;
+      this.#changed();
+    }
+    this.notify();
+  }
+  /** No kit: free painting, or a step without one. */
+  leaveKit() {
+    this.kit = null;
+    this.notify();
+  }
+  setMixing(on: boolean) {
+    this.mixing = on;
+    this.#settings.set('mix', on);
+    this.notify();
+  }
+  /** The mix to aim for, {paintKey: parts}, or null. */
+  get target() {
+    return this.mixing && this.kit?.mix && !isReadyOnly(this.kit) ? this.kit.mix : null;
+  }
+
+  /* A stroke. begin() gives the record that undo and redo use to give the brush its paint back. They do so only if
+     the brush was not washed or loaded since, because that was the painter's own choice. */
+  begin(press: number): Held {
+    this.live = {press, angle: this.angle ?? 0};
+    const {brush} = this;
+    if (!this.#states.has(brush)) this.#changed();
+    return {brush, before: brush.snapshot(), after: null, was: this.#states.get(brush)!};
+  }
+  /** The stroke in progress has moved on. Does not notify: the page redraws on every move anyway. */
+  move(press: number, angle: number | null) {
+    this.live = {press, angle: angle ?? this.angle ?? 0};
+  }
+  finish(held: Held) {
+    this.live = null;
+    held.after = held.brush.snapshot();
+    this.#states.set(held.brush, held);
+    return held;
+  }
+  /** Ends a stroke that did not count. */
+  cancel(held: Held) {
+    this.live = null;
+    held.brush.restore(held.before);
+  }
+  putBack(held: Held) {
+    if (this.#states.get(held.brush) !== held) return;
+    held.brush.restore(held.before);
+    this.#states.set(held.brush, held.was);
+    this.notify();
+  }
+  putForward(held: Held) {
+    if (!held.after || this.#states.get(held.brush) !== held.was) return;
+    held.brush.restore(held.after);
+    this.#states.set(held.brush, held);
+    this.notify();
+  }
+  #changed() {
+    this.#states.set(this.brush, {});
+  }
+
+  /** Mixes paint from the palette into the brush. */
+  load(paint: PaintLoad) {
+    this.brush.add(paint, paint.amount);
+    this.#lastLoad = this.brush.snapshot();
+    this.#changed();
+    this.notify();
+  }
+  wash() {
+    this.brush.wash();
+    this.#changed();
+    this.notify();
+  }
+  reload() {
+    if (this.#lastLoad) {
+      this.brush.restore(this.#lastLoad);
+      this.#changed();
+      this.notify();
+    }
+  }
+  /** After mixing on the palette: what is on the brush now is what Reload brings back. */
+  rememberLoad() {
+    this.live = null;
+    this.#changed();
+    this.#lastLoad = this.brush.clean ? null : this.brush.snapshot();
+    this.notify();
+  }
+}
