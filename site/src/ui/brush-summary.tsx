@@ -4,6 +4,7 @@ import type {Tool} from '../data/tools.ts';
 import type {Brush} from '../engine/index.ts';
 import {aimOf} from './aim.ts';
 import {drawBrush, prepare} from './brush-drawing.ts';
+import {Icon} from './components/icon.tsx';
 import {useStudio} from './context.ts';
 import {CompareView, MixView} from './mix-view.tsx';
 import {mixInWords} from './mix-words.ts';
@@ -59,8 +60,14 @@ export function BrushSummary({settingsShown, onSettings, closed, onToggle}: Summ
       <button id="toBrush" aria-label="Brush settings" aria-pressed={settingsShown} onClick={onSettings}>
         <canvas id="mini" ref={mini} />
       </button>
-      <button id="brushToggle" aria-expanded={!closed} onClick={onToggle}>
-        {closed ? 'Settings ▾' : 'Hide ▴'}
+      <button
+        id="brushToggle"
+        aria-label={closed ? 'Show brush settings' : 'Hide brush settings'}
+        title={closed ? 'Show brush settings' : 'Hide brush settings'}
+        aria-expanded={!closed}
+        onClick={onToggle}
+      >
+        <Icon name={closed ? 'down' : 'up'} />
       </button>
       <div id="held">
         <h2 id="heldn">{brush.tool.name}</h2>

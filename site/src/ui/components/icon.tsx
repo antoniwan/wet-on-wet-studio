@@ -2,6 +2,8 @@
 const PATHS = {
   close: 'M5 5l10 10M15 5L5 15',
   right: 'M8 5l5 5-5 5',
+  down: 'M5 8l5 5 5-5',
+  up: 'M5 12l5-5 5 5',
   warning: 'M10 3L2 17h16zM10 8v4M10 14.5v.1',
   download: 'M10 3v9M6 8.5l4 4 4-4M4 16.5h12',
 };
