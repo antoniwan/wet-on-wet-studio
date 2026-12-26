@@ -173,6 +173,13 @@ def check_painting(b, url):
     p.click('[data-l="lake"]'); p.click('#next'); p.click('[data-do="show"]'); p.wait(700); p.click('[data-do="stop"]')
     assert p.pixels() != after, 'the demo did not paint'
     p.click('#undo'); assert p.pixels() == after, 'undo did not clear the demo in one step'
+    # the X, Escape and a press outside close a dialog. Selecting its text and letting go outside does not
+    shown = lambda: p.page.is_visible('#dshot'); m = p.page.mouse
+    p.click('#save'); p.page.wait_for_selector('#dshot[open]'); assert p.js("document.activeElement.id") == 'dshot-title', 'the title has not got the focus'
+    box = p.page.locator('#dshot .note').bounding_box(); m.move(box['x'] + 5, box['y'] + 8); m.down(); m.move(20, 400, steps=4); m.up(); assert shown(), 'selecting text closed the dialog'
+    m.click(20, 400); assert not shown(), 'a press outside did not close the dialog'
+    p.click('#save'); p.page.keyboard.press('Escape'); p.wait(50); assert not shown(), 'Escape did not close the dialog'
+    p.click('#save'); p.click('#dshot [aria-label="Close"]'); assert not shown() and p.pixels() == after, 'closing a dialog changed the painting'
     p.click('#save'); p.page.wait_for_selector('#dshot[open]')
     with p.page.expect_download() as d: p.click('#download')
     assert d.value.suggested_filename == 'mountain-lake.png' and pathlib.Path(d.value.path()).stat().st_size > 10000, 'no picture was downloaded'

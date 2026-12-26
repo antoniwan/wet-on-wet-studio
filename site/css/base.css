@@ -9,7 +9,10 @@
   color-scheme: dark;
   --bg: #1a1a1c;
   --panel: #28282b;
+  --raised: #3a3a3f; /* a button on a panel */
+  --raised-hover: #4b4b51;
   --line: #434348;
+  --edge: #8a8a90; /* a border that has to be seen */
   --ink: #f3f1ec;
   --dim: #b9b6b0;
   --on: #8fc1ee;
@@ -37,8 +40,7 @@ body {
 #root {
   display: contents; /* the page lays out what React draws, not the element around it */
 }
-button,
-.button {
+button {
   font-family: inherit;
   color: var(--ink);
   background: none;
@@ -52,21 +54,68 @@ button,
 button:hover {
   background: #ffffff1a;
 }
-dialog button,
-dialog .button {
-  background: #37373b;
-}
 button:disabled {
   opacity: 0.4;
   cursor: default;
 }
-button.main,
-.button.main {
+button.main {
   background: var(--ink);
   color: var(--bg);
 }
 button.main:hover {
   background: #fff;
+}
+/* ui/components/button.tsx */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: var(--raised);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.button:hover {
+  background: var(--raised-hover);
+}
+.button.primary {
+  background: var(--ink);
+  color: var(--bg);
+}
+.button.primary:hover {
+  background: #d3d0c8;
+}
+.button.danger {
+  background: #a3262a;
+}
+.button.danger:hover {
+  background: #bc3236;
+}
+.icon-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 8px;
+}
+.icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 [aria-pressed='true'] {
   background: #ffffff1f;
@@ -118,11 +167,6 @@ h3 {
 }
 button.danger {
   background: #a3262a;
-}
-a.button {
-  display: grid;
-  place-items: center;
-  text-decoration: none;
 }
 input,
 select {
