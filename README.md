@@ -8,7 +8,7 @@ A studio where the paint never dries, the brushes wash themselves when you press
 
 It is an oil painting simulator for practising **wet-on-wet** landscapes in a browser: you spread a slippery white coat over the canvas and paint into it while it is still wet. The first thing you paint is the sky. Hence the name.
 
-**Paint something: https://wet-on-wet-studio.stronghandssoftheart.com**
+**Paint something: https://sfop.stronghandssoftheart.com**
 
 It is free, there is no account, and your paintings stay in your own browser.
 

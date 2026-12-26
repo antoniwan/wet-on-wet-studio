@@ -50,7 +50,7 @@ Every odd thing in this studio has a reason. Some of the reasons are even good. 
 ## Names and words
 
 - **Sky First.** After the liquid white, both lessons start with the sky. The old name, Wet-on-wet studio, had an unwanted double meaning. The logo is one brush stroke in the shape of an S, in the colours of a sky.
-- **The old name lives on** in the web address, the Vercel project, the GitHub repository and the storage names. Web searches found no painting app called Sky First. No trademark search was made.
+- **The old name lives on** in the earlier web addresses, the Vercel project, the GitHub repository and the storage names. Web searches found no painting app called Sky First. No trademark search was made.
 - **The full name is used in** page titles, descriptions, link previews and structured data. The header, and the start screen on a first visit, show it with the logo, with "Oil Painting" in a lighter italic (the owner's request). A phone header has no room for a name, so a phone shows it only on that start screen. The home screen icon uses the short name.
 - **The page does not use Bob Ross's name, likeness or quotes.** Neither should the documents, however tempting the trees.
 - **MIT license, credited to antoniwan.** The owner's choice.
