@@ -1,4 +1,4 @@
-import {useLayoutEffect, useRef, type MouseEvent, type PointerEvent, type ReactNode} from 'react';
+import {useLayoutEffect, useRef, type MouseEvent, type PointerEvent, type ReactNode, type SubmitEvent} from 'react';
 import {IconButton} from './button.tsx';
 
 interface DialogProps {
@@ -9,13 +9,15 @@ interface DialogProps {
   actions?: ReactNode;
   /** Wider, for a picture or long text. */
   wide?: boolean;
+  /** For fields: called when a button without a value, or Enter, sends them. Gives false to keep the dialog open. */
+  onSubmit?: (form: FormData) => Promise<boolean>;
   /** @param answer the value of the button that closed it, or '' */
   onClose: (answer: string) => void;
 }
 
 /** A dialog that is open for as long as it is drawn. A button in it closes it and gives its value as the answer. The X,
     the Escape key and a click outside close it with the answer ''. Only the content scrolls. */
-export function Dialog({id, title, children, actions, wide = false, onClose}: DialogProps) {
+export function Dialog({id, title, children, actions, wide = false, onSubmit, onClose}: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null),
     heading = useRef<HTMLHeadingElement>(null),
     pressedOutside = useRef(false);
@@ -25,6 +27,11 @@ export function Dialog({id, title, children, actions, wide = false, onClose}: Di
   }, []);
   // the content covers the whole dialog, so an event on the dialog itself was outside it
   const isOutside = (e: MouseEvent | PointerEvent) => e.target === e.currentTarget;
+  const submit = async (e: SubmitEvent<HTMLFormElement>) => {
+    if (!onSubmit) return;
+    e.preventDefault();
+    if (await onSubmit(new FormData(e.currentTarget))) dialog.current?.close('');
+  };
   return (
     <dialog
       id={id}
@@ -40,12 +47,13 @@ export function Dialog({id, title, children, actions, wide = false, onClose}: Di
         if (pressedOutside.current && isOutside(e)) e.currentTarget.close('');
       }}
     >
-      <form method="dialog">
+      <form method="dialog" onSubmit={submit}>
         <header>
           <h2 id={`${id}-title`} ref={heading} tabIndex={-1}>
             {title}
           </h2>
-          <IconButton icon="close" label="Close" value="" />
+          {/* not a submit button: Enter in a field would press it */}
+          <IconButton type="button" icon="close" label="Close" value="" onClick={() => dialog.current?.close('')} />
         </header>
         <div className="body">{children}</div>
         {actions && <footer>{actions}</footer>}
