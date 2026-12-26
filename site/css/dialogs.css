@@ -100,7 +100,7 @@ dialog::backdrop {
 .about img {
   flex: none;
   width: 96px;
-  height: 72px;
+  height: auto;
   border-radius: 4px;
   background: var(--canvas);
 }
