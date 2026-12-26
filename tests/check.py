@@ -22,7 +22,7 @@ LAYERS = ['data', 'engine', 'lessons', 'studio', 'saves', 'ui']
 BESIDE = ['observable.ts', 'typed.ts']   # every layer after data may use these
 START = ['main.tsx', 'create-studio.ts', 'print.tsx']   # these put the layers together
 
-PIXELS = """() => { const c = document.getElementById('cv'), d = c.getContext('2d').getImageData(0, 0, 1200, 900).data; let s = 0;
+PIXELS = """() => { const c = document.getElementById('cv'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0;
   for (let i = 0; i < d.length; i += 4) s = (s * 31 + d[i] + d[i + 1] * 7 + d[i + 2] * 13) % 1e9; return s }"""
 RECORDS = """() => new Promise((ok, no) => { const r = indexedDB.open('wow-studio'); r.onerror = no; r.onsuccess = () => {
   const q = r.result.transaction('paintings').objectStore('paintings').getAll(); q.onsuccess = () => { r.result.close(); ok(q.result) } } })"""
@@ -52,7 +52,9 @@ class Page:
         if before: before(self)
         self.go(path)
 
-    def go(self, path='/'): self.page.goto(self.url + path); self.wait(600)
+    def go(self, path='/', start=False):
+        self.page.goto(self.url + path); self.wait(600)
+        if not start and self.page.is_visible('#dnew'): self.click('#dnew .icon-button')   # the start screen of a first visit
     def wait(self, ms): self.page.wait_for_timeout(ms)
     def click(self, selector): self.page.click(selector)
     def js(self, code, *args): return self.page.evaluate(code, *args)
@@ -61,7 +63,9 @@ class Page:
         r = self.page.locator('#cv').bounding_box(); m = self.page.mouse
         m.move(r['x'] + 200, r['y'] + y); m.down(); m.move(r['x'] + 200 + dx, r['y'] + y + 30, steps=12); m.up()
     def dip(self, tool, paint): self.click(f'[data-t="{tool}"]'); self.click(f'[data-c="{paint}"]')
-    def new_canvas(self, kind='white'): self.click('#new'); self.click(f'#dnew [value="{kind}"]'); self.wait(500)
+    def new_canvas(self, kind='white', size='standard'):
+        self.click('#new'); [self.page.check(f'#{name} [value="{value}"]') for name, value in (('what', 'free'), ('size', size), ('surface', kind))]
+        self.click('#dnew [value="begin"]'); self.wait(500)
     def close(self): self.context.close(); assert not self.problems, self.problems
 
 
@@ -99,7 +103,7 @@ def check_data_in_one_place():
         for copy in copies: assert not re.search(copy, code), f'{f.relative_to(ROOT)} repeats {copy}, which belongs in site/src/data'
     ground = re.search(r"WHITE = '(#\w+)'", data('canvas.ts'))[1]
     assert f'--canvas: {ground};' in (css / 'base.css').read_text(), 'the canvas colour in base.css is not the one in data/canvas.ts'
-    ratios = set(re.findall(r'aspect-ratio: ([^;]+);', ''.join(f.read_text() for f in css.glob('*.css')))); assert ratios == {'4/3', '3/2'}, f'the shapes of the canvas and the palette in css/: {ratios}'
+    ratios = set(re.findall(r'aspect-ratio: ([^;]+);', ''.join(f.read_text() for f in css.glob('*.css')))); assert ratios == {'4/3', '3/2', 'var(--ratio)'}, f'the shapes of the lesson pictures, the palette and the canvas in css/: {ratios}'
     wide, high = (int(re.search(rf'{k}: (\d+)', data('palette.ts'))[1]) for k in ('width', 'height')); assert wide * 2 == high * 3, 'the styles draw the palette 3 wide by 2 high'
     width, height = (int(re.search(rf'{k}: (\d+)', data('canvas.ts'))[1]) for k in ('width', 'height'))
     assert width * 3 == height * 4, 'the styles draw the canvas 4 wide by 3 high'
@@ -421,11 +425,11 @@ def check_recovery(b, url):
     p.js("() => { IDBObjectStore.prototype.put = window.put }"); p.problems.clear()
     p.click('#save'); assert p.page.get_attribute('#download', 'download') == 'third.png', 'the picture has an old name'; p.click('#dshot button')
     # the lesson is saved with the painting, also without another stroke
-    p.click('[data-l="dusk"]'); p.click('#dlesson [value="keep"]'); p.wait(300); assert lessons(p) == ['dusk', 'lake'], lessons(p)
+    p.click('#chg'); p.click('[data-l="dusk"]'); p.click('#dlesson [value="keep"]'); p.wait(300); assert lessons(p) == ['dusk', 'free'], lessons(p)
     # another tab chose another lesson: this painting comes back with its own
     p.js("localStorage.setItem('wow-lesson', '\"lake\"')"); p.go(); assert 'Evening glow' in p.page.inner_text('#chg'), p.page.inner_text('#chg')
     # undo while a painting opens does not change which lesson it belongs to
-    p.stroke(); p.click('#open'); p.click(f'[data-act="open"][data-id="{one}"]'); p.page.keyboard.press('Control+z'); p.wait(SETTLE); assert lessons(p) == ['dusk', 'lake'], lessons(p)
+    p.stroke(); p.click('#open'); p.click(f'[data-act="open"][data-id="{one}"]'); p.page.keyboard.press('Control+z'); p.wait(SETTLE); assert lessons(p) == ['dusk', 'free'], lessons(p)
     # a painting that could not be saved is deleted: nothing is unsaved any more
     p.new_canvas(); p.dip('one', 'red'); p.stroke(); p.wait(SETTLE); last = p.js("JSON.parse(localStorage.getItem('wow-current'))")
     p.js("() => { window.put = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError') } }"); p.stroke(500); p.wait(SETTLE); assert p.page.is_visible('#unsaved')
@@ -433,7 +437,7 @@ def check_recovery(b, url):
     p.click('#gclose'); p.js("() => { IDBObjectStore.prototype.put = window.put }")
     # the same when opening saves something first, and a painting that nobody painted on is dropped with its button
     p.new_canvas(); p.dip('one', 'red'); p.stroke(); p.wait(SETTLE); gone = p.js("JSON.parse(localStorage.getItem('wow-current'))"); p.click('#open'); p.click(f'[data-act="open"][data-id="{one}"]'); p.wait(700)
-    p.js(erase, two); p.click('#next'); p.click('[data-do="show"]'); p.wait(300); p.click('#open'); p.page.wait_for_selector(f'[data-act="open"][data-id="{gone}"]'); p.js(erase, gone); p.click(f'[data-act="open"][data-id="{gone}"]'); p.wait(600); p.stroke(350); p.wait(SETTLE); assert len(p.js(RECORDS)) == 1, 'a failed open made a copy'
+    p.js(erase, two); p.click('#chg'); p.click('[data-l="lake"]'); p.click('#dlesson [value="keep"]'); p.click('#next'); p.click('[data-do="show"]'); p.wait(300); p.click('#open'); p.page.wait_for_selector(f'[data-act="open"][data-id="{gone}"]'); p.js(erase, gone); p.click(f'[data-act="open"][data-id="{gone}"]'); p.wait(600); p.stroke(350); p.wait(SETTLE); assert len(p.js(RECORDS)) == 1, 'a failed open made a copy'
     p.new_canvas(); p.wait(SETTLE); p.click('#open'); p.click(f'[data-act="open"][data-id="{one}"]'); p.wait(900); assert len(p.js(RECORDS)) == 1 and not p.page.is_visible('#open')
     # a stroke made before the last painting has loaded is kept
     slow = "const all = IDBObjectStore.prototype.getAll; IDBObjectStore.prototype.getAll = function () { const real = all.call(this), late = {}; real.onsuccess = () => setTimeout(() => { late.result = real.result; late.onsuccess() }, 1500); return late }"
@@ -516,6 +520,39 @@ def check_room(b, url):
         p.close()
 
 
+def check_sizes(b, url):
+    """The start screen, and paintings of every size: painted, saved, opened again and turned into a lesson."""
+    record = lambda p: [r for r in p.js(RECORDS) if json.dumps(r['id']) == p.js("localStorage.getItem('wow-current')")][0]
+    for w, h in ((1512, 860), (1008, 573), (820, 1106), (390, 664), (750, 342)):
+        p = Page(b, url, path='/print.html', viewport={'width': w, 'height': h}); p.go(start=True); assert p.page.is_visible('#dnew'), 'the start screen does not open on the first visit'
+        p.page.screenshot(path=OUT / f'screen-start-{w}x{h}.png'); assert p.page.is_checked('#what [value="lake"]') and p.page.is_disabled('#size [value="small"]') and p.page.is_disabled('#surface [value="dry"]')
+        p.page.check('#what [value="free"]'); assert not p.page.is_visible('#locked'); p.page.press('#what [value="free"]', 'Enter'); assert p.page.is_visible('#dnew'), 'Enter closed the start screen'
+        assert p.js("document.querySelector('#dnew').scrollWidth <= innerWidth"); p.click('[value="begin"]'); p.wait(300); assert not p.page.is_visible('#pick')
+        for size, (wide, high) in {'upright': (900, 1200), 'wide': (1200, 600), 'square': (900, 900), 'small': (800, 600)}.items():
+            p.new_canvas('clear', size); box = p.page.locator('#cv').bounding_box()
+            assert abs(box['width'] / box['height'] - wide / high) < .02 and p.js("[cv.width, cv.height, over.width, over.height]") == [wide, high] * 2, f'{size} is shown as {box}'
+            p.wait(150); off = p.js(OFF_SCREEN); assert not off, f'{size} at {w}x{h}: {off} covered or off the screen'
+            p.click('#zen'); p.wait(150); off = p.js(OFF_SCREEN); assert not off, f'{size} in zen mode at {w}x{h}: {off} covered or off the screen'; p.click('#leave')
+        p.page.screenshot(path=OUT / f'screen-size-{w}x{h}.png'); p.close()
+    p = Page(b, url); p.dip('one', 'red'); p.stroke(); first = p.pixels(); kept = {}
+    for size, dims in (('upright', [900, 1200]), ('wide', [1200, 600])):
+        p.new_canvas('dry', size); empty = p.pixels(); p.dip('one', 'red'); m, r = p.page.mouse, p.page.locator('#cv').bounding_box()
+        m.move(r['x'] + r['width'] - 90, r['y'] + r['height'] - 40); m.down(); m.move(r['x'] + r['width'] - 10, r['y'] + r['height'] - 8, steps=9); m.up(); painted = p.pixels(); assert painted != empty, f'no paint in the corner of {size}'
+        p.click('#undo'); assert p.pixels() == empty; p.click('#redo'); assert p.pixels() == painted
+        p.wait(SETTLE); saved = record(p); assert [saved['width'], saved['height']] == dims, saved; p.go(); assert p.pixels() == painted, f'{size} changed on reload'; kept[saved['id']] = painted
+    p.click('#save'); assert '1200 × 600' in p.page.inner_text('#dshot'); p.page.keyboard.press('Escape')
+    p.click('#open'); p.wait(500); assert sorted(p.page.locator('#paintings img').evaluate_all('l => l.map(i => i.naturalWidth + "x" + i.naturalHeight + (Math.abs(i.clientWidth / i.clientHeight - i.naturalWidth / i.naturalHeight) < .02))')) == ['1200x600true', '1200x900true', '900x1200true']
+    p.page.screenshot(path=OUT / 'screen-sizes-gallery.png'); p.page.keyboard.press('Escape')
+    for r in p.js(RECORDS):
+        if r['id'] in kept or r['width'] == 1200:
+            p.click('#open'); p.click(f'[data-act="open"][data-id="{r["id"]}"]'); p.wait(900); assert p.pixels() == kept.get(r['id'], first), 'a painting changed after one of another size was open'
+    p.click('#open'); p.click(f'[data-act="open"][data-id="{list(kept)[0]}"]'); p.wait(900); assert p.js('cv.height') == 1200
+    p.click('#chg'); p.click('[data-l="lake"]'); assert p.page.locator('#dlesson [value="keep"]').count() == 0, 'a lesson can be put on a canvas it does not fit'
+    p.click('#dlesson [value="new"]'); p.wait(500); assert p.js('[cv.width, cv.height]') == [1200, 900] and p.page.inner_text('#where').startswith('1 of 10')
+    p.new_canvas('dry', 'small'); p.click('#chg'); p.click('[data-l="dusk"]'); p.wait(300); assert p.js('[cv.width, cv.height]') == [1200, 900], 'a lesson was started on a small canvas'
+    p.close()
+
+
 @contextmanager
 def source_server():
     """Vite, serving the source one module at a time."""
@@ -551,7 +588,7 @@ def run_checks(source):
     check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
         lessons = [pool.submit(paint_lesson, source, i) for i in range(len(list((ROOT / 'site/src/lessons/demos').glob('*.ts'))))]
-        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_screens, check_practice), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room)]
+        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_screens, check_practice), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_sizes)]
         grids = {}
         for f in lessons: grid, times = f.result(); grids |= grid; print('\n'.join(times))
         if '--accept' in sys.argv: GOLDEN.write_text(json.dumps(grids, separators=(',', ':')) + '\n'); print('recorded a new reference')

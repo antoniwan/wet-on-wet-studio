@@ -7,15 +7,15 @@ interface DialogProps {
   children: ReactNode;
   /** Buttons at the bottom, the main one last. Leave it out if there is nothing to do but close. */
   actions?: ReactNode;
-  /** Wider, for a picture or long text. */
-  wide?: boolean;
+  /** Wider, for a picture or long text. `full` covers the page. */
+  size?: 'wide' | 'full';
   /** @param answer the value of the button that closed it, or '' */
   onClose: (answer: string) => void;
 }
 
 /** A dialog that is open for as long as it is drawn. A button in it closes it and gives its value as the answer. The X,
     the Escape key and a click outside close it with the answer ''. Only the content scrolls. */
-export function Dialog({id, title, children, actions, wide = false, onClose}: DialogProps) {
+export function Dialog({id, title, children, actions, size, onClose}: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null),
     heading = useRef<HTMLHeadingElement>(null),
     pressedOutside = useRef(false);
@@ -29,7 +29,7 @@ export function Dialog({id, title, children, actions, wide = false, onClose}: Di
     <dialog
       id={id}
       ref={dialog}
-      className={wide ? 'dialog wide' : 'dialog'}
+      className={size ? `dialog ${size}` : 'dialog'}
       aria-labelledby={`${id}-title`}
       onClose={e => onClose(e.currentTarget.returnValue)}
       onPointerDown={e => {

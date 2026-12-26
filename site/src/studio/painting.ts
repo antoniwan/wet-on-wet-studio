@@ -1,9 +1,8 @@
-import {CANVAS, STARTS, type StartKey} from '../data/canvas.ts';
+import {CANVAS, STARTS, type Size, type StartKey} from '../data/canvas.ts';
 import {Surface} from '../engine/index.ts';
 import {Observable} from '../observable.ts';
 import type {Held} from './hand.ts';
 
-const {width: WIDTH, height: HEIGHT} = CANVAS;
 const UNDO_BYTES = 220e6,
   UNDO_MIN = 3; // drop old steps past this much memory, but always keep a few
 
@@ -28,7 +27,7 @@ interface UndoStep extends Area, Pixels {
    undo step needs only the rectangle its stroke touched. */
 export class Painting extends Observable {
   readonly surface: Surface;
-  readonly settled: Pixels & {ground: string};
+  settled: Pixels & {ground: string};
   ground = CANVAS.ground;
   touched = false; // has anything been painted since it began?
   #undo: UndoStep[] = [];
@@ -36,8 +35,13 @@ export class Painting extends Observable {
 
   constructor(element: HTMLCanvasElement) {
     super();
-    this.surface = new Surface(element, WIDTH, HEIGHT, CANVAS.ground, CANVAS.weave);
+    this.surface = new Surface(element, CANVAS.width, CANVAS.height, CANVAS.ground, CANVAS.weave);
     this.settled = {colour: new Float32Array(this.surface.colour), thick: new Float32Array(this.surface.thick), ground: this.ground};
+  }
+
+  /** Lessons are drawn for one size only. */
+  get fitsLessons() {
+    return this.surface.width === CANVAS.width && this.surface.height === CANVAS.height;
   }
 
   get canUndo() {
@@ -65,17 +69,19 @@ export class Painting extends Observable {
     this.#setGround(ground);
     S.clear();
     if (coat) S.coat(coat, thickness);
-    S.span = [0, 0, WIDTH, HEIGHT];
+    S.span = [0, 0, S.width, S.height];
   }
 
   /** Begins a new painting with an empty history. */
-  start(kind: StartKey) {
+  start(kind: StartKey, size: Size = CANVAS) {
+    this.surface.resize(size.width, size.height);
     this.lay(kind);
     this.#settleAll(false);
   }
 
   /** Replaces everything with saved pixels, also with an empty history. */
-  load({colour, thick, ground, touched}: Pixels & {ground: string; touched: boolean}) {
+  load({colour, thick, ground, touched, width, height}: Pixels & Size & {ground: string; touched: boolean}) {
+    this.surface.resize(width, height);
     this.#setGround(ground);
     this.surface.colour.set(colour);
     this.surface.thick.set(thick);
@@ -171,7 +177,7 @@ export class Painting extends Observable {
   }
   #eachRow({x0, y0, w, h}: Area, fn: (from: number, to: number, at: number) => void) {
     for (let y = 0; y < h; y++) {
-      const from = (y0 + y) * WIDTH + x0;
+      const from = (y0 + y) * this.surface.width + x0;
       fn(from, from + w, y * w);
     }
   }
@@ -180,8 +186,10 @@ export class Painting extends Observable {
     this.settled.thick.set(this.surface.thick.subarray(from, to), from);
   }
   #settleAll(touched: boolean) {
-    this.settled.colour.set(this.surface.colour);
-    this.settled.thick.set(this.surface.thick);
+    const {colour, thick} = this.surface;
+    if (this.settled.thick.length !== thick.length) this.settled = {...this.settled, colour: colour.slice(), thick: thick.slice()};
+    this.settled.colour.set(colour);
+    this.settled.thick.set(thick);
     this.settled.ground = this.ground;
     this.surface.span = null;
     this.#undo.length = this.#redo.length = 0;

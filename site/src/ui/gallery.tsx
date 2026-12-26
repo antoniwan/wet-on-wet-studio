@@ -1,13 +1,13 @@
 import {useEffect, useLayoutEffect, useReducer, useRef, useState, type FocusEvent, type KeyboardEvent} from 'react';
-import {CANVAS} from '../data/canvas.ts';
 import {GROUPS, NAME_LENGTH, PICKER_FROM, SORTS} from '../data/paintings.ts';
 import type {Settings} from '../data/storage.ts';
 import {lessonName} from '../lessons/index.ts';
 import {arrange, folders, plan, type Section} from '../saves/arrange.ts';
-import type {PaintingRecord} from '../saves/library.ts';
+import {sizeOf, type PaintingRecord} from '../saves/library.ts';
 import {keysOf} from '../typed.ts';
 import {IconButton} from './components/button.tsx';
 import {useStudio} from './context.ts';
+import {ratioOf} from './numbers.ts';
 import {useRefocus} from './use-refocus.ts';
 import {useWatch} from './use-watch.ts';
 
@@ -17,8 +17,9 @@ const nameOf = (record: PaintingRecord) => record.name || lessonName(record.less
 const LONGEST_PRESS = 1000; // ms to wait for a button to be let go
 
 /** The picture of a painting. It is read only when it comes near the screen. */
-function Picture({record: {id, updated}}: {record: PaintingRecord}) {
-  const {library} = useStudio().studio.keeper,
+function Picture({record}: {record: PaintingRecord}) {
+  const {id, updated} = record,
+    {library} = useStudio().studio.keeper,
     image = useRef<HTMLImageElement>(null),
     [url, setUrl] = useState<string>();
   useEffect(() => {
@@ -42,7 +43,7 @@ function Picture({record: {id, updated}}: {record: PaintingRecord}) {
       near.disconnect();
     };
   }, [library, id, updated]);
-  return <img ref={image} data-picture={id} src={url} alt="" width={CANVAS.width} height={CANVAS.height} />;
+  return <img ref={image} data-picture={id} src={url} alt="" {...sizeOf(record)} />;
 }
 
 interface TextFieldProps {
@@ -177,7 +178,7 @@ export function Gallery({onNew, onClose}: {onNew: () => void; onClose: () => voi
       name = nameOf(record),
       open = id === keeper.current?.id;
     return (
-      <article key={id} aria-current={open || undefined}>
+      <article key={id} style={ratioOf(sizeOf(record))} aria-current={open || undefined}>
         <button
           className="art"
           data-act="open"
