@@ -49,33 +49,37 @@ export const duskDemos: Record<string, DemoScript> = {
     for (let x = 0; x < 1220; x += 40) D.dab(x, 592, 0.5, {});
     D.kit(1);
     n = 0;
+    // height of the dark row: nothing in the middle, more toward the edges
+    const height = (x: number) => Math.max(0, 130 * (Math.abs(x - 570) / 600 - 0.38));
     for (let x = -10; x < 1220; x += 9) {
-      const e = Math.abs(x - 570) / 600;
-      if (e < 0.38) continue;
-      const top = 604 - 130 * (e - 0.38) - 15 * Math.sin(x * 0.06) - D.random() * 14;
+      if (!height(x)) continue;
+      const top = 604 - height(x) - 15 * Math.sin(x * 0.06) - D.random() * 14;
       for (let y = 610; y > top; y -= 16) D.dab(x, y, 0.6, {angle: Math.PI / 2 + D.jitter(0.12), part: 'corner'});
       if (n++ % 7 === 6) D.reload();
     }
-    D.kit(2);
-    for (let x = 10; x < 1200; x += 58) {
-      const e = Math.abs(x - 570) / 600;
+    // a clean brush for every stroke, so that none carries dark paint to where the water is light
+    for (let x = 8; x < 1200; x += 20) {
+      const length = 40 + height(x) * 1.2 + D.jitter(14);
+      D.kit(2);
       D.line(
         [
-          [x, 606],
-          [x, 660 + 80 * e],
+          [x, 600],
+          [x + D.jitter(3), 600 + length],
         ],
-        0.5,
+        0.25,
       );
     }
-    D.kit(2);
-    for (let y = 640; y < 790; y += 30)
-      D.line(
-        [
-          [-20, y],
-          [1220, y],
-        ],
-        0.16,
-      );
+    for (let y = 640; y < 760; y += 24)
+      for (const side of [-30, 1230]) {
+        D.kit(2);
+        D.line(
+          [
+            [570 + D.jitter(60), y + D.jitter(4)],
+            [side, y + D.jitter(4)],
+          ],
+          0.12,
+        );
+      }
   },
   trees(D) {
     evergreen(D, 190, 200, 790, 96);

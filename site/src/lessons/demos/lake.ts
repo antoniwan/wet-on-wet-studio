@@ -163,21 +163,16 @@ export const lakeDemos: Record<string, DemoScript> = {
       }
   },
   mist(D) {
-    for (let r = 0; r < 4; r++) {
+    // only taps: strokes would leave vertical lines. Each row is lighter than the one below it, so the mist fades upward
+    const tap = (x: number, y: number, press: number, turn: number) => {
+      if (y > heightAt(RIDGE, x) + 60) D.dab(x, y, press, {angle: D.jitter(turn)});
+    };
+    [0.6, 0.54, 0.45, 0.33].forEach((press, row) => {
       D.kit(0);
-      for (let x = 230; x < 940; x += 14)
-        D.dab(x + D.jitter(12), 566 - r * 22 + D.jitter(8), 0.6, {angle: (x < 540 ? -0.3 : 0.3) + D.jitter(0.3)});
-    }
+      for (let x = 215; x < 960; x += 14) tap(x + D.jitter(12), 566 - row * 22 + D.jitter(8), press, 0.9);
+    });
     D.kit(1);
-    for (let x = 210; x < 960; x += 40)
-      D.line(
-        [
-          [x, 585],
-          [x + (x < 540 ? 12 : -12), 505],
-        ],
-        0.16,
-        {angle: 0},
-      );
+    for (let row = 0; row < 5; row++) for (let x = 215; x < 965; x += 16) tap(x + D.jitter(14), 568 - row * 24 + D.jitter(10), 0.5, 1.2);
   },
   distantTrees(D) {
     D.kit(0);

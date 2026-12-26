@@ -10,4 +10,4 @@ createRoot(document.getElementById('root')!).render(
     <App app={app} />
   </StrictMode>,
 );
-app.studio.openLast();
+app.open();

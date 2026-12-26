@@ -18,10 +18,13 @@ interface Area {
   h: number;
 }
 /** The paint and the canvas colour under one stroke, as they were on the other side of it. */
-interface UndoStep extends Area, Pixels {
+export interface UndoStep extends Area, Pixels {
+  key: string; // names what the step holds now, which changes when it is undone or redone
   ground: string;
   held: Held | null;
 }
+
+const newKey = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 
 /* The canvas and its undo history. `surface` is live; `settled` is a copy as of the last finished stroke, so that each
    undo step needs only the rectangle its stroke touched. */
@@ -29,6 +32,8 @@ export class Painting extends Observable {
   readonly surface: Surface;
   settled: Pixels & {ground: string};
   ground = CANVAS.ground;
+  /** Runs after another painting, or a new one, has taken the place of this one. */
+  onReplace = () => {};
   touched = false; // has anything been painted since it began?
   #undo: UndoStep[] = [];
   #redo: UndoStep[] = [];
@@ -101,6 +106,17 @@ export class Painting extends Observable {
     this.#settleAll(touched);
   }
 
+  /** What can be undone and redone, the next one last. */
+  get history(): {undo: readonly UndoStep[]; redo: readonly UndoStep[]} {
+    return {undo: this.#undo, redo: this.#redo};
+  }
+  /** Gives a painting that was just loaded the history that it had. */
+  restoreHistory(undo: UndoStep[], redo: UndoStep[]) {
+    this.#undo = undo;
+    this.#redo = redo;
+    this.notify();
+  }
+
   /** Makes what was painted since last time one undo step.
       @param held the brush before and after the stroke (Hand.finish), so that undo can give its paint back */
   commit(held: Held | null = null) {
@@ -112,6 +128,7 @@ export class Painting extends Observable {
       w = x1 - x0,
       h = y1 - y0;
     const step: UndoStep = {
+      key: newKey(),
       x0,
       y0,
       w,
@@ -177,6 +194,7 @@ export class Painting extends Observable {
     if (step.ground !== ground) this.#setGround(step.ground);
     this.settled.ground = step.ground;
     step.ground = ground;
+    step.key = newKey();
     S.redraw([x0, y0, x0 + w, y0 + h]);
     S.span = null;
     to.push(step);
@@ -207,6 +225,7 @@ export class Painting extends Observable {
     this.surface.span = null;
     this.#undo.length = this.#redo.length = 0;
     this.touched = touched;
+    this.onReplace();
     this.notify();
   }
 }

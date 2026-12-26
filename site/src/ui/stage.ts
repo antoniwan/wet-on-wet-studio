@@ -4,6 +4,7 @@ import type {Surface} from '../engine/index.ts';
 import {Observable} from '../observable.ts';
 import type {Studio} from '../studio/studio.ts';
 import {trace, type Trace} from './guides.ts';
+import {Zoom} from './zoom.ts';
 
 /** Where the visitor's brush is over something, in the units of the surface's picture. */
 export interface PointerPlace {
@@ -21,6 +22,7 @@ interface Layer {
 /* Draws what is on the easel: the paint, and over it the guide marks and the brush outline. */
 export class Stage {
   pointer: PointerPlace | null = null;
+  readonly zoom = new Zoom(); // of the canvas
   readonly drawn = new Observable(); // notifies after each frame that was drawn
   readonly overCanvas: Layer;
   readonly overPalette: Layer;
@@ -31,6 +33,7 @@ export class Stage {
     this.#studio = studio;
     this.overCanvas = this.#layer('over', studio.painting.surface);
     this.overPalette = this.#layer('pover', studio.palette.surface);
+    this.zoom.subscribe(this.refresh);
   }
 
   #layer(id: string, surface: Surface): Layer {
@@ -76,8 +79,9 @@ export class Stage {
   };
 
   /** Canvas px per screen px, so lines look the same width at any size. */
-  #scale({element, surface}: Layer) {
-    return surface.width / (element.clientWidth || surface.width);
+  #scale(layer: Layer) {
+    const {element, surface} = layer;
+    return surface.width / (element.clientWidth || surface.width) / (layer === this.overCanvas ? this.zoom.scale : 1);
   }
 
   #guide({line, dots, solid, plain}: Trace) {
