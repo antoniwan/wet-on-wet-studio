@@ -183,7 +183,7 @@ Each page in `site/` has its own title, description, canonical address, Open Gra
 
 `logo.svg` is the logo. `icon.png` (192 px) is made from it, and `apple-touch-icon.png` (180 px) too, without the rounded corners because iOS adds its own. Make both again when the logo changes.
 
-Vercel tells search engines not to index preview deployments, so they stay out of results. The earlier address, wet-on-wet-studio.vercel.app, still serves the same site, and its canonical tags name the new one.
+Vercel tells search engines not to index preview deployments, so they stay out of results. Of the earlier addresses, wet-on-wet-studio.vercel.app still serves the same site, and its canonical tags name the official one. wet-on-wet-studio.stronghandssoftheart.com redirects to the official one.
 
 ## Versions
 
@@ -210,7 +210,7 @@ Numbers have the form major.minor.patch. The first that applies decides:
 - **Change stored data:** raise `version` in `data/storage.ts` and add a block to `upgrade` in `saves/database.ts`. Never drop a store before its data has moved. This is a new major version. Add a check like `check_upgrade`.
 - **Change the address or the name:** replace it in every file with the commands below, then run `tests/check.py`. It fails if any page, the sitemap or `robots.txt` still differs. Read "Hosting" in `HANDOFF.md` first: saved paintings do not move to a new address.
 
-      git grep -lI "wet-on-wet-studio.stronghandssoftheart.com" -- site tests README.md HANDOFF.md | xargs perl -pi -e 's/wet-on-wet-studio\.stronghandssoftheart\.com/NEW-ADDRESS/g'
+      git grep -lI "sfop.stronghandssoftheart.com" -- site tests README.md HANDOFF.md | xargs perl -pi -e 's/sfop\.stronghandssoftheart\.com/NEW-ADDRESS/g'
       git grep -lI "Sky First Oil Painting" -- site tests '*.md' | xargs perl -pi -e 's/Sky First Oil Painting/NEW FULL NAME/g'
       git grep -lI "Sky First" -- site tests '*.md' | xargs perl -pi -e 's/Sky First/NEW SHORT NAME/g'
 

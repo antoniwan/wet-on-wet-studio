@@ -2,6 +2,10 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
+## 1.0.1 (2026-12-26)
+
+- The address is now https://sfop.stronghandssoftheart.com. Paintings are saved per address, so those made at an earlier address do not appear here. https://wet-on-wet-studio.vercel.app still works, and paintings made there are still there
+
 ## 1.0.0 (2026-12-26)
 
 The first numbered version. The studio was already public, and changes before this are in pull requests 1 to 23.
