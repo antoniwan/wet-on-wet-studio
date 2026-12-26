@@ -76,15 +76,18 @@ Outside the layers:
 - Each pixel stores absorption for r, g and b, plus thickness. Absorption is the square root of K/S from the Kubelka-Munk theory, `(1 - R) / sqrt(2R)` for a linear reflectance R. Mixing is an average of it weighted by thickness, so blue and yellow give green. The square root was chosen by comparing powers of K/S with spectral.js 3.0.0 on 14 pairs of paints: the mean difference in hue path is 1.4 (OKLab x 100), against 2.6 for the absorbance used before. That reference is a calculation too, not a measurement of these paints.
 - To draw, `DEPTH` turns absorption into absorbance, the light is added, and `LUT` gives the screen value.
 - Dragging conserves paint: a bristle gains exactly what the canvas gives, and the reverse. A bristle starts a stroke with a copy of the paint under it, and what it still drags at the end of the stroke is dropped. A new layer hides some of what it covers, so laying paint does not conserve the colour below.
-- Saved colour is marked `format: 'absorption'` (`saves/packing.ts`). Paintings without the mark hold absorbance and are converted when opened. They look the same. Versions of the site from before this change would show marked paintings in wrong colours.
+- `saves/packing.ts` stores each value in two bytes, in steps too small to see, with `format: 'absorption'` and the `density`. Older paintings hold plain numbers at one pixel per px, and the oldest have no `format` and hold absorbance. They are converted when opened: `enlarge.ts` doubles them, so they look the same but not sharper. Versions of the site from before `density` cannot open the new paintings.
 - Each bristle holds its own colour and load. On contact it drags wet paint, lifts some, then lays some down (`Brush.touch`).
 - `data/tools.ts` holds the physical values of each tool. Tune these before changing the calculations in `brush.ts`.
-- 50 px is one inch. The canvas is 24 x 18 inches, 1200 x 900 px.
+- 50 px is one inch. The canvas is 24 x 18 inches, 1200 x 900 px. Tools, lessons, the pointer and sizes all use px.
+- A `Surface` holds `density` pixels per px in each direction: 2 for the canvas (`CANVAS.density`), so 2400 x 1800 pixels, and 1 for the palette. `width` and `height` are px, `columns` and `rows` are pixels. `mark` takes px. `redraw`, `dirty` and `span` use pixels. The same stroke lays the same amount of paint at every density.
+- `Brush.touch` runs for every pixel under every bristle, so it decides the speed. It reads the strength of the mark from a table, keeps colours in local variables, and writes each pixel once. Run `check_bench` after changing it.
+- The bristles of a brush do not all touch at the same moment (`late`), or contacts would show as notches along the edge. The paint of a knife covers less at the rim of its mark (`KNIFE_RIM`), so its edge is smooth.
 - A tap without movement calls `Brush.dab`: every bristle that lands makes a short mark, used for trees and bushes. The marks differ in length and get thinner to their end. A tap is several contacts, and `ContactOptions.tap` tells `touch` how far it has come.
 - A bristle's mark is placed between pixels, not on the nearest one, so slanted strokes have no steps.
 - Where a brush turns, `Stroke` splits a contact into several with a `share` of its paint each, because the outer bristles travel further than the centre.
 - By hand, `Stroke.curveTo` paints a curve through the pointer's positions, half a step behind the pointer, and `finish` paints the rest. Demos use `to`, which paints straight lines.
-- `Surface.render` lights the canvas from the top left (`light.ts`). It uses the height of the paint averaged over 3 x 3 pixels, plus the woven cloth. Flat paint keeps exactly its own colour. The light changes only the picture, not the stored paint. The palette has its own light.
+- `Surface.render` lights the canvas from the top left (`light.ts`, from tables, because it runs for every pixel drawn). It uses the height of the paint averaged over 3 x 3 pixels, plus the woven cloth. Flat paint keeps exactly its own colour. The light changes only the picture, not the stored paint. The palette has its own light.
 - Firm paint sticks poorly to thick wet paint, and thinned paint sticks well. This is the "thin over thick" rule.
 - `Surface.grab` is 7 on the palette, so brushes load faster there than on the canvas.
 - What a mix is made of is stored as one share per paint (`PARTS` in `colour.ts`, 14 paints and one entry for paint lifted from the canvas). Shares are averaged with the same weights as the colour, so they agree with it. Every bristle has them. A surface has them only after `recordParts()`, which the palette calls and the canvas does not, because of the memory. They never change the paint itself.
@@ -131,7 +134,7 @@ IndexedDB `wow-studio`, version 2:
 | Store | Key | Value |
 |---|---|---|
 | `paintings` | `id` | `{id, name, folder, lesson, step, created, updated, ground, blank, width, height}`. Without `width` and `height`, the painting is 1200 x 900 |
-| `pixels` | painting id | `{colour, thick}` as Float32Array (17 MB for the standard size), or `{packed: true, colour, thick}` gzipped (about 10 MB) |
+| `pixels` | painting id | `{colour, thick, format, density}` as Uint16Array (35 MB for the standard size), or the same with `packed: true`, gzipped (about 22 MB for a finished lesson). Older ones have Float32Array values and no `density` |
 | `pictures` | painting id | Full-size JPEG data URL for the Paintings screen |
 
 localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself), `wow-palette3d` (palette in 3D), `wow-current` (open painting), `wow-panels` (which panels are open), `wow-view` (sorting and grouping).

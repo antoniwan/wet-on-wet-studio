@@ -49,7 +49,10 @@ export class Stroke {
       count = Math.min(BEND_MOST, Math.max(1, Math.round(1 + (Math.abs(turn) * width) / 2 / spacing)));
     for (let i = count - 1; i >= 0; i--) {
       const back = (i / count) * spacing;
-      this.brush.touch(this.surface, x - vx * back, y - vy * back, angle - (turn * i) / count, press, this.part, {share: 1 / count});
+      this.brush.touch(this.surface, x - vx * back, y - vy * back, angle - (turn * i) / count, press, this.part, {
+        share: 1 / count,
+        move: [(vx * spacing) / count, (vy * spacing) / count],
+      });
     }
   }
 

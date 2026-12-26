@@ -251,9 +251,9 @@ export class Keeper extends Observable implements PaintingKeeper {
     }
   }
 
-  /** Full size, for the Paintings screen. */
+  /** For the Paintings screen. */
   #picture() {
-    return this.painting.picture('image/jpeg', 0.9);
+    return this.painting.smallPicture('image/jpeg', 0.9);
   }
 
   #continueFrom(record: PaintingRecord) {
@@ -271,9 +271,9 @@ export class Keeper extends Observable implements PaintingKeeper {
 
   /** Puts a stored painting on the canvas. Gives false if `still` says that it should not replace it any more. */
   async #load(record: PaintingRecord, still = () => true) {
-    const pixels = await this.library.pixels(record.id),
+    const pixels = await this.library.pixels(record),
       size = sizeOf(record);
-    if (!pixels || pixels.thick?.length !== size.width * size.height) throw new Error('This painting could not be read');
+    if (!pixels) throw new Error('This painting could not be read');
     if (!still()) return false;
     this.#loading = true;
     this.painting.load({...pixels, ...size, ground: record.ground, touched: !record.blank});
