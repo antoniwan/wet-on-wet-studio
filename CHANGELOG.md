@@ -2,6 +2,11 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
+## 1.2.0 (2026-12-26)
+
+- The site counts visits with Stats, a counter that sets no cookies and never sees your paintings. The Privacy page says what it receives.
+- AI assistants can read a short guide to the studio at /llms.txt, and search engines see who made the studio and who publishes it.
+
 ## 1.1.1 (2026-12-26)
 
 - The address is now https://sfop.stronghandssoftheart.com. Paintings are saved per address, so those made at an earlier address do not appear here. https://wet-on-wet-studio.vercel.app still works, and paintings made there are still there
