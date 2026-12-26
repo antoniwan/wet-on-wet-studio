@@ -8,14 +8,20 @@ import {Notice} from './components/notice.tsx';
 import type {Picture} from './save-picture.ts';
 
 const LINKS = (
-  <nav aria-label="About this site">
-    <a href="privacy.html">Privacy</a>
-    <a href="legal.html">Legal</a>
-    <a href="credits.html">Credits</a>
-  </nav>
+  <>
+    <nav aria-label="About this site">
+      <a href="privacy.html">Privacy</a>
+      <a href="legal.html">Legal</a>
+      <a href="credits.html">Credits</a>
+    </nav>
+    <Button value="feedback" icon="feedback">
+      Send feedback
+    </Button>
+  </>
 );
 
-export function HelpDialog({onClose}: {onClose: () => void}) {
+/** @param onClose gets 'feedback' or '' */
+export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
   return (
     <Dialog id="dhelp" title="Help" onClose={onClose} actions={LINKS} size="wide">
       <dl>

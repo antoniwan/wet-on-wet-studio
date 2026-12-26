@@ -170,6 +170,37 @@ dialog::backdrop {
 .notice .icon {
   color: var(--warn);
 }
+/* ui/feedback-dialog.tsx */
+#dfeedback textarea {
+  width: 100%;
+  resize: vertical;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 15px;
+}
+.check input {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--on);
+}
+.details {
+  margin: 0;
+  padding-left: 30px;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+.details[data-off] {
+  text-decoration: line-through;
+}
 @media (hover: none) {
   .keys {
     display: none;

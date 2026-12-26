@@ -137,6 +137,9 @@ header h1 {
   #toBrush {
     display: block;
   }
+  #feedback {
+    display: none;
+  }
   #views {
     grid-area: views;
     display: grid;

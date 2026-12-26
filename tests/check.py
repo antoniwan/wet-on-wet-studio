@@ -5,7 +5,7 @@ Run from anywhere: python3 tests/check.py   (images land in tests/out/)
   python3 tests/check.py --accept   after a deliberate change to the paint, record it as the new reference
                                     and as the pictures of the finished steps (site/public/images/steps)
 Passing does not prove that a painting looks right: look at the images."""
-import base64, functools, http.server, json, os, pathlib, re, socket, subprocess, sys, threading, time, urllib.request
+import base64, functools, http.server, json, os, pathlib, re, socket, subprocess, sys, threading, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from playwright.sync_api import sync_playwright
@@ -113,6 +113,7 @@ def check_data_in_one_place():
         for copy in copies: assert not re.search(copy, code), f'{f.relative_to(ROOT)} repeats {copy}, which belongs in site/src/data'
     ground = re.search(r"WHITE = '(#\w+)'", data('canvas.ts'))[1]
     assert f'--canvas: {ground};' in (css / 'tokens.css').read_text(), 'the canvas colour in tokens.css is not the one in data/canvas.ts'
+    for page in ('privacy.html', 'legal.html'): assert re.search(r"ISSUES = '([^']+)'", data('feedback.ts'))[1] in (ROOT / 'site' / page).read_text(), f'{page} links to another issues page than data/feedback.ts'
     ratios = set(re.findall(r'aspect-ratio: ([^;]+);', ''.join(f.read_text() for f in css.glob('*.css')))) - {'auto'}; assert ratios == {'4/3', '3/2', 'var(--ratio)'}, f'the shapes of the lesson pictures, the palette and the canvas in css/: {ratios}'
     wide, high = (int(re.search(rf'{k}: (\d+)', data('palette.ts'))[1]) for k in ('width', 'height')); assert wide * 2 == high * 3, 'the styles draw the palette 3 wide by 2 high'
     width, height = (int(re.search(rf'{k}: (\d+)', data('canvas.ts'))[1]) for k in ('width', 'height'))
@@ -419,6 +420,34 @@ def check_practice(b, url):
     p.close()
 
 
+def check_feedback(b, url):
+    """Feedback opens a filled-in GitHub issue, and the text is not lost. GitHub is replaced by an empty page."""
+    note = lambda p: p.page.inner_text('#dfeedback [role=status]'); send = '#dfeedback footer .primary'
+    asked = lambda tab: {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(tab.url).query).items()}
+    stand_in = lambda p: p.context.route('https://github.com/**', lambda r: r.fulfill(body='GitHub'))
+    p = Page(b, url, before=stand_in); p.click('#feedback'); p.click(send); assert 'Write your feedback' in note(p), note(p)
+    text = 'El pincel no carga & "salta" #1 🎨\nSecond line'; p.page.check('#kind [value="idea"]'); p.page.fill('#dfeedback textarea', text); assert not note(p)
+    p.page.screenshot(path=OUT / 'screen-feedback.png'); shown = p.page.locator('.details li').all_inner_texts()
+    with p.context.expect_page() as opened: p.click(send)
+    tab = opened.value; tab.wait_for_load_state(); assert tab.url.startswith('https://github.com/antoniwan/wet-on-wet-studio/issues/new?'), tab.url
+    assert asked(tab)['title'] == 'Idea: El pincel no carga & "salta" #1 🎨' and asked(tab)['body'] == f'{text}\n\n---\n' + '\n'.join(f'- {d}' for d in shown), asked(tab)
+    assert tab.evaluate('window.opener') is None, 'GitHub gets a hold on the studio'; tab.close(); assert 'new tab' in note(p)
+    # closed and opened again: the text is still there. Without the details only the text goes
+    p.click('#dfeedback .icon-button'); p.click('#help'); p.click('#dhelp [value="feedback"]'); assert p.page.input_value('#dfeedback textarea') == text, 'the text was lost'
+    p.page.uncheck('[name="details"]'); p.page.fill('#dfeedback textarea', 'x' * 200)
+    with p.context.expect_page() as opened: p.click(send)
+    opened.value.wait_for_load_state(); assert asked(opened.value) == {'title': 'Idea: ' + 'x' * 70 + '…', 'body': 'x' * 200}, asked(opened.value); opened.value.close()
+    p.page.fill('#dfeedback textarea', 'ñ' * 1000); p.click(send); assert 'too long' in note(p), note(p)
+    p.js('() => { window.open = () => null }'); p.page.fill('#dfeedback textarea', 'Blocked'); p.click(send); assert 'body=Blocked' in p.page.get_attribute('#dfeedback .notice a', 'href')
+    p.close()
+    for w, h in ((390, 664), (750, 342)):   # from Help, where the header has no room
+        p = Page(b, url, before=stand_in, viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=2)
+        assert not p.page.is_visible('#feedback'); p.page.tap('#help'); p.wait(100); p.page.screenshot(path=OUT / f'screen-help-{w}x{h}.png'); p.page.tap('#dhelp [value="feedback"]'); p.wait(100); p.page.screenshot(path=OUT / f'screen-feedback-{w}x{h}.png')
+        r = p.page.locator(send).bounding_box(); assert r['y'] + r['height'] <= h, f'the button is off the screen at {w}x{h}'
+        p.page.tap(send); p.wait(100); n = p.page.locator('#dfeedback .notice').bounding_box(); assert n['y'] + n['height'] <= p.page.locator('#dfeedback footer').bounding_box()['y'] + 1, f'the message is off the screen at {w}x{h}'
+        assert p.js("() => { const d = document.querySelector('#dfeedback .body'); return d.scrollWidth <= d.clientWidth }"), f'the dialog is too wide at {w}x{h}'; p.close()
+
+
 def check_recovery(b, url):
     """Nothing is lost or blocked when storage fails, is slow, or changes in another tab."""
     erase = """id => new Promise(ok => { const r = indexedDB.open('wow-studio'); r.onsuccess = () => { const t = r.result.transaction(['paintings', 'pixels', 'pictures'], 'readwrite');
@@ -658,7 +687,7 @@ def run_checks(source):
     check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
         lessons = [pool.submit(paint_lesson, source, i) for i in range(len(list((ROOT / 'site/src/lessons/demos').glob('*.ts'))))]
-        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_screens, check_practice), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
+        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_screens, check_practice, check_feedback), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
         grids = {}
         for f in lessons: grid, times = f.result(); grids |= grid; print('\n'.join(times))
         if '--accept' in sys.argv: GOLDEN.write_text(json.dumps(grids, separators=(',', ':')) + '\n'); print('recorded a new reference')
