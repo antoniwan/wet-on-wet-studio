@@ -3,7 +3,7 @@ It builds the site first. The pages are tested as built, in site/dist. Vite serv
 Run from anywhere: python3 tests/check.py   (images land in tests/out/)
   CHROME=/path/to/chrome   use an installed browser
   python3 tests/check.py --accept   after a deliberate change to the paint, record it as the new reference
-                                    and as the pictures of the finished steps (site/images/steps)
+                                    and as the pictures of the finished steps (site/public/images/steps)
 Passing does not prove that a painting looks right: look at the images."""
 import base64, functools, http.server, json, os, pathlib, re, socket, subprocess, sys, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor

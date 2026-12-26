@@ -1,12 +1,14 @@
 # Sky First
 
 - Read HANDOFF.md before working, and docs/ARCHITECTURE.md before changing code.
-- Run with: `python3 -m http.server 8000 --directory site`
-- Check with: `python3 tests/check.py`, then look at the images in `tests/out/`. Passing tests don't prove the painting looks right.
-- No bundling or minifying.
+- Run with: `npm ci`, then `npm run dev`
+- Check with: `python3 tests/check.py` (it also checks the types and builds the site), then look at the images in `tests/out/`. Passing tests don't prove the painting looks right.
+- TypeScript, React and Vite. The build bundles the code, and Vite needs that. It does not minify: keep `minify: false` and the source maps in `vite.config.ts`.
+- React only in `site/src/ui/`. The paint engine and the state do not use it.
+- Ask the owner before adding another library.
 - Keep the `wow-` localStorage keys, the `wow-studio` IndexedDB name and the 1200x900 canvas, or migrate the saved paintings.
 - Interface and lesson text: simple, honest, technical language only. Use the standard term for each tool and action. No marketing, jokes or decorative wording.
 - Keep the layers: `data < engine < lessons < studio < saves < ui`. A module imports only from its own layer or an earlier one.
-- Paints, tools, lesson text, sizes, limits, labels in lists and storage names belong in `site/js/data/`. Code reads them from there and keeps no copy.
+- Paints, tools, lesson text, sizes, limits, labels in lists and storage names belong in `site/src/data/`. Code reads them from there and keeps no copy.
 - When code changes, update the documents that describe it in the same commit. That includes `site/privacy.html` when storage changes and `site/credits.html` when the method changes.
-- Format with: `npx prettier@3 --write "site/js/**/*.js" "tests/*.js" "site/css/*.css"`
+- Format with: `npm run format`

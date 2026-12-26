@@ -12,7 +12,8 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - DONE: many saved paintings, a full-screen Paintings screen, sorting, grouping by month, folders (from 12 paintings), names, delete. The painting saved by the first version is moved in.
 - DONE: one painting open in two tabs keeps the strokes of both. If both changed, the second is saved as a separate painting.
 - DONE: interface for phone, touchpad and mouse. Interface and lesson text in simple technical language.
-- DONE: all content and facts are in `site/js/data/`, and the code reads them from there. The move did not change the paint: the stored values of every lesson step, and of scripted strokes with every tool, were identical before and after.
+- DONE: moved from plain JavaScript to TypeScript, React and Vite (2026-12-26). The look, texts, storage and addresses did not change. The stored values of every lesson step, and of scripted strokes with every tool, were identical before and after, screenshots at three sizes matched, and a painting saved by either version opened in the other.
+- DONE: all content and facts are in `site/src/data/`, and the code reads them from there. The move did not change the paint: the stored values of every lesson step, and of scripted strokes with every tool, were identical before and after.
 - DONE: code in layers. The restructure did not change the paint: 33 fingerprints of lesson renders and scripted strokes were identical before and after.
 - DONE: search basics: title, description, canonical address, link preview and icon on every page, structured data, `sitemap.xml` and `robots.txt`. The site has not been registered with Google Search Console or Bing Webmaster Tools.
 - DONE: name and logo. The studio is called Sky First since 2026-12-26 (before: Wet-on-wet studio). The web address, the Vercel project, the GitHub repository and the storage names keep the old name. Web searches found no painting app called Sky First; no trademark search was made.
@@ -25,7 +26,10 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 
 ## Decisions
 - CPU typed arrays, not WebGL. Why: simpler to tune per bristle, no GPU dependency. Revisit if real devices lag.
-- JavaScript modules without a build step. Why: clear layers, and the files the browser loads are the files we edit.
+- TypeScript with React and Vite, since 2026-12-26. Before: JavaScript modules without a build step. Why: the owner asked for TypeScript plus a framework and left the choice to Claude. Types catch mistakes before the page runs, and the interface is easier to change as components. React was chosen because it is widely used and documented.
+- React draws only the interface. Why: the paint engine changes pixels many times a second and has nothing for React to do.
+- The build bundles but does not minify. Why: the owner wanted no bundling or minifying. Vite needs the first, not the second, so the published code can still be read.
+- No ESLint. Why: its TypeScript plugin did not support TypeScript 7 when this was set up. `tsc` in strict mode and `tests/check.py` do the checking.
 - Demos run on the real engine on the learner's own canvas, as one undo entry. Why: they prove the result is reachable with the same tools.
 - Each step has a "With real paint" note. Why: transfer to physical painting is the point.
 - The page does not use Bob Ross's name, likeness or quotes.
@@ -60,7 +64,7 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - There is no zoom, so the script liner is about 1 px wide on a phone.
 
 ## Hosting
-- Vercel hosts the site at https://wet-on-wet-studio.vercel.app (project `wet-on-wet-studio`, root directory `site`, no build command). A push to `main` publishes it, so run `tests/check.py` before pushing.
+- Vercel hosts the site at https://wet-on-wet-studio.vercel.app (project `wet-on-wet-studio`, root directory `site`). `site/vercel.json` tells it to install, build and publish `site/dist`. A push to `main` publishes the site if the build succeeds. The build does not run `tests/check.py`, so run it before pushing. If the build fails, the site stays as it was.
 - `site/privacy.html` names Vercel and says there are no analytics. Update it before changing host or turning on Vercel Analytics or Speed Insights.
-- Any static host works. Paintings belong to one address in one browser: they do not move between devices, or from the earlier copy on claude.ai.
+- Any static host works: publish the content of `site/dist` at the root of an address. Paintings belong to one address in one browser: they do not move between devices, or from the earlier copy on claude.ai.
 - The claude.ai copy is out of date and stays that way unless the owner asks.
