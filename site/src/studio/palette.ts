@@ -6,6 +6,12 @@ import {pileShape} from './pile-shape.ts';
 
 const {width: WIDTH, height: HEIGHT, first, apart} = PALETTE;
 
+/** All the paint on the palette. */
+export interface PaletteState {
+  thick: Float32Array;
+  colour: Float32Array;
+  parts: Float32Array;
+}
 export interface Pile {
   key: MixKey;
   x: number;
@@ -30,10 +36,12 @@ const COUNT = PARTS.length,
 /* The mixing palette: a second wet surface, with a pile of every paint. Height is the amount of paint. */
 export class Palette {
   readonly surface: ReliefSurface;
-  touched = false; // has it been used since the page opened?
+  touched = false; // has it been used? Also true if the paint is from an earlier visit
+  revision = 0; // goes up when the paint has changed, once for each stroke, tap or reset
+  onChange = () => {}; // one listener, called at the same moments
   #parts: Float32Array; // surface.parts, which the palette always records
   #full = new Map<MixKey, number>(); // the amount of paint in each new pile
-  #before: {thick: Float32Array; colour: Float32Array; parts: Float32Array} | null = null; // the paint before the last reset, until the palette is used again
+  #before: PaletteState | null = null; // the paint before the last reset, until the palette is used again
 
   constructor(element: HTMLCanvasElement) {
     this.surface = new ReliefSurface(element, WIDTH, HEIGHT, PALETTE.ground, PALETTE.weave);
@@ -47,22 +55,38 @@ export class Palette {
     const {thick, colour} = this.surface;
     this.#before = {thick: thick.slice(), colour: colour.slice(), parts: this.#parts.slice()};
     this.#fresh();
+    this.#revise();
   }
   get canRestore() {
     return this.#before != null;
   }
   restore() {
     if (!this.#before) return;
-    this.surface.thick.set(this.#before.thick);
-    this.surface.colour.set(this.#before.colour);
-    this.#parts.set(this.#before.parts);
+    this.load(this.#before);
     this.#before = null;
+    this.#revise();
+  }
+  /** The live paint. Copy it before anything changes it. */
+  state(): PaletteState {
+    const {thick, colour} = this.surface;
+    return {thick, colour, parts: this.#parts};
+  }
+  load({thick, colour, parts}: PaletteState) {
+    this.surface.thick.set(thick);
+    this.surface.colour.set(colour);
+    this.#parts.set(parts);
+    this.touched = true;
     this.surface.redrawAll();
+  }
+  #revise() {
+    this.revision++;
+    this.onChange();
   }
   /** The palette was used after a reset, so there is nothing to bring back. */
   used() {
     this.touched = true;
     this.#before = null;
+    this.#revise();
   }
 
   #fresh() {

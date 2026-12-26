@@ -25,6 +25,7 @@ interface Place {
   id: string;
   lesson: string;
   step: number;
+  reached?: number;
 }
 /** A brush and how it is held. */
 export interface BrushInUse {
@@ -91,6 +92,7 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
   }
   /** After a stroke on the canvas. @param held from Hand.begin */
   endStroke(held: Held) {
+    this.course.paint();
     this.painting.commit(this.hand.finish(held));
   }
   /** After a stroke or a tap on the palette. */
@@ -127,15 +129,24 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
     const kept = this.painting.touched;
     if (await this.keeper.setAside()) {
       this.painting.start(kind);
+      this.course.reached = 0;
       this.say(STARTS[kind].says + (kept ? '. The previous painting is saved in Paintings.' : ''));
     }
   }
 
-  /** At the start of a visit: the last painting, with its own lesson. Another tab may have chosen a different one. */
+  /** At the start of a visit: the last painting, with its own lesson. Another tab may have chosen a different one.
+      Gives a function that tells whether the brush and the palette are still as the page made them. */
   async openLast() {
     const {id} = this.course,
-      record = await this.keeper.begin();
-    if (record && record.lesson !== id && this.course.id === id) this.#follow(record);
+      {version} = this.hand,
+      record = await this.keeper.begin(),
+      untouched = this.hand.version === version;
+    if (record && this.course.id === id) {
+      if (record.lesson === id) this.course.reached = record.reached ?? record.step;
+      else this.#follow(record);
+    }
+    const now = this.hand.version;
+    return () => untouched && this.hand.version === now && !this.hand.live && !this.palette.touched;
   }
   async openPainting(id: string) {
     this.player.stop();
@@ -151,10 +162,11 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
   }
 
   /** Goes to the lesson and step of a painting. The brush in hand and its paint stay. */
-  #follow({lesson, step}: Place) {
-    if (lesson === this.course.id && step === this.course.index) return;
-    this.course.choose(lesson, step);
-    this.hand.leaveKit();
+  #follow({lesson, step, reached = step}: Place) {
+    const moves = lesson !== this.course.id || step !== this.course.index;
+    if (moves) this.course.choose(lesson, step);
+    this.course.reached = reached;
+    if (moves) this.hand.leaveKit();
   }
 
   /** Another tab may have painted on this painting while this one was in the background. */
@@ -192,6 +204,7 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
     const kept = this.painting.touched;
     if (!(await this.keeper.setAside())) return;
     this.course.choose(id);
+    this.course.reached = 0;
     if (this.course.lesson) this.painting.start(LESSON_START);
     else this.painting.start(kind, size);
     this.#takeFirstKit();
@@ -205,6 +218,7 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
   showStep() {
     const {lesson, index, step} = this.course;
     if (!lesson || !step || this.#swapping) return;
+    this.course.paint();
     this.player.play(demoOps(lesson, index), {
       caption: 'Playing demo',
       onDone: () => {
@@ -213,11 +227,19 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
       },
     });
   }
-  paintPrevious() {
+  /** The first of the previous steps that is probably missing on this canvas. */
+  get missingFrom() {
+    const {index, reached} = this.course;
+    return Math.max(1, Math.min(reached, index - 1));
+  }
+  /** Paints the steps before this one, as one undo step.
+      @param from the first of them. The first step of a lesson lays a fresh coat; from a later one, the painting stays below */
+  paintPrevious(from = 0) {
     const {lesson, index} = this.course,
       ops: Op[] = [];
     if (!lesson || this.#swapping) return;
-    for (let i = 0; i < index; i++) ops.push(...demoOps(lesson, i));
+    this.course.paint(index);
+    for (let i = from; i < index; i++) ops.push(...demoOps(lesson, i));
     this.player.play(ops, {caption: 'Painting the previous steps', instant: true, onDone: () => this.say('Previous steps painted')});
   }
 

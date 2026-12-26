@@ -23,6 +23,17 @@ export interface PaintLoad extends PaintSample {
   amount: number;
 }
 
+/** What the hand holds, to be kept for the next visit. A key stands for one of the states that undo compares. */
+export interface HandState {
+  tool: ToolId;
+  part: ToolPart;
+  angle: number | null;
+  /** position among the kits of the step, or -1 */
+  kit: number;
+  lastLoad: BrushPaint | null;
+  brushes: {tool: ToolId; paint: BrushPaint; key: string | null}[];
+}
+
 /* What the painter is holding: which tool, how it is held, and what paint is on it. */
 export class Hand extends Observable {
   tool: ToolId = 'two';
@@ -45,7 +56,10 @@ export class Hand extends Observable {
   }
 
   get brush() {
-    return (this.#brushes[this.tool] ??= new Brush(this.tool));
+    return this.brushOf(this.tool);
+  }
+  brushOf(tool: ToolId) {
+    return (this.#brushes[tool] ??= new Brush(tool));
   }
   get canReload() {
     return this.#lastLoad != null;
@@ -137,6 +151,29 @@ export class Hand extends Observable {
   }
   #changed() {
     this.#states.set(this.brush, {});
+  }
+
+  /** @param kits of the step that is open   @param keyOf gives the key of a state */
+  state(kits: Kit[] = [], keyOf: (state: object) => string): HandState {
+    const {tool, part, angle} = this,
+      brushes = Object.values(this.#brushes).map(brush => {
+        const state = this.#states.get(brush);
+        return {tool: brush.id, paint: brush.snapshot(), key: state ? keyOf(state) : null};
+      });
+    return {tool, part, angle, kit: this.kit ? kits.indexOf(this.kit) : -1, lastLoad: this.#lastLoad, brushes};
+  }
+  restore({tool, part, angle, kit, lastLoad, brushes}: HandState, kits: Kit[] = [], stateOf: (key: string) => object) {
+    this.tool = tool;
+    this.part = part;
+    this.angle = angle;
+    this.kit = kits[kit] ?? null;
+    this.#lastLoad = lastLoad;
+    for (const {tool, paint, key} of brushes) {
+      const brush = this.brushOf(tool);
+      brush.restore(paint);
+      this.#states.set(brush, key ? stateOf(key) : {});
+    }
+    this.notify();
   }
 
   /** Mixes paint from the palette into the brush. */

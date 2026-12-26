@@ -1,5 +1,6 @@
-import {useCallback, useRef} from 'react';
+import {useCallback, useRef, type CSSProperties} from 'react';
 import {resultPicture} from '../lessons/index.ts';
+import {Button} from './components/button.tsx';
 import {useStudio} from './context.ts';
 import {useResize} from './use-resize.ts';
 import {useWatch} from './use-watch.ts';
@@ -8,8 +9,10 @@ import {useWatch} from './use-watch.ts';
 export function Easel({resultShown, onHideResult}: {resultShown: boolean; onHideResult: () => void}) {
   const {studio, stage, toast} = useStudio(),
     {course, painting} = studio,
+    {zoom} = stage,
     frame = useRef<HTMLDivElement>(null);
   useWatch(course);
+  useWatch(zoom);
   useResize(frame, stage.refresh);
 
   const mount = useCallback(
@@ -24,7 +27,7 @@ export function Easel({resultShown, onHideResult}: {resultShown: boolean; onHide
     shown = resultShown && lesson && step;
   return (
     <div id="stage">
-      <div id="frame" ref={mount}>
+      <div id="frame" ref={mount} style={zoom.style as CSSProperties}>
         <img
           id="result"
           hidden={!shown}
@@ -32,6 +35,11 @@ export function Easel({resultShown, onHideResult}: {resultShown: boolean; onHide
           alt={shown ? `Finished step: ${step.title}` : ''}
           onClick={onHideResult}
         />
+        {zoom.isOn && (
+          <Button id="fit" icon="fit" title="Show the whole canvas" aria-label="Show the whole canvas" onClick={() => zoom.reset()}>
+            {`${Math.round(zoom.scale * 100)}%`}
+          </Button>
+        )}
       </div>
     </div>
   );

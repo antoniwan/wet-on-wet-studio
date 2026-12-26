@@ -157,6 +157,10 @@ export const dusk: Lesson = {
       fix: [
         ['Both rows look the same.', 'Make the back row lighter, and soften its base before you add the next one.'],
         ['The treetops are too large.', 'Let only the corner touch, and use less pressure.'],
+        [
+          'Dark streaks cross the water.',
+          'The brush carried dark paint. Wash it before every stroke, and brush from the light water toward the dark.',
+        ],
       ],
       kits: [
         {
@@ -173,15 +177,16 @@ export const dusk: Lesson = {
           does: 'Dark violet for nearer hills',
           hold: {part: 'corner', press: [0.5, 0.7], angle: 90},
         },
-        {tool: 'two', mix: CLEAN, does: 'Clean brush for mist and reflections', hold: {part: 'full', press: [0.45, 0.6]}},
+        {tool: 'two', mix: CLEAN, does: 'Clean brush for mist and reflections', hold: {part: 'full', press: [0.1, 0.5]}},
       ],
       actions: [
         'Light violet, corner, angle 90°: tap a solid row of trees across the whole canvas, 1 to 2 inches high, a little below the yellow. Stack the taps. Reload after every seven columns.',
         'Clean brush: tap along the base of the row to soften it.',
         'Dark violet: tap a second row in front, only on the left third and the right third. Make it higher toward the edges.',
-        'Clean brush: pull the base straight down, 1 to 3 inches. Wash the brush, set the pressure to the minimum, and brush across once per row.',
+        'Clean brush, light pressure: pull the base straight down, about as far as the trees above it are high. Then set the pressure to the minimum and brush across, from the middle to each side. Wash the brush before every stroke.',
       ],
-      check: 'The pale row shows in the middle, and the dark row covers most of it at the sides.',
+      check:
+        'The pale row shows in the middle, and the dark row covers most of it at the sides. The water between the dark reflections stays light.',
       why: 'Closer layers are darker and sharper. This difference shows depth.',
       real: 'Turn the brush so that only the top corner touches the canvas. This makes small treetops.',
       guide: [

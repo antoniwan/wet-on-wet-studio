@@ -75,6 +75,21 @@ header .divider {
   touch-action: none;
   display: block;
 }
+/* zoomed in: ui/zoom.ts sets the values on the frame */
+#frame {
+  overflow: hidden;
+}
+#frame canvas {
+  transform: translate(var(--zoom-x), var(--zoom-y)) scale(var(--zoom));
+  transform-origin: 0 0;
+}
+#fit {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  right: 8px;
+  cursor: pointer;
+}
 #over,
 #pover {
   pointer-events: none;

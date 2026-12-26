@@ -11,6 +11,7 @@ export class Course extends Observable {
   /** Never chose a painting. */
   isNew: boolean;
   guides = true;
+  reached = 0; // how many steps have been painted on this canvas, in this lesson
   #settings: SettingsStore;
 
   constructor(settings: SettingsStore) {
@@ -31,6 +32,7 @@ export class Course extends Observable {
   }
 
   choose(id: string, index = 0) {
+    if (id !== this.id) this.reached = 0;
     this.#set(id, index);
     this.#settings.set('lesson', this.id);
     this.#settings.set('step', this.index);
@@ -41,6 +43,10 @@ export class Course extends Observable {
     this.#set(this.id, index);
     this.#settings.set('step', this.index);
     this.notify();
+  }
+  /** This step has been painted, or the ones before it if `index` is given. */
+  paint(index = this.index + 1) {
+    this.reached = Math.max(this.reached, index);
   }
   toggleGuides() {
     this.guides = !this.guides;

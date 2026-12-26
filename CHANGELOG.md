@@ -2,6 +2,26 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
+## 1.1.0 (2026-12-26)
+
+New:
+
+- The palette, the paint on each brush and the last steps of Undo are still there after you reload or come back
+- Zoom: spread two fingers on the canvas, pinch on a touchpad, or hold Ctrl and turn the mouse wheel. The button with the percentage shows the whole canvas again
+- "Paint previous steps" asks where to start, so that it can paint on top of your work instead of replacing it
+- The eraser end of a pen is a clean brush
+
+Changed:
+
+- Mountain lake: the mist is made with taps and has no vertical streaks
+- Evening glow: the reflections follow the shape of the hills
+- Full pen pressure needs full force. Before, 80% was enough
+
+Repaired:
+
+- A palm that touches the canvas before the pen leaves no mark
+- Fingers work again two seconds after a pen was used. Before, they did nothing until a reload
+
 ## 1.0.0 (2026-12-26)
 
 The first numbered version. The studio was already public, and changes before this are in pull requests 1 to 23.

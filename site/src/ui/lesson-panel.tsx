@@ -4,7 +4,7 @@ import {LESSONS} from '../lessons/index.ts';
 import {IconButton} from './components/button.tsx';
 import {Icon} from './components/icon.tsx';
 import {useStudio} from './context.ts';
-import {LessonDialog} from './dialogs.tsx';
+import {CatchUpDialog, LessonDialog} from './dialogs.tsx';
 import {FixList} from './fix-list.tsx';
 import {ActionList, OneAction, StepActions, type Reading} from './step-actions.tsx';
 import {DemoButtons, KitButton, StepNav, type Place} from './step-controls.tsx';
@@ -77,6 +77,7 @@ const Kits = ({step}: Pick<Place, 'step'>) => {
 
 function StepView({lesson, step, index, at, onRead, resultShown, onResult, onGo}: StepProps) {
   const {studio} = useStudio(),
+    [catchingUp, setCatchingUp] = useState(false),
     place = `${lesson.id} ${index}`; // a new place begins with the first text, scrolled to the top
   return (
     <>
@@ -89,8 +90,17 @@ function StepView({lesson, step, index, at, onRead, resultShown, onResult, onGo}
         index={index}
         at={at}
         onRead={onRead}
-        onCatchUp={() => studio.paintPrevious()}
+        onCatchUp={() => (studio.painting.touched ? setCatchingUp(true) : studio.paintPrevious())}
       />
+      {catchingUp && (
+        <CatchUpDialog
+          lesson={lesson}
+          index={index}
+          missing={studio.missingFrom}
+          onPaint={from => studio.paintPrevious(from)}
+          onClose={() => setCatchingUp(false)}
+        />
+      )}
       {step.kits.length > 0 && (
         <div key={`kits ${place}`} className="kits scrolls">
           <Kits step={step} />
