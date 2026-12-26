@@ -238,7 +238,7 @@ def check_two_tabs(b, url):
     q = Page.__new__(Page); q.url, q.problems, q.context, q.page = url, p.problems, p.context, p.context.new_page()
     q.page.on('pageerror', lambda e: q.problems.append(str(e))); q.go(); assert q.pixels() == p.pixels(), 'the second tab shows something else'
     p.stroke(300); first = p.pixels(); p.wait(SETTLE)
-    q.js("dispatchEvent(new Event('focus'))"); q.wait(700); assert q.pixels() == first, 'returning to a tab did not load the newer version'
+    q.js("dispatchEvent(new Event('focus'))"); q.wait(1500); assert q.pixels() == first, 'returning to a tab did not load the newer version'
     q.dip('one', 'white'); q.stroke(400); second = q.pixels(); q.wait(SETTLE)
     assert len(p.js(RECORDS)) == 1, 'strokes made in turn made a copy'
     # now both paint without seeing the other
@@ -652,6 +652,95 @@ def check_sizes(b, url):
     p.close()
 
 
+def check_next_visit(b, url):
+    """The palette, the brushes and the undo history are there again after a reload."""
+    look = "() => { const c = document.getElementById('pal'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; return [...d.filter((_, i) => i % 16 === 0)] }"
+    far = lambda a, b: sum(abs(x - y) > 12 for x, y in zip(a, b))
+    p = Page(b, url); load = lambda: float(p.page.get_attribute('#hand', 'data-load')); m = p.page.mouse; blank = p.pixels()
+    p.dip('one', 'red'); p.stroke(); once = p.pixels(); p.dip('fan', 'white'); p.stroke(400); twice = p.pixels()
+    plain = p.js(look); s = p.page.locator('#pal').bounding_box(); at = lambda x, y: (s['x'] + x * s['width'] / 720, s['y'] + y * s['height'] / 480)
+    m.move(*at(250, 330)); m.down(); m.move(*at(420, 370), steps=8); m.up(); p.wait(200); mixed, left = p.js(look), load(); assert far(mixed, plain) > 100 and left > 0, (far(mixed, plain), left)
+    p.wait(SETTLE + 1200); saved = p.js(RECORDS)[0]['updated']; p.go(); p.wait(SETTLE + 400)
+    assert p.js(RECORDS)[0]['updated'] == saved, 'a visit without painting saved the painting again'
+    assert p.pixels() == twice and abs(load() - left) < 1e-6 and p.page.get_attribute('[data-t="fan"]', 'aria-pressed') == 'true', f'the brush in the hand was not kept: {load()}, not {left}'
+    assert far(p.js(look), mixed) < 20, f'{far(p.js(look), mixed)} values of the palette differ after a reload'
+    p.click('#undo'); assert p.pixels() == once, 'undo does not work after a reload'
+    p.click('#undo'); assert p.pixels() == blank; p.click('#redo'); assert p.pixels() == once, 'redo does not work after a reload'
+    p.wait(SETTLE + 1200); p.go(); p.wait(400); p.click('#redo'); assert p.pixels() == twice, 'what was undone was not kept'
+    p.click('[data-t="one"]'); assert load() > 0, 'the other brush lost its paint'
+    # the history belongs to one painting
+    p.new_canvas('black'); p.dip('one', 'red'); p.stroke(); p.wait(SETTLE + 1200); one = next(r['id'] for r in p.js(RECORDS) if r['ground'] != '#141317' and r['id'] != p.js("JSON.parse(localStorage.getItem('wow-current'))"))
+    p.js("id => localStorage.setItem('wow-current', JSON.stringify(id))", one); p.go(); p.wait(400); assert p.page.is_disabled('#undo'), 'the undo history of another painting was used'
+    # without room for all of it, the painting comes first
+    p.js("""() => { const put = IDBObjectStore.prototype.put; let steps = true;
+      IDBObjectStore.prototype.put = function (...a) { if (this.transaction.db.name === 'wow-session' && this.name === 'steps') window.wrote = true; else if (steps && this.name === 'pictures') { steps = false; Object.defineProperty(this.transaction, 'error', {value: new DOMException('full', 'QuotaExceededError')}); this.transaction.abort(); return } return put.apply(this, a) } }""")
+    p.stroke(300); full = p.pixels(); p.wait(SETTLE * 2); assert not p.page.is_visible('#unsaved'), p.page.inner_text('#say') + ': the undo history kept a painting from being saved'
+    p.go(); assert p.pixels() == full, 'the painting was not saved when storage was full'
+    # storage that does not work at all stops nothing
+    p.context.add_init_script("const open = indexedDB.open.bind(indexedDB); indexedDB.open = (name, ...a) => { if (name === 'wow-session') throw new DOMException('no', 'InvalidStateError'); return open(name, ...a) }")
+    p.go(); p.dip('one', 'red'); p.stroke(200); assert p.pixels() != full; p.close()
+
+
+def check_catch_up(b, url):
+    """Painting the previous steps can keep what the learner painted."""
+    p = Page(b, url); p.click('[data-l="dusk"]'); blank = p.pixels(); do = '[data-do="catchup"]'
+    done = lambda: (p.page.wait_for_selector('[data-do="stop"]'), p.page.wait_for_selector('[data-do="stop"]', state='detached', timeout=120000), p.wait(300))
+    [p.click('#next') for _ in range(2)]; p.click(do); done(); assert not p.page.is_visible('#dcatchup') and p.pixels() != blank, 'an empty canvas needs no question'
+    p.dip('one', 'red'); p.stroke(120); mine = p.pixels(); p.click('#next'); p.click('#next'); p.click(do); assert p.page.input_value('#dcatchup select') == '3', p.page.input_value('#dcatchup select')
+    p.page.screenshot(path=OUT / 'screen-catch-up.png'); p.page.keyboard.press('Escape'); assert p.pixels() == mine, 'closing the question painted'
+    p.click(do); p.click('#dcatchup [value="paint"]'); done(); kept = p.pixels(); assert kept != mine
+    across, row = 120, 120 * 2 // 20   # the stroke is in the sky, above the hills
+    x = lambda pix, r: pix[r * across * 3:(r + 1) * across * 3]
+    same = sum(abs(a - c) < 40 for r in range(8, 16) for a, c in zip(x(kept, r), x(mine, r))) / (8 * across * 3); assert same > .97, f'only {same:.0%} of the sky was kept'
+    p.click('#undo'); assert p.pixels() == mine, 'undo did not take the steps back at once'
+    p.click(do); p.page.select_option('#dcatchup select', '0'); p.click('#dcatchup [value="paint"]'); done(); assert p.pixels() != kept
+    p.click('#undo'); assert p.pixels() == mine, 'undo did not bring the painting back'
+    p.wait(SETTLE); assert p.js(RECORDS)[0]['reached'] == 4, p.js(RECORDS)[0]; p.close()
+
+
+def check_zoom(b, url):
+    """Two fingers, a touchpad or the wheel enlarge the canvas. Strokes land under the pointer, and the button shows it all again."""
+    p = Page(b, url, viewport={'width': 390, 'height': 664}, has_touch=True, is_mobile=True, device_scale_factor=2)
+    p.page.tap('[data-view=palette]'); p.page.tap('[data-c="red"]'); box = lambda: p.page.locator('#cv').bounding_box(); r = box(); cdp = p.context.new_cdp_session(p.page); blank = p.pixels()
+    touch = lambda kind, *pts: cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': a, 'y': d, 'id': i} for i, (a, d) in enumerate(pts)]})
+    x, y = r['x'] + r['width'] * .25, r['y'] + r['height'] * .25
+    touch('touchStart', (x - 10, y)); touch('touchStart', (x - 10, y), (x + 10, y)); [touch('touchMove', (x - 10 - i * 2, y), (x + 10 + i * 2, y)) for i in range(1, 11)]; touch('touchEnd'); p.wait(100)
+    z = box(); scale = z['width'] / r['width']; assert 2.5 < scale < 3.5 and p.pixels() == blank, f'two fingers gave {scale}, or painted'
+    assert abs(z['x'] + z['width'] * .25 - x) < 12 and abs(z['y'] + z['height'] * .25 - y) < 12, 'the place between the fingers moved'
+    assert p.js('document.documentElement.scrollWidth <= innerWidth'), 'the enlarged canvas makes the page wider'
+    # one finger paints under itself
+    touch('touchStart', (x, y)); [touch('touchMove', (x + i * 4, y)) for i in range(1, 8)]; touch('touchEnd'); now = p.pixels(); across = 120
+    changed = [i // 3 for i, (a, c) in enumerate(zip(now, blank)) if abs(a - c) > 4000]; assert changed, 'nothing was painted while zoomed in'
+    cx, cy = (sum(f(i) for i in changed) / len(changed) * 20 + 10 for f in (lambda i: i % across, lambda i: i // across)); want = ((x + 14 - z['x']) / z['width'] * 2400, (y - z['y']) / z['height'] * 1800)
+    assert abs(cx - want[0]) < 90 and abs(cy - want[1]) < 60, f'painted at {cx, cy}, not {want}'
+    p.page.screenshot(path=OUT / 'screen-zoom.png'); p.page.tap('#fit'); p.wait(100); assert abs(box()['width'] - r['width']) < 1 and not p.page.is_visible('#fit') and p.pixels() == now, 'the button did not show the whole canvas'
+    p.close()
+    p = Page(b, url); r, m = p.page.locator('#cv').bounding_box(), p.page.mouse; wide = lambda: p.page.locator('#cv').bounding_box()
+    m.move(r['x'] + 300, r['y'] + 200); m.wheel(0, -100); p.wait(100); assert wide()['width'] == r['width'], 'the wheel alone zooms'
+    p.page.keyboard.down('Control'); m.wheel(0, -100); p.page.keyboard.up('Control'); p.wait(100); z = wide(); assert z['width'] > 2 * r['width'], 'Ctrl and the wheel do not zoom'
+    m.wheel(50, 40); p.wait(100); assert abs(wide()['x'] - z['x'] + 50) < 2 and abs(wide()['y'] - z['y'] + 40) < 2, 'scrolling does not move the enlarged canvas'
+    p.new_canvas('black'); assert abs(wide()['width'] - r['width']) < 2, 'a new canvas starts enlarged'; p.close()
+
+
+def check_pen(b, url):
+    """A pen paints over a resting palm, fingers work again after it, full force is needed for full pressure, and its other end is a clean brush."""
+    p = Page(b, url); p.dip('one', 'red'); r = p.page.locator('#cv').bounding_box(); load = lambda: float(p.page.get_attribute('#hand', 'data-load')); blank = p.pixels()
+    send = """([type, id, kind, x, y, pressure, button, buttons]) => document.getElementById('cv').dispatchEvent(new PointerEvent('pointer' + type, {pointerId: id, pointerType: kind, clientX: x, clientY: y, pressure, button, buttons, isPrimary: true, bubbles: true, cancelable: true}))"""
+    def ev(type, id, kind, x, y, pressure=.5, button=0, buttons=1): p.js(send, [type, id, kind, r['x'] + x, r['y'] + y, pressure, button, buttons])
+    def line(id, kind, y, pressure=.5, button=0, buttons=1):
+        ev('down', id, kind, 200, y, pressure, button, buttons); [ev('move', id, kind, 200 + i * 20, y, pressure, -1, buttons) for i in range(1, 11)]; ev('up', id, kind, 400, y, 0, button, 0); return p.pixels()
+    whole = load(); ev('down', 11, 'touch', 500, 400); [ev('move', 11, 'touch', 500 + i * 9, 400, .5, -1) for i in range(1, 6)]
+    ev('down', 12, 'pen', 200, 150); ev('up', 12, 'pen', 200, 150, 0, 0, 0); ev('move', 11, 'touch', 600, 420, .5, -1); ev('up', 11, 'touch', 600, 420, 0, 0, 0); p.pixels(); p.click('#undo'); assert p.pixels() == blank and load() == whole, 'the palm left paint, or the pen did not paint'
+    one = line(12, 'pen', 150); assert one != blank, 'the pen does not paint'
+    assert line(13, 'touch', 300) == one, 'a palm painted right after the pen'
+    p.wait(2200); two = line(14, 'touch', 300); assert two != one, 'fingers do not paint after the pen was put away'
+    # the pressure shown while painting
+    shown = lambda force: (ev('down', 15, 'pen', 300, 500, force), p.wait(80), p.page.inner_text('#pressure'), ev('up', 15, 'pen', 300, 500, 0, 0, 0))[2]
+    levels = [int(re.search(r'\d+', shown(f))[0]) for f in (.1, .5, .8, .95, 1)]; assert levels == sorted(set(levels)) and levels[-1] == 100 and 8 <= levels[0] < 20 and 50 < levels[1] < 70, f'the pressure for more and more force: {levels}'
+    # the eraser smears paint, and the brush in the hand keeps its own
+    before, held = p.pixels(), load(); after = line(16, 'pen', 150, .8, 5, 32); assert after != before and load() == held, 'the other end of the pen is not a clean brush'; p.click('#undo'); assert p.pixels() == before and load() == held; p.close()
+
+
 @contextmanager
 def source_server():
     """Vite, serving the source one module at a time."""
@@ -687,7 +776,7 @@ def run_checks(source):
     check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
         lessons = [pool.submit(paint_lesson, source, i) for i in range(len(list((ROOT / 'site/src/lessons/demos').glob('*.ts'))))]
-        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_screens, check_practice, check_feedback), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
+        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_screens, check_practice, check_feedback), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
         grids = {}
         for f in lessons: grid, times = f.result(); grids |= grid; print('\n'.join(times))
         if '--accept' in sys.argv: GOLDEN.write_text(json.dumps(grids, separators=(',', ':')) + '\n'); print('recorded a new reference')

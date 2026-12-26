@@ -53,6 +53,21 @@ function moveFirstPainting(db: IDBDatabase, tx: IDBTransaction) {
   };
 }
 
+/** A database that only has plain stores, made on the first visit. */
+export function openStores(name: string, version: number, stores: string[]) {
+  return new Promise<IDBDatabase>((ok, no) => {
+    const request = indexedDB.open(name, version);
+    request.onupgradeneeded = () => {
+      for (const store of stores) request.result.createObjectStore(store);
+    };
+    request.onerror = () => no(request.error);
+    request.onsuccess = () => {
+      request.result.onversionchange = () => request.result.close();
+      ok(request.result);
+    };
+  });
+}
+
 /** @param onBlocked called when another tab with an older version of the page holds the database */
 export function openDatabase(onBlocked: () => void) {
   return new Promise<IDBDatabase>((ok, no) => {

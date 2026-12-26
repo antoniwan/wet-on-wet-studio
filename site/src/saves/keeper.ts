@@ -8,6 +8,8 @@ import {sizeOf, type Library, type PaintingRecord} from './library.ts';
 
 const SAVE_AFTER = 900; // ms of quiet before an autosave
 
+const isFull = (e: unknown) => (e as Partial<Error> | null)?.name === 'QuotaExceededError';
+
 interface KeeperParts {
   library: Library;
   painting: Painting;
@@ -27,10 +29,13 @@ export class Keeper extends Observable implements PaintingKeeper {
   busy = false; // true while paintings are being swapped
   ready = false;
   unsaved = ''; // why the last save failed, until one succeeds
+  /** Frees space when the storage is full. Set by Session. */
+  makeRoom: () => Promise<void> = async () => {};
   #timer: ReturnType<typeof setTimeout> | undefined;
   #dirty = false;
+  #writing = false;
   #loading = false;
-  #place: Pick<PaintingRecord, 'lesson' | 'step'>;
+  #place: Pick<PaintingRecord, 'lesson' | 'step' | 'reached'>;
   #seen: number | undefined; // `updated` of the stored version that the easel continues from
   #saving = Promise.resolve(true);
 
@@ -47,6 +52,13 @@ export class Keeper extends Observable implements PaintingKeeper {
   /** What the painting on the easel was named, or ''. The library has the record as it is after an edit. */
   get name() {
     return this.library.get(this.current?.id)?.name ?? '';
+  }
+
+  /** Which stored version is the same as what is on the easel, or null if none is. */
+  get stored() {
+    const {current} = this,
+      updated = this.#seen;
+    return current && updated != null && !this.#dirty && !this.#writing && !this.busy ? {id: current.id, updated} : null;
   }
 
   /** Opens the library and puts back the last painting, unless painting has already begun. Gives its record. */
@@ -86,9 +98,15 @@ export class Keeper extends Observable implements PaintingKeeper {
   }
 
   get #placeNow() {
-    return {lesson: this.course.id, step: this.course.index};
+    return {lesson: this.course.id, step: this.course.index, reached: this.course.reached};
   }
 
+  /** For changes that come from storage: they are not new paint, and saving them would give the painting a new date. */
+  withoutSaving(change: () => void) {
+    this.#loading = true;
+    change();
+    this.#loading = false;
+  }
   #changed() {
     if (this.#loading) return;
     this.#dirty = true;
@@ -133,15 +151,23 @@ export class Keeper extends Observable implements PaintingKeeper {
       height,
       blank: !painting.touched,
     };
-    const {id} = record;
+    const {id} = record,
+      write = () => this.library.save(record, {colour, thick}, this.#picture(), seen);
+    this.#writing = true;
     try {
-      record = await this.library.save(record, {colour, thick}, this.#picture(), seen);
+      record = await write().catch(async e => {
+        if (!isFull(e)) throw e;
+        await this.makeRoom();
+        return write();
+      });
     } catch (e) {
+      this.#writing = false;
       this.#dirty = true;
       this.unsaved = this.#problem(e);
       this.notify();
       return false;
     }
+    this.#writing = false;
     this.#continueFrom(record);
     if (record.id !== id && !record.blank)
       this.say('This painting was also changed in another tab. Both versions are saved in Paintings.', true);
@@ -275,9 +301,7 @@ export class Keeper extends Observable implements PaintingKeeper {
       size = sizeOf(record);
     if (!pixels) throw new Error('This painting could not be read');
     if (!still()) return false;
-    this.#loading = true;
-    this.painting.load({...pixels, ...size, ground: record.ground, touched: !record.blank});
-    this.#loading = false;
+    this.withoutSaving(() => this.painting.load({...pixels, ...size, ground: record.ground, touched: !record.blank}));
     this.#continueFrom(record);
     this.#addPicture(record, pixels).catch(e => console.error(e));
     return true;
@@ -292,10 +316,9 @@ export class Keeper extends Observable implements PaintingKeeper {
   #problem(e: unknown, what = 'Not saved') {
     console.error(e);
     const error = e as Partial<Error> | null; // a DOMException or an Error
-    const text =
-      error?.name === 'QuotaExceededError'
-        ? `${what}: browser storage is full. Delete a painting to free space.`
-        : `${what}: ${error?.message || 'storage is not available'}`;
+    const text = isFull(e)
+      ? `${what}: browser storage is full. Delete a painting to free space.`
+      : `${what}: ${error?.message || 'storage is not available'}`;
     this.say(text, true);
     return text;
   }

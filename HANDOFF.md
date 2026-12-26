@@ -33,6 +33,7 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - DONE: blending that keeps colour, and mixing closer to real pigment (2026-12-26), the second part of the paint quality work. Mixes with white are clearer, and dark paints are stronger than before. The lesson mixes have less dark paint or more white for that reason. Saved paintings are converted when opened and look the same.
 - DONE: twice the resolution (2026-12-26), the third part of the paint quality work, chosen by the owner after a test. The canvas has 2400 x 1800 pixels, and so have saved pictures. The paint calculation was rewritten and still runs on the processor, not the graphics processor: it is fast enough, and it works the same on every device. Older paintings are enlarged when opened. They look the same, not sharper.
 - DONE: Send feedback (2026-12-26). The owner chose a GitHub issue, filled in for the visitor, over a private form with its own server and storage. It needs a GitHub account and is public. The studio still sends nothing by itself.
+- DONE: weak spots chosen by the owner (2026-12-26). The palette, the brushes and the last undo steps are kept for the next visit. "Paint previous steps" can keep the learner's own paint. Two fingers, a touchpad or Ctrl and the wheel enlarge the canvas. Pens: a stroke replaces a palm that came first, fingers work again two seconds after the pen, full pressure needs full force, and the eraser end is a clean brush. The mist of Mountain lake is tapped instead of dragged, and the reflections of Evening glow follow the hills, so the reference and those lesson pictures are new.
 - PLANNED, rules not decided: two modes with the same paint behaviour and different consequences, for example no undo.
 - NOT STARTED: the items under "Known weak spots". Ask the owner first.
 
@@ -52,14 +53,16 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - Each step has a "With real paint" note. Why: transfer to physical painting is the point.
 - The page does not use Bob Ross's name, likeness or quotes.
 - The name Sky First: after the liquid white, both lessons start with the sky. Why: the old name had an unwanted double meaning. The logo is one brush stroke in the shape of an S, in the colours of a sky.
-- Dark neutral interface. Why: colour is easier to judge against a neutral surround.
+- Neutral grey interface. Why: colour is easier to judge against a surround without a tint. It was dark until the Daylight look.
 - Height on the palette means amount of paint. Colour strength is shown separately: a line under each paint name, and the "Effect on colour" band for the brush. Why: one height cannot show both. This is a reading of the owner's request, so it may change.
 - Taps on the palette use up less paint than the brush gains, and low piles are filled up. Why: refilling by hand would interrupt painting.
 - New canvas, and "Apply liquid white" on a painted canvas, start another painting and keep the current one. Why: no action should cost finished work.
-- "Paint previous steps" still repaints the open canvas. Undo restores it.
+- "Paint previous steps" asks where to start when the canvas has the learner's own paint. The first step lays a fresh coat and so replaces the painting; later steps are painted on top of it. Why not mix the two: wet paint cannot be put under paint that is already there. The start offered is the step after the last one that was painted, by hand or by a demo.
+- One finger always paints, also on the enlarged canvas. Why: moving the picture with one finger would need a mode, and the learner would paint by accident or not at all.
 - Lessons show how to hold the tool but do not set it. Why: the reviewers who first wanted it set agreed that nobody sets a real brush for you.
 - Steps load a finished mix unless "Mix it yourself" is on. Why: if the mix and the stroke both fail, a beginner cannot tell which was wrong.
 - On phones a brush button shows its purpose and paint, not the tool. Why: the space is needed for the demo button and two brushes. The line below the canvas names the tool once it is loaded.
+- The undo history of the last visit is kept only for the painting that is open, and only its newest steps (up to 40, about 70 MB before the browser compresses them). If the storage is full, it is dropped so that the painting can be saved. "Restore palette" is not kept.
 - Undo covers the canvas and the brush, not the palette. Why: a shared order would remove a mix when the learner meant a stroke. The reviewers split 3 to 3 on this.
 - Left out after the review: colour matching as a separate exercise, a reference photo, strokes without holding the button, a small mirrored view, notes per painting, the mouse wheel for pressure (a touchpad would change it by accident). No scores, layers or colour picker.
 - Pictures are exported with `toDataURL`, not `toBlob`. Why: `toBlob` stalled in headless Chrome. Cause not found.
@@ -68,16 +71,14 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - Safari, Firefox, and any real device. Touch and phone sizes were simulated in Chrome.
 - Speed and memory on the owner's devices, also of the palette in 3D. The canvas needs about four times the memory it did before the resolution was doubled. An iPhone could run out.
 - How many paintings each browser can hold. A painting takes about 22 MB (35 MB while it is open), plus its picture. Safari can delete site data after seven days of Safari use without a visit.
-- Pen pressure and palm rejection. None of the owner's devices uses a pen.
+- Pens: pressure, palm rejection and the eraser were tested with simulated events only. None of the owner's devices uses a pen.
+- Zoom with a touchpad in Safari. It uses Safari's own gesture events, which Chrome does not send.
 - Five paint names (Prussian Blue, Dark Sienna, Indian Yellow, Yellow Ochre, Phthalo Green) and all colour values come from general knowledge. Eight names were confirmed against a retail set.
 
 ## Known weak spots
-- Mist at the mountain base looks a bit like vertical drips.
 - Demos take about 1.5 to 2 times as long to calculate as before the resolution was doubled. The longest step takes 21 to 30 s on a 2.1 GHz server, against 14.
-- The mixing palette, brush load and undo history reset on reload.
-- "Paint previous steps" repaints from a fresh coat.
-- After any pen input, touch is ignored on the canvas and palette until reload. A palm that lands before the pen makes a mark.
-- There is no zoom, so the script liner is about 1 px wide on a phone.
+- An enlarged canvas shows the same 2400 x 1800 pixels, so it gets soft above about 200%, depending on the screen.
+- A second finger that lands more than 300 ms after the first does not zoom, because the first is painting by then.
 
 ## Hosting
 - Vercel hosts the site at https://wet-on-wet-studio.vercel.app (project `wet-on-wet-studio`, root directory `site`). `site/vercel.json` tells it to install, build and publish `site/dist`. A push to `main` publishes the site if the build succeeds. The build does not run `tests/check.py`, so run it before pushing. If the build fails, the site stays as it was.

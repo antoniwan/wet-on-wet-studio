@@ -308,20 +308,20 @@ export const lake: Lesson = {
     {
       id: 'mist',
       title: 'Mist',
-      brief: 'Tap white along the base, then lift it with very light upward strokes.',
+      brief: 'Tap white along the base, then tap it soft with a clean brush.',
       fix: [
         ['The whole mountain turns pale.', 'Keep to the lower third, and use less white.'],
-        ['Vertical lines are left.', 'Use less pressure, and tap over the lines with a clean brush.'],
+        ['Lines are left.', 'The brush was dragged. Tap over the lines with a clean brush, straight down and up.'],
       ],
       kits: [
-        {tool: 'two', mix: {white: 1}, amount: 1.2, does: 'White for the mist', hold: {part: 'full', press: [0.5, 0.7]}},
-        {tool: 'two', mix: CLEAN, does: 'Clean brush for upward strokes', hold: {part: 'full', press: [0.1, 0.2], angle: 0}},
+        {tool: 'two', mix: {white: 1}, amount: 1.2, does: 'White for the mist', hold: {part: 'full', press: [0.3, 0.6]}},
+        {tool: 'two', mix: CLEAN, does: 'Clean brush to soften the mist', hold: {part: 'full', press: [0.4, 0.6]}},
       ],
       actions: [
-        'White: tap four rows across the lower third of the mountain, starting at the base. Keep the taps close together, about a quarter of an inch apart. Each row overlaps the one below. Reload for each row.',
-        'Clean brush, lowest pressure: make short upward strokes from the base, side by side across the mountain.',
+        'White: tap four rows across the lower third of the mountain, starting at the base. Keep the taps close together, about a quarter of an inch apart. Each row overlaps the one below and gets less pressure. Reload for each row.',
+        'Clean brush: tap over the same area from the base up, and a little above it. Turn the brush between taps. Do not drag it.',
       ],
-      check: 'The lower third is pale and soft. The snow has not changed.',
+      check: 'The lower third is pale and soft, and fades into the dark mountain above. The snow has not changed.',
       why: 'Mist separates the mountain from the trees you add next, which makes the mountain look farther away.',
       real: 'Wipe the brush on a towel often, so you do not spread the mountain colour. In the studio, Wash does the same.',
       guide: [

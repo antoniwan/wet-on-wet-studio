@@ -12,6 +12,17 @@ export const DATABASE = {
   },
 };
 
+/** What is around the painting: the palette, the brushes and the undo history. Kept apart from the paintings, because it can
+    be lost without harm. */
+export const SESSION = {
+  name: 'wow-session',
+  version: 1,
+  stores: {
+    state: 'state', // the brushes under the key `now`, and the palette under `palette`
+    steps: 'steps', // undo steps, by key
+  },
+};
+
 /** localStorage keys start with this. */
 export const PREFIX = 'wow-';
 

@@ -1,9 +1,12 @@
+import {useState} from 'react';
 import {SHORTCUTS} from '../data/keys.ts';
 import {PAINTS} from '../data/paints.ts';
+import type {DemoLesson} from '../lessons/demo.ts';
 import {lessonName} from '../lessons/index.ts';
 import {Button, ButtonLink} from './components/button.tsx';
 import {Choices} from './components/choices.tsx';
 import {Dialog} from './components/dialog.tsx';
+import {Field} from './components/field.tsx';
 import {Notice} from './components/notice.tsx';
 import type {Picture} from './save-picture.ts';
 
@@ -68,6 +71,18 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
           <dd>Tap the canvas without moving to make one brush mark, for example for trees and bushes.</dd>
         </div>
         <div>
+          <dt>Zoom</dt>
+          <dd>
+            On a touch screen, spread two fingers on the canvas to enlarge it, and move them to see another part. On a touchpad, pinch to
+            enlarge and scroll to move. With a mouse, hold Ctrl and turn the wheel. The button with the percentage shows the whole canvas
+            again.
+          </dd>
+        </div>
+        <div>
+          <dt>Pen</dt>
+          <dd>The eraser end of a pen works as a clean brush. Fingers are ignored while you use the pen, and for two seconds after.</dd>
+        </div>
+        <div>
           <dt>Guides</dt>
           <dd>An arrow is a stroke. Dots are single marks. Small loops are small circles.</dd>
         </div>
@@ -78,7 +93,7 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
           </dd>
         </div>
       </dl>
-      <p>Your paintings are kept in this browser, on this device.</p>
+      <p>Your paintings, the palette, the brushes and the last steps of Undo are kept in this browser, on this device.</p>
     </Dialog>
   );
 }
@@ -130,6 +145,50 @@ export function LessonDialog({id, canKeep, onClose}: {id: string; canKeep: boole
       />
     </Dialog>
   );
+}
+
+/** Asks from which step to paint, because the first one covers the painting.
+    @param index the step that is open   @param missing the first step that is probably missing */
+export function CatchUpDialog({lesson, index, missing, onPaint, onClose}: CatchUpProps) {
+  const [from, setFrom] = useState(missing),
+    name = (i: number) => `Step ${i + 1}: ${lesson.steps[i].title}`;
+  return (
+    <Dialog
+      id="dcatchup"
+      title="Paint previous steps"
+      onClose={answer => {
+        onClose();
+        if (answer === 'paint') onPaint(from);
+      }}
+      actions={
+        <Button value="paint" kind="primary">
+          Paint
+        </Button>
+      }
+    >
+      <Field label="Start from">
+        <select name="from" value={from} onChange={e => setFrom(Number(e.target.value))}>
+          {lesson.steps.slice(0, index).map((step, i) => (
+            <option key={step.id} value={i}>
+              {name(i)}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <p className="note">
+        {from === 0
+          ? 'A new coat of liquid white covers your painting, then the steps are painted. Undo brings your painting back.'
+          : `Your painting stays. ${from === index - 1 ? 'This step is' : `Steps ${from + 1} to ${index} are`} painted on top of it and can cover what you painted there. Undo removes the new paint.`}
+      </p>
+    </Dialog>
+  );
+}
+interface CatchUpProps {
+  lesson: DemoLesson;
+  index: number;
+  missing: number;
+  onPaint: (from: number) => void;
+  onClose: () => void;
 }
 
 export function PictureDialog({picture, onClose}: {picture: Picture; onClose: () => void}) {

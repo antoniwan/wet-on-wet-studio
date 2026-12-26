@@ -26,7 +26,7 @@ A module imports only from its own layer or an earlier one. `tests/check.py` enf
 | `engine/` | Paint: colour, surface, brush, stroke | Lessons, saving, the page |
 | `lessons/` | The demos, joined to the lesson texts, and `DemoRunner`, which paints a demo | Undo, saving, the page |
 | `studio/` | State and actions: `Painting` (canvas and undo), `Palette`, `Hand` (tool and paint held), `Course` (lesson and step), `Player` (demo playback). `Studio` joins them | Buttons, layout |
-| `saves/` | Storing paintings: `database`, `library`, `keeper`, `packing`, `arrange`, `settings` | Buttons, layout |
+| `saves/` | Storing paintings: `database`, `library`, `keeper`, `session`, `packing`, `arrange`, `settings` | Buttons, layout |
 | `ui/` | Everything on the page. The only layer that uses React | |
 
 Outside the layers:
@@ -124,7 +124,10 @@ Outside the layers:
 
 - A tap may move 10 px (finger), 5 px (pen) or 4 px (mouse) and still make one mark. After 250 ms, 4 px is enough to start a stroke.
 - A second finger within 300 ms cancels the first finger's paint on the canvas. Later than that, the stroke continues.
-- Pressure comes from the pen, or from the brush settings for a mouse, touchpad or finger.
+- Two fingers zoom the canvas (`ui/zoom-input.ts`), and so do pinching a touchpad and Ctrl with the wheel. `Zoom` in `ui/zoom.ts` holds the scale, up to 6, and the place. Only a CSS transform on the canvases changes, so `pointer.ts` still finds the right px from their box on the page, and `Stage` divides line widths by the scale. While two fingers are down, nothing paints until one is lifted and set down again. The palette does not zoom. Another painting on the canvas resets the zoom (`Painting.onReplace`).
+- Pressure comes from the pen, or from the brush settings for a mouse, touchpad or finger. `PEN_CURVE` gives a pen a little more pressure than its force in the middle, and full pressure only at full force.
+- A pen cancels a touch stroke in progress, which was a palm. Touches are ignored while a pen is used and for 2 s after its last event.
+- The eraser end of a pen paints with a clean brush of the same tool, apart from the brush in the hand, so it takes no paint from it.
 
 ## Storage
 
@@ -134,9 +137,21 @@ IndexedDB `wow-studio`, version 2:
 
 | Store | Key | Value |
 |---|---|---|
-| `paintings` | `id` | `{id, name, folder, lesson, step, created, updated, ground, blank, width, height}`. Without `width` and `height`, the painting is 1200 x 900 |
+| `paintings` | `id` | `{id, name, folder, lesson, step, reached, created, updated, ground, blank, width, height}`. Without `width` and `height`, the painting is 1200 x 900. `reached` is how many steps of the lesson were painted; older ones do not have it |
 | `pixels` | painting id | `{colour, thick, format, density}` as Uint16Array (35 MB for the standard size), or the same with `packed: true`, gzipped (about 22 MB for a finished lesson). Older ones have Float32Array values and no `density` |
 | `pictures` | painting id | Full-size JPEG data URL for the Paintings screen |
+
+IndexedDB `wow-session`, version 1, is written by `Session` (`saves/session.ts`), 1 s after the last change and when the page is hidden. It is a separate database, because losing it costs little:
+
+| Store | Key | Value |
+|---|---|---|
+| `state` | `now` | The tool, settings and paint of each brush, the lesson and step, the keys of the undo steps in order, and the painting they belong to |
+| `state` | `palette` | Colour, thickness and shares of the palette, about 8 MB |
+| `steps` | key of the step | One undo step: its rectangle of paint and the brush before and after |
+
+- `Session` ignores its own failures. When the storage is full, `Keeper` asks it to delete the steps (`makeRoom`) and saves the painting again.
+- Undo steps are used again only if the open painting is the stored one, with the same `updated` time. A step gets a new `key` when it is undone or redone, because it then holds the other side of the change.
+- With two tabs, the one used last decides what the next visit starts with.
 
 localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself), `wow-palette3d` (palette in 3D), `wow-current` (open painting), `wow-panels` (which panels are open), `wow-view` (sorting and grouping).
 
@@ -147,7 +162,7 @@ localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself)
 - The open painting is stored unpacked so that saving is fast. It is packed after you switch away from it.
 - A folder is a name on a painting, so an empty folder disappears.
 - One painting can be open in two tabs. Returning to a tab loads the newer version if there is nothing unsaved there, which clears its undo history. If both tabs have new strokes, `Library.save` finds that the stored `updated` time is not the one this tab continued from, and saves this version as a separate painting.
-- Undo history is per session. Switching paintings clears it.
+- Switching paintings clears the undo history.
 
 `saves/arrange.ts` decides, from the numbers in `data/paintings.ts`, when the Paintings screen shows more controls: sorting from 6 paintings, folders and grouping from 12 (grouped by month at first) or as soon as a folder exists. `ui/header.tsx` shows the Paintings button from 2 paintings. The Folder field is one of those controls, so the first folder can only be made from 12 paintings.
 
@@ -209,5 +224,6 @@ Vercel tells search engines not to index preview deployments, so only the public
 - failed, slow and blocked storage, and paintings deleted in another tab; room for the mix beside Wash at six window sizes
 - trying a stroke again after undo, undo during a stroke, palette restore, changing lessons, mixing a step's colour, pausing a demo, keyboard focus, a failed save, and the print page
 - the palette in 3D at five window sizes: names, taps on piles, strokes, reset, changing to the flat view and back, and a lost graphics processor. It runs on slow software drawing, so it says nothing about speed. All other checks run without 3D
+- the palette, the brushes and undo after a reload, also with full or blocked storage; painting the previous steps with and without the learner's paint; zoom with two fingers and the wheel; pen, palm and eraser, with simulated events
 - the feedback dialog: the address it opens, the text it keeps, and its messages. GitHub itself is not contacted
 - no page errors and no requests to other sites

@@ -15,6 +15,8 @@ export interface PaintingRecord {
   folder: string;
   lesson: string;
   step: number;
+  /** how many steps of the lesson have been painted. Missing on older paintings. */
+  reached?: number;
   created: number;
   updated: number;
   ground: string;
