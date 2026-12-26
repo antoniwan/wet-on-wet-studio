@@ -1,13 +1,6 @@
-/* How the picker orders and groups paintings, and when each control is worth showing. Pure functions. */
+import {FOLDERS_FROM, GROUPS, NO_FOLDER, SORT_FROM, SORTS} from '../data/paintings.js';
 
-/** The screen grows with the collection. */
-export const PICKER_FROM = 2,
-  SORT_FROM = 6,
-  FOLDERS_FROM = 12;
-
-export const SORTS = {painted: 'Last painted', started: 'Date started', name: 'Name'};
-export const GROUPS = {none: 'No groups', month: 'By month', folder: 'By folder'};
-export const NO_FOLDER = 'No folder';
+/* How the Paintings screen orders and groups paintings, and which controls it shows. Pure functions. */
 
 const byName = new Intl.Collator(undefined, {numeric: true, sensitivity: 'base'}).compare;
 const month = time => new Date(time).toLocaleDateString(undefined, {month: 'long', year: 'numeric'});

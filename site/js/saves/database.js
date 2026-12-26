@@ -1,11 +1,11 @@
-/* The "wow-studio" IndexedDB.
-     paintings  one small record each, listed on every visit (see library.js)
-     pixels     the wet paint, by painting id: {colour, thick} as Float32Arrays, or gzipped as {packed: true, ...}
-     pictures   a full-size JPEG data URL, by painting id, for the picker
+import {DATABASE} from '../data/storage.js';
+import {FREE} from '../data/lessons/index.js';
+import {settings} from './settings.js';
+
+/* The IndexedDB database. data/storage.js names it and its stores.
    Version 1 held a single painting: store "s", key "cv", {a, t, g}. Version 2 moves it in as the first painting. */
-const NAME = 'wow-studio',
-  VERSION = 2;
-export const STORES = ['paintings', 'pixels', 'pictures'];
+const {records, pixels, pictures} = DATABASE.stores;
+export const STORES = Object.values(DATABASE.stores);
 
 export const result = request =>
   new Promise((ok, no) => {
@@ -18,35 +18,34 @@ export const finished = tx =>
     tx.onabort = tx.onerror = () => no(tx.error);
   });
 
+/* One block per version, so that a visitor with any older version gets every step after it. */
 function upgrade(db, tx, from) {
-  db.createObjectStore('paintings', {keyPath: 'id'});
-  db.createObjectStore('pixels');
-  db.createObjectStore('pictures');
-  if (from !== 1) return;
+  if (from < 2) {
+    db.createObjectStore(records, {keyPath: 'id'});
+    db.createObjectStore(pixels);
+    db.createObjectStore(pictures);
+  }
+  if (from === 1) moveFirstPainting(db, tx);
+}
+
+function moveFirstPainting(db, tx) {
   const old = tx.objectStore('s').get('cv');
   old.onsuccess = () => {
     const saved = old.result;
     if (saved?.a && saved.t) {
-      const now = Date.now(),
-        read = (key, fallback) => {
-          try {
-            return JSON.parse(localStorage.getItem('wow-' + key)) ?? fallback;
-          } catch {
-            return fallback;
-          }
-        };
-      tx.objectStore('paintings').put({
+      const now = Date.now();
+      tx.objectStore(records).put({
         id: 'first',
         name: '',
         folder: '',
-        lesson: read('lesson', 'free'),
-        step: read('step', 0),
+        lesson: settings.get('lesson') ?? FREE.id,
+        step: settings.get('step'),
         created: now,
         updated: now,
         ground: saved.g,
         blank: false,
       });
-      tx.objectStore('pixels').put({colour: saved.a, thick: saved.t}, 'first');
+      tx.objectStore(pixels).put({colour: saved.a, thick: saved.t}, 'first');
     }
     db.deleteObjectStore('s'); // same transaction: if anything above fails, version 1 stays as it was
   };
@@ -55,7 +54,7 @@ function upgrade(db, tx, from) {
 /** @param onBlocked called when another tab with an older version of the page holds the database */
 export function openDatabase(onBlocked) {
   return new Promise((ok, no) => {
-    const request = indexedDB.open(NAME, VERSION);
+    const request = indexedDB.open(DATABASE.name, DATABASE.version);
     request.onupgradeneeded = e => upgrade(request.result, request.transaction, e.oldVersion);
     request.onblocked = onBlocked;
     request.onerror = () => no(request.error);

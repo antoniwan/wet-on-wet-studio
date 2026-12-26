@@ -1,18 +1,13 @@
-import {LIQUID, PARTS, ReliefSurface, shares, mix} from '../engine/index.js';
+import {PALETTE} from '../data/palette.js';
+import {ABSORBANCE, PARTS, ReliefSurface, shares} from '../engine/index.js';
 
-const WIDTH = 720,
-  HEIGHT = 480;
+const {width: WIDTH, height: HEIGHT, first, apart} = PALETTE;
 
-/** Two rows of seven piles at the back. The space in front of them is for mixing. */
-const ROWS = [
-  ['white', 'cad', 'indian', 'ochre', 'red', 'crimson', 'sienna'],
-  [LIQUID, 'sap', 'pgreen', 'pblue', 'prus', 'vandyke', 'black'],
-];
+/** Where each pile stands, in the order that they are read. */
+export const PILES = PALETTE.rows.flatMap((row, r) => row.map((key, i) => ({key, x: first.x + i * apart.x, y: first.y + r * apart.y})));
+
 const RADIUS = 31,
   HEIGHT_OF_PILE = 5.6;
-/** Where each pile stands, in the order that they are read. */
-export const PILES = ROWS.flatMap((row, r) => row.map((key, i) => ({key, x: 54 + i * 102, y: 66 + r * 122})));
-
 const REACH = 40, // a tap this close to a pile takes from the pile
   SPOT = 20, // elsewhere it takes from a spot of this radius
   TAKEN = 0.15, // a brush takes this share of its load out of the paint, so that a pile lasts for several loads
@@ -24,10 +19,11 @@ const COUNT = PARTS.length;
 
 /* The mixing palette: a second wet surface, with a pile of every paint. Height is the amount of paint. */
 export class Palette {
+  #full; // the amount of paint in each new pile, by key
   #before = null; // the paint before the last reset, until the palette is used again
 
   constructor(element) {
-    this.surface = new ReliefSurface(element, WIDTH, HEIGHT, '#dedcd6', 0.012);
+    this.surface = new ReliefSurface(element, WIDTH, HEIGHT, PALETTE.ground, PALETTE.weave);
     this.surface.grab = 7; // brushes load faster from piles than from the canvas
     this.surface.recordParts();
     this.#fresh();
@@ -56,8 +52,7 @@ export class Palette {
   #fresh() {
     this.surface.clear();
     for (const pile of PILES) this.#putOut(pile);
-    this.fresh = Object.fromEntries(PILES.map(p => [p.key, this.#sum(p.x, p.y, REACH).amount]));
-    this.surface.span = null;
+    this.#full = Object.fromEntries(PILES.map(p => [p.key, this.#sum(p.x, p.y, REACH).amount]));
   }
 
   /** Takes paint for one load. Returns {colour, parts, amount}, or null where there is no paint. The paint gets lower.
@@ -67,7 +62,7 @@ export class Palette {
     let found;
     if (pile) {
       found = this.#sum(pile.x, pile.y, REACH);
-      if (found.amount < this.fresh[pile.key] * LOW) {
+      if (found.amount < this.#full[pile.key] * LOW) {
         this.#putOut(pile);
         found = this.#sum(pile.x, pile.y, REACH);
       }
@@ -105,8 +100,7 @@ export class Palette {
   }
 
   #each(x, y, radius, fn) {
-    const S = this.surface,
-      x0 = Math.max(0, Math.ceil(x - radius)),
+    const x0 = Math.max(0, Math.ceil(x - radius)),
       y0 = Math.max(0, Math.ceil(y - radius)),
       x1 = Math.min(WIDTH - 1, x + radius),
       y1 = Math.min(HEIGHT - 1, y + radius);
@@ -121,7 +115,7 @@ export class Palette {
   /** Adds a pile of one paint, mixed into whatever is there. */
   #putOut({key, x, y}) {
     const {thick, colour, parts} = this.surface,
-      own = mix({[key]: 1}),
+      own = ABSORBANCE[key],
       ownParts = shares({[key]: 1});
     this.#each(x, y, REACH, (p, dx, dy) => {
       const a = Math.atan2(dy, dx),

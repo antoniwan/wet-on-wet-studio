@@ -1,4 +1,4 @@
-import {TOOLS} from '../engine/index.js';
+import {TOOLS} from '../data/tools.js';
 import {$} from './dom.js';
 import {trace} from './guides.js';
 

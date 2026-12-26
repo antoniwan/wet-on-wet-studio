@@ -1,8 +1,9 @@
 /* Makes a drawing work as a slider: drag it, or use the arrow keys when it has focus.
    @param read a pointer event and the element's box to a value   @param set takes the new value
+   @param shown a value as the whole number that a screen reader gets
    @param fit keeps a value in range   @param step moved by one key press
    Returns a function that updates what a screen reader says. */
-export function slider(element, {read, get, set, fit, step, min, max, text}) {
+export function slider(element, {read, get, set, fit, step, min, max, text, shown = Math.round}) {
   let from = null;
   element.addEventListener('pointerdown', e => {
     if (e.button) return;
@@ -23,10 +24,10 @@ export function slider(element, {read, get, set, fit, step, min, max, text}) {
   });
   element.tabIndex = 0;
   element.setAttribute('role', 'slider');
-  element.setAttribute('aria-valuemin', min);
-  element.setAttribute('aria-valuemax', max);
+  element.setAttribute('aria-valuemin', shown(min));
+  element.setAttribute('aria-valuemax', shown(max));
   return () => {
-    element.setAttribute('aria-valuenow', Math.round(get()));
+    element.setAttribute('aria-valuenow', shown(get()));
     element.setAttribute('aria-valuetext', text());
   };
 }

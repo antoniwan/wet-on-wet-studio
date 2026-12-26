@@ -1,4 +1,6 @@
-import {reseed, TOOLS} from '../engine/index.js';
+import {LESSON_START} from '../data/canvas.js';
+import {TOOLS} from '../data/tools.js';
+import {reseed} from '../engine/index.js';
 import {DemoRunner, lengthOf} from '../lessons/runner.js';
 import {Observable} from '../observable.js';
 
@@ -20,6 +22,7 @@ export class Player extends Observable {
     this.caption = '';
     this.slow = false;
     this.paused = false;
+    this.onFrame = () => {}; // one listener, called for each frame that paints: too often for notify()
   }
 
   get playing() {
@@ -42,7 +45,7 @@ export class Player extends Observable {
     this.paused = false;
     const speed = Math.max(HAND, Math.min(FASTEST, lengthOf(ops) / LASTS));
     const runner = (this.#runner = new DemoRunner(this.painting.surface, ops, {
-      onCoat: () => this.painting.lay('white'),
+      onCoat: () => this.painting.lay(LESSON_START),
       onKit: kit => {
         if (!instant) this.caption = `${kit.does}: ${TOOLS[kit.tool].name}`;
       },
@@ -63,7 +66,7 @@ export class Player extends Observable {
         onDone();
         return;
       }
-      this.onFrame?.();
+      this.onFrame();
       requestAnimationFrame(frame);
     });
     requestAnimationFrame(frame);

@@ -1,7 +1,8 @@
+import {LESSON_START, STARTS} from '../data/canvas.js';
 import {demoOps} from '../lessons/demo.js';
 import {Course} from './course.js';
 import {DIP, Hand, SMALL_DIP} from './hand.js';
-import {Painting, STARTS} from './painting.js';
+import {Painting} from './painting.js';
 import {Palette} from './palette.js';
 import {Player} from './player.js';
 
@@ -12,25 +13,48 @@ export class Studio {
     this.say = say;
     this.painting = new Painting(canvas);
     this.palette = new Palette(palette);
-    this.painting.start('white');
+    this.painting.start(LESSON_START);
     this.hand = new Hand(settings);
     this.course = new Course(settings);
     this.player = new Player(this.painting);
     this.#takeFirstKit();
   }
 
+  /** While the keeper changes paintings, nothing else may change the canvas or the lesson. */
+  get #swapping() {
+    return this.keeper.busy;
+  }
+
   /** Undo and redo also give the brush the paint it had, so that a stroke can be tried again with the same load.
       Not during a stroke: its paint is not an undo step yet. */
   undo() {
-    if (this.hand.live) return;
+    if (this.hand.live || this.#swapping) return;
     this.player.stop();
     const held = this.painting.undo();
     if (held) this.hand.putBack(held);
   }
   redo() {
-    if (this.player.playing || this.hand.live) return;
+    if (this.player.playing || this.hand.live || this.#swapping) return;
     const held = this.painting.redo();
     if (held) this.hand.putForward(held);
+  }
+
+  /** Something worth saying before a stroke with this brush, or nothing. */
+  get strokeAdvice() {
+    const {brush, kit, tool} = this.hand;
+    if (brush.clean && (!kit || kit.mix)) return 'The brush is clean. It moves wet paint but adds none.';
+    if (tool === 'liner' && brush.level() > 0.1 && brush.thin < 0.3)
+      return 'This paint is too thick for the liner. Add liquid white from the palette to thin it.';
+    return '';
+  }
+  /** After a stroke on the canvas. @param held from Hand.begin */
+  endStroke(held) {
+    this.painting.commit(this.hand.finish(held));
+  }
+  /** After a stroke or a tap on the palette. */
+  endMixing() {
+    this.palette.used();
+    this.hand.rememberLoad();
   }
 
   wash() {
@@ -65,27 +89,42 @@ export class Studio {
     }
   }
 
+  /** At the start of a visit: the last painting, with its own lesson. Another tab may have chosen a different one. */
+  async openLast() {
+    const {id} = this.course,
+      record = await this.keeper.begin();
+    if (record && record.lesson !== id && this.course.id === id) this.#follow(record);
+  }
   async openPainting(id) {
     this.player.stop();
     const record = await this.keeper.open(id);
-    if (record) this.course.choose(record.lesson, record.step);
+    if (record) this.#follow(record);
   }
 
   async deletePainting(id) {
     const wasOpen = id === this.keeper.current?.id;
     if (wasOpen) this.player.stop();
     const record = await this.keeper.remove(id);
-    if (wasOpen && record) this.course.choose(record.lesson, record.step);
+    if (wasOpen && record) this.#follow(record);
+  }
+
+  /** Goes to the lesson and step of a painting. The brush in hand and its paint stay. */
+  #follow({lesson, step}) {
+    if (lesson === this.course.id && step === this.course.index) return;
+    this.course.choose(lesson, step);
+    this.hand.leaveKit();
   }
 
   /** Another tab may have painted on this painting while this one was in the background. */
   returnToTab() {
-    return this.keeper.catchUp(() => !this.player.playing);
+    return this.keeper.loadNewer(() => !this.player.playing);
   }
 
   goTo(index) {
+    if (this.#swapping) return;
     this.player.stop();
     this.course.goTo(index);
+    this.keeper.placeChanged();
     this.#takeFirstKit();
   }
   chooseLesson(id) {
@@ -93,8 +132,10 @@ export class Studio {
       this.course.choose(id, this.course.index);
       return;
     }
+    if (this.#swapping) return;
     this.player.stop();
     this.course.choose(id);
+    this.keeper.placeChanged();
     this.#takeFirstKit();
   }
   /** Another lesson on a new canvas. The painting on the easel is saved first, under its own lesson. */
@@ -102,7 +143,7 @@ export class Studio {
     this.player.stop();
     if (!(await this.keeper.setAside())) return;
     this.course.choose(id);
-    this.painting.start('white');
+    this.painting.start(LESSON_START);
     this.#takeFirstKit();
     this.say('New canvas. The previous painting is saved in Paintings.');
   }
@@ -111,6 +152,7 @@ export class Studio {
   }
 
   showStep() {
+    if (this.#swapping) return;
     const {lesson, index, step} = this.course;
     this.player.play(demoOps(lesson, index), {
       caption: 'Playing demo',
@@ -120,7 +162,8 @@ export class Studio {
       },
     });
   }
-  catchUp() {
+  paintPrevious() {
+    if (this.#swapping) return;
     const {lesson, index} = this.course,
       ops = [];
     for (let i = 0; i < index; i++) ops.push(...demoOps(lesson, i));

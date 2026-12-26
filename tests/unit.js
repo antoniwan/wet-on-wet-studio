@@ -1,11 +1,19 @@
 /* Checks of the parts that need no page. check.py runs them in the browser; each returns nothing or throws. */
-import {ABSORBANCE, Brush, cssColour, mix, Surface} from '../site/js/engine/index.js';
+import * as canvas from '../site/js/data/canvas.js';
+import * as hold from '../site/js/data/hold.js';
+import * as keys from '../site/js/data/keys.js';
+import {LESSON_DATA} from '../site/js/data/lessons/index.js';
+import {LIQUID, LIQUID_WHITE, PAINTS} from '../site/js/data/paints.js';
+import {PALETTE} from '../site/js/data/palette.js';
+import {SETTINGS} from '../site/js/data/storage.js';
+import {TOOLS} from '../site/js/data/tools.js';
+import {ABSORBANCE, Brush, cssColour, describeMix, mix, PARTS, shares, Surface} from '../site/js/engine/index.js';
 import {demoOps} from '../site/js/lessons/demo.js';
 import {trace} from '../site/js/ui/guides.js';
-import {LESSONS} from '../site/js/lessons/index.js';
-import {describeMix, PAINTS, PARTS, TOOLS} from '../site/js/engine/index.js';
+import {DEMOS, LESSONS} from '../site/js/lessons/index.js';
 import {Palette} from '../site/js/studio/palette.js';
-import {arrange, FOLDERS_FROM, plan, SORT_FROM} from '../site/js/saves/arrange.js';
+import {FOLDERS_FROM, SORT_FROM} from '../site/js/data/paintings.js';
+import {arrange, plan} from '../site/js/saves/arrange.js';
 import {pack, unpack} from '../site/js/saves/packing.js';
 
 const is = (got, want, what) => {
@@ -26,7 +34,37 @@ const many = n =>
   }));
 const nameOf = r => r.name;
 
+/** Every plain value inside, with its path. Freezes on the way, so that code that changes data fails here. */
+function* values(thing, path = '') {
+  if (thing === null || typeof thing !== 'object') yield [path, thing];
+  else for (const key in Object.freeze(thing)) yield* values(thing[key], `${path}.${key}`);
+}
+
 export const tests = {
+  'data holds only values'() {
+    for (const [path, v] of values({canvas: {...canvas}, hold: {...hold}, keys: {...keys}, LESSON_DATA, PAINTS, PALETTE, SETTINGS, TOOLS}))
+      ok(v === null || ['string', 'number', 'boolean'].includes(typeof v), `${path} is a ${typeof v}`);
+  },
+  'paints, tools, starts and the palette are complete'() {
+    for (const {name, hex} of [...Object.values(PAINTS), LIQUID_WHITE]) ok(name && /^#[0-9a-f]{6}$/.test(hex), `${name}: ${hex}`);
+    is(PALETTE.rows.flat().sort(), [LIQUID, ...Object.keys(PAINTS)].sort(), 'piles on the palette');
+    const fields = Object.keys(TOOLS.two);
+    for (const id in TOOLS) is(Object.keys(TOOLS[id]), fields, `fields of ${id}`);
+    for (const {ground, coat, label, note, says} of Object.values(canvas.STARTS))
+      ok(ground && label && note && says && Object.keys(coat ?? {}).every(k => ABSORBANCE[k]), label);
+  },
+  'every demo belongs to a step, and every step without one is meant to have none'() {
+    is(LESSONS.map(l => l.id).sort(), Object.keys(DEMOS).sort(), 'lessons with demos');
+    for (const {id, steps} of LESSONS) {
+      is(new Set(steps.map(s => s.id)).size, steps.length, `${id}: number of different step ids`);
+      for (const key in DEMOS[id])
+        ok(
+          steps.some(s => s.id === key),
+          `${id}: no step for the demo ${key}`,
+        );
+      for (const s of steps) ok(s.demo || s.coat || s.id === 'signature', `${id} ${s.id}: no demo`);
+    }
+  },
   'blue and yellow make green'() {
     const [r, g, b] = rgb(mix({pblue: 1, cad: 4}));
     ok(g > r && g > b, `got ${[r, g, b]}`);
@@ -52,11 +90,12 @@ export const tests = {
     ok(s.thick.some(t => t > 0) && b.level() < before, 'no paint moved');
   },
   'liquid white thins, firm paint thickens'() {
-    const b = new Brush('liner');
-    b.dip('red');
-    b.dip('liquid');
+    const b = new Brush('liner'),
+      dip = key => b.add({colour: ABSORBANCE[key], parts: shares({[key]: 1})}, 0.3);
+    dip('red');
+    dip('liquid');
     const thin = b.thin;
-    b.dip('red');
+    dip('red');
     ok(thin > 0.3 && b.thin < thin, `thin ${thin}, then ${b.thin}`);
   },
   'the recorded mix gives the colour of the paint'() {
@@ -97,7 +136,11 @@ export const tests = {
       for (const s of l.steps)
         for (const k of s.kits) {
           ok(TOOLS[k.tool], `${l.id}: ${k.tool}`);
-          for (const key in k.mix) ok(PAINTS[key] || key === 'liquid', `${l.id}: ${key}`);
+          for (const key in k.mix) ok(ABSORBANCE[key], `${l.id}: ${key}`);
+          const {part = 'full', press = [1, 1], angle = 0} = k.hold ?? {};
+          ok(hold.TOOL_PARTS[part], `${l.id} ${s.id}: ${part}`);
+          ok(press[0] >= hold.PRESSURE.min && press[0] <= press[1] && press[1] <= hold.PRESSURE.max, `${l.id} ${s.id}: pressure ${press}`);
+          ok(angle >= hold.ANGLE.min && angle <= hold.ANGLE.max, `${l.id} ${s.id}: angle ${angle}`);
         }
   },
   'every step has its texts, and what a kit asks for is what the demo does'() {
@@ -108,6 +151,7 @@ export const tests = {
         const used = new Map();
         let kit = null;
         for (const op of demoOps(l, i)) {
+          ok(op.coat || op.kit || op.pts, `${l.id} ${s.title}: the demo asks for a kit that does not exist`);
           if (op.kit) kit = op.kit;
           else if (op.pts) used.set(kit, [...(used.get(kit) ?? []), op.press]);
         }

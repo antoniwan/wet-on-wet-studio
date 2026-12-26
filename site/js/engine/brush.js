@@ -1,11 +1,19 @@
-import {ABSORBANCE, CANVAS_PART, LIQUID_PART, mix, PARTS, shares} from './colour.js';
+import {TOOLS} from '../data/tools.js';
+import {CANVAS_PART, LIQUID_PART, mix, PARTS, shares} from './colour.js';
 import {noise, random} from './random.js';
-import {TOOLS} from './tools.js';
 
 const COUNT = PARTS.length;
 const MAX_LOAD = 1.2,
   MAX_THICK = 2.2,
+  CLEAN = 0.015, // average load below which a brush counts as clean
+  SLACK = 0.08, // a bristle touches at this much less pressure than its reach
+  CORNER_FROM = 0.3, // share of half the width where the corner of a tool begins
   LIQUID_THINS = 0.9; // how thin liquid white makes paint, by its share of the mix
+
+/** On its edge, a tool touches with this share of its depth. */
+export const EDGE_DEPTH = 0.18;
+
+export const isKnife = id => TOOLS[id].shape === 'knife';
 
 const liftedParts = new Float32Array(COUNT), // working space for one bristle, reused to avoid allocation
   metParts = new Float32Array(COUNT);
@@ -101,12 +109,7 @@ export class Brush {
     }
   }
 
-  /** One more dip, mixed into what is already there. Liquid white thins the paint. */
-  dip(key, amount = 0.3) {
-    this.add({colour: ABSORBANCE[key], parts: shares({[key]: 1})}, amount);
-  }
-
-  /** Mixes in some paint that is already mixed: {colour, parts}. */
+  /** Mixes some paint, {colour, parts}, into what is already there. Liquid white thins the paint. */
   add({colour: c, parts}, amount) {
     const total = this.level();
     this.thin = (this.thin * total + parts[LIQUID_PART] * Math.max(LIQUID_THINS, this.thin) * amount) / (total + amount);
@@ -136,6 +139,10 @@ export class Brush {
     let s = 0;
     for (const v of this.load) s += v;
     return s / this.load.length;
+  }
+
+  get clean() {
+    return this.level() < CLEAN;
   }
 
   /** Average colour held, or null when there is next to nothing. */
@@ -186,7 +193,7 @@ export class Brush {
 
   /** Does this bristle reach the surface? */
   touches(i, press, part) {
-    return this.reach[i] <= press + 0.08 && (part !== 'corner' || this.u[i] >= (this.tool.width / 2) * 0.3);
+    return this.reach[i] <= press + SLACK && (part !== 'corner' || this.u[i] >= (this.tool.width / 2) * CORNER_FROM);
   }
 
   /** One contact with the surface.
@@ -210,13 +217,13 @@ export class Brush {
       blend = knife ? 0.12 : flicks ? 0.16 : 0.85 - thin * 0.45;
 
     for (let i = 0; i < T.bristles; i++) {
-      if (this.reach[i] > press + 0.08) continue;
+      if (this.reach[i] > press + SLACK) continue;
       let u = this.u[i],
         v = this.v[i];
       if (part === 'corner') {
-        if (u < half * 0.3) continue;
+        if (u < half * CORNER_FROM) continue;
         u -= half * 0.65;
-      } else if (part === 'edge') v *= 0.18;
+      } else if (part === 'edge') v *= EDGE_DEPTH;
       if (flicks && !this.hit[i]) continue;
       const cx = Math.round(x + cos * u - sin * v + (flicks ? this.splayX[i] : 0)),
         cy = Math.round(y + sin * u + cos * v + (flicks ? this.splayY[i] : 0));

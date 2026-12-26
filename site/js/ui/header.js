@@ -1,6 +1,8 @@
-import {$} from './dom.js';
+import {STARTS} from '../data/canvas.js';
+import {SHORTCUTS} from '../data/keys.js';
+import {$, ask} from './dom.js';
 
-/* Undo, redo, new canvas, help and saving a picture. On claude.ai a page may not download by itself, so the host is asked. */
+/* Undo, redo, new canvas, help and saving a picture. Fills in the dialogs from data/. On claude.ai a page may not download by itself, so the host is asked. */
 export function header(studio) {
   const {painting, player, course, keeper} = studio;
   let host = null;
@@ -13,22 +15,26 @@ export function header(studio) {
 
   $('undo').onclick = () => studio.undo();
   $('redo').onclick = () => studio.redo();
-  $('new').onclick = () => {
+  $('starts').innerHTML = Object.entries(STARTS)
+    .map(([kind, {label, note}]) => `<button value="${kind}">${label}<small>${note}</small></button>`)
+    .join('');
+  $('starts').firstChild.className = 'main';
+  $('keys').textContent = SHORTCUTS.map(s => s.help).join(', ') + '.';
+  const askNewCanvas = () => {
     $('newnote').textContent = painting.touched ? 'The current painting stays saved.' : 'Choose a surface.';
-    $('dnew').returnValue = '';
-    $('dnew').showModal();
+    ask($('dnew'));
   };
+  $('new').onclick = askNewCanvas;
   $('dnew').onclose = () => {
     if ($('dnew').returnValue) studio.newCanvas($('dnew').returnValue);
   };
   $('unsaved').onclick = () => {
     $('unsavednote').textContent = keeper.unsaved;
-    $('dunsaved').returnValue = '';
-    $('dunsaved').showModal();
+    ask($('dunsaved'));
   };
   $('dunsaved').onclose = async () => {
     if ($('dunsaved').returnValue === 'picture') savePicture();
-    if ($('dunsaved').returnValue === 'again' && (await keeper.save())) studio.say('Saved');
+    if ($('dunsaved').returnValue === 'again' && (await keeper.retry())) studio.say('Saved');
   };
   keeper.subscribe(() => ($('unsaved').hidden = !keeper.unsaved));
   $('save').onclick = savePicture;
@@ -41,16 +47,16 @@ export function header(studio) {
   painting.subscribe(history);
   player.subscribe(history);
   history();
+  return {askNewCanvas};
 
   async function savePicture() {
-    painting.surface.render();
-    const url = painting.surface.element.toDataURL('image/png'); // not toBlob: it can stall here
-    const filename =
-      (keeper.current?.name || course.name)
-        .replace(/[^\p{L}\p{N} _-]/gu, '')
-        .trim()
-        .replace(/\s+/g, '-')
-        .toLowerCase() + '.png';
+    const url = painting.picture('image/png'),
+      filename =
+        (keeper.name || course.name)
+          .replace(/[^\p{L}\p{N} _-]/gu, '')
+          .trim()
+          .replace(/\s+/g, '-')
+          .toLowerCase() + '.png';
     if (host) {
       const bytes = Uint8Array.from(atob(url.split(',')[1]), c => c.charCodeAt(0));
       try {

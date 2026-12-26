@@ -1,15 +1,11 @@
-import {Brush, isKnife, TOOLS} from '../engine/index.js';
+import {Brush, isKnife} from '../engine/index.js';
+import {isReadyOnly} from '../lessons/index.js';
 import {Observable} from '../observable.js';
-
-const EMPTY = 0.05;
 
 /** Load added by one tap on the palette. */
 export const DIP = 0.32;
 /** With only a corner of the tool, a tap takes this share of a load: for strong paints. */
 export const SMALL_DIP = 1 / 8;
-
-/** Thinned without liquid white: the palette has no thinner, so this kit cannot be mixed there. */
-const isReadyOnly = kit => kit.thin > 0 && !kit.mix.liquid;
 
 /* What the painter is holding: which tool, how it is held, and what paint is on it. */
 export class Hand extends Observable {
@@ -21,11 +17,11 @@ export class Hand extends Observable {
     super();
     this.settings = settings;
     this.tool = 'two';
-    this.part = 'full'; // 'full', 'corner' or 'edge'
+    this.part = 'full'; // a key of TOOL_PARTS
     this.angle = null; // radians, or null: the tool decides
-    this.pressure = settings.get('press', 50) / 100;
+    this.pressure = settings.get('press') / 100;
     this.kit = null; // the lesson kit in use: what to aim for
-    this.mixing = settings.get('mix', false); // the learner mixes and washes, instead of taking up a finished mix
+    this.mixing = settings.get('mix'); // the learner mixes and washes, instead of taking up a finished mix
     this.live = null; // {press, angle} during a stroke
   }
 
@@ -93,6 +89,10 @@ export class Hand extends Observable {
     if (!this.#states.has(brush)) this.#changed();
     return {brush, before: brush.snapshot(), was: this.#states.get(brush)};
   }
+  /** The stroke in progress has moved on. Does not notify: the page redraws on every move anyway. */
+  move(press, angle) {
+    this.live = {press, angle: angle ?? this.angle ?? 0};
+  }
   finish(held) {
     this.live = null;
     held.after = held.brush.snapshot();
@@ -143,11 +143,7 @@ export class Hand extends Observable {
   rememberLoad() {
     this.live = null;
     this.#changed();
-    this.#lastLoad = this.brush.level() > EMPTY ? this.brush.snapshot() : null;
+    this.#lastLoad = this.brush.clean ? null : this.brush.snapshot();
     this.notify();
-  }
-
-  get name() {
-    return TOOLS[this.tool].name;
   }
 }

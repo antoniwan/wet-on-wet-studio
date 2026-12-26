@@ -1,12 +1,14 @@
 /* Brushes and knives, drawn to scale: a 24 by 18 inch canvas is 1200 by 900, so an inch is 50 px.
-   Tune these before touching the maths in brush.js.
+   Tune these before touching the maths in engine/brush.js. Keys 1 to 8 select them in this order.
      width, depth   size of the bristle block, px        bristles   how many
      radius         size of one bristle's mark, px       spacing    px between contacts
      deposit        thickness laid per pass at full load
      pickup         share of wet paint lifted per pass
      smear          share of colour dragged per pass
      run            px a full load lasts                 carry      px colour is dragged
-     follow         turns with the hand                  dabHits    share of bristles that land in a tap */
+     shape          flat, oval, fan or knife: how the bristles are placed
+     follow         turns with the hand                  dabHits    share of bristles that land in a tap
+     icon           width and length of the bristles or blade in the small drawing on its button */
 export const TOOLS = {
   two: {
     name: '2-inch background',
@@ -23,6 +25,7 @@ export const TOOLS = {
     follow: true,
     shape: 'flat',
     dabHits: 0.5,
+    icon: {width: 30, length: 15},
   },
   one: {
     name: '1-inch landscape',
@@ -39,6 +42,7 @@ export const TOOLS = {
     follow: true,
     shape: 'flat',
     dabHits: 0.5,
+    icon: {width: 17, length: 15},
   },
   round: {
     name: '1-inch round',
@@ -55,6 +59,7 @@ export const TOOLS = {
     follow: false,
     shape: 'oval',
     dabHits: 0.34,
+    icon: {width: 17, length: 17},
   },
   fan: {
     name: 'No. 6 fan',
@@ -71,6 +76,7 @@ export const TOOLS = {
     follow: false,
     shape: 'fan',
     dabHits: 0.7,
+    icon: {width: 32, length: 15},
   },
   fil: {
     name: 'No. 6 filbert',
@@ -87,6 +93,7 @@ export const TOOLS = {
     follow: true,
     shape: 'oval',
     dabHits: 0.8,
+    icon: {width: 9, length: 15},
   },
   liner: {
     name: 'No. 2 script liner',
@@ -103,6 +110,7 @@ export const TOOLS = {
     follow: false,
     shape: 'oval',
     dabHits: 1,
+    icon: {width: 3, length: 19},
   },
   k10: {
     name: 'No. 10 knife',
@@ -119,6 +127,7 @@ export const TOOLS = {
     follow: true,
     shape: 'knife',
     dabHits: 1,
+    icon: {width: 21, length: 20},
   },
   k5: {
     name: 'No. 5 knife',
@@ -135,6 +144,6 @@ export const TOOLS = {
     follow: true,
     shape: 'knife',
     dabHits: 1,
+    icon: {width: 14, length: 20},
   },
 };
-export const isKnife = id => TOOLS[id].shape === 'knife';

@@ -48,7 +48,7 @@ header h1 {
   position: relative;
   width: min(100cqw, 100cqh * 4 / 3);
   aspect-ratio: 4/3;
-  background: #f4f2ec;
+  background: var(--canvas);
 }
 #frame canvas,
 #palbox canvas {
@@ -88,6 +88,10 @@ header h1 {
   padding: 8px 12px;
   font-size: 15px;
   pointer-events: none;
+}
+/* still there for screen readers, which announce changes only in an element that is shown */
+#say:empty {
+  padding: 0;
 }
 #bench {
   grid-area: bench;

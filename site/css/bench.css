@@ -42,7 +42,7 @@
 }
 .under .off,
 #aim.off {
-  color: #ffd27a;
+  color: var(--warn);
 }
 .compare {
   display: grid;
@@ -50,7 +50,7 @@
   margin-bottom: 4px;
 }
 .compare span {
-  background: repeating-linear-gradient(45deg, #3a3a3f 0 5px, #2b2b2f 5px 10px);
+  background: var(--no-paint);
 }
 .compare small {
   font-size: 12px;
@@ -156,7 +156,8 @@
   border-radius: 10px 0 0 10px;
   padding: 8px 6px 44px 8px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  /* the row must not grow with the drawings, or they keep their size when the window gets smaller */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px;
 }
 #set > div {
@@ -218,7 +219,7 @@
   height: 13%;
   padding: 0;
   border-radius: 3px;
-  color: #1f1f21;
+  color: var(--on-light);
   font-size: clamp(10.5px, 2.35cqw, 14px);
   line-height: 1;
   letter-spacing: -0.01em;
@@ -234,7 +235,7 @@
   display: block;
   height: 2px;
   max-width: 70%;
-  background: #1f1f21;
+  background: var(--on-light);
 }
 /* its own background, so that the words stay readable when there is paint below them */
 #strip {
@@ -246,7 +247,7 @@
   min-height: 40px;
   padding-left: 12px;
   background: #cfcdc6;
-  color: #1f1f21;
+  color: var(--on-light);
   cursor: default;
 }
 #reading {
@@ -369,6 +370,9 @@
   #facts {
     display: none;
   }
+  .mounds svg {
+    height: 40px;
+  }
 }
 @media (min-width: 941px) and (min-height: 521px) and (max-height: 700px) {
   .mounds svg {
@@ -386,6 +390,28 @@
   }
   .effect {
     display: none;
+  }
+}
+/* the comparison with the target needs the room, and the palette says in words what is on the brush */
+@media (min-width: 941px) and (min-height: 521px) {
+  .mixing .effect {
+    display: none;
+  }
+  .mixing .mounds svg {
+    height: 36px;
+  }
+}
+@media (min-width: 941px) and (max-height: 820px) {
+  .mixing .mounds small {
+    display: none;
+  }
+  .mixing .mounds svg {
+    height: 28px;
+  }
+}
+@media (min-width: 941px) and (max-height: 700px) {
+  .mixing .mounds svg {
+    height: 15px;
   }
 }
 /* a palette too small for names: the line below it says what was loaded */

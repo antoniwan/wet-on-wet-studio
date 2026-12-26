@@ -4,6 +4,7 @@
 <canvas id="c"></canvas>
 <script type="module">
 // Paints a lesson's demos one after another with the real engine. Used by check.py.
+import {CANVAS, LESSON_START, STARTS} from '../site/js/data/canvas.js';
 import {Surface} from '../site/js/engine/index.js';
 import {demoOps} from '../site/js/lessons/demo.js';
 import {LESSONS} from '../site/js/lessons/index.js';
@@ -30,10 +31,10 @@ function small(surface) {
 
 window.lessonIds = LESSONS.map(l => l.id);
 window.paintLesson = index => {
-  const lesson = LESSONS[index], surface = new Surface(document.getElementById('c'), 1200, 900, '#f4f2ec', .05), brushes = {};
+  const lesson = LESSONS[index], surface = new Surface(document.getElementById('c'), CANVAS.width, CANVAS.height, CANVAS.ground, CANVAS.weave), {coat, thickness} = STARTS[LESSON_START], brushes = {};
   return lesson.steps.flatMap((step, i) => {
     const start = performance.now();
-    new DemoRunner(surface, demoOps(lesson, i), {brushes, onCoat: () => surface.coat({liquid: 1}, .2)}).advance(Infinity);
+    new DemoRunner(surface, demoOps(lesson, i), {brushes, onCoat: () => surface.coat(coat, thickness)}).advance(Infinity);
     surface.render();
     return step.demo ? [{step: i + 1, ms: performance.now() - start, grid: grid(surface), small: small(surface), jpeg: surface.element.toDataURL('image/jpeg', .88)}] : [];
   });

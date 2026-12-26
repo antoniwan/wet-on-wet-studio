@@ -1,16 +1,15 @@
-import {findLesson, LESSONS} from '../lessons/index.js';
+import {FREE} from '../data/lessons/index.js';
+import {findLesson, lessonName, LESSONS} from '../lessons/index.js';
 import {Observable} from '../observable.js';
-
-export const FREE = 'free';
 
 /* Which painting is being followed and how far along it is. */
 export class Course extends Observable {
   constructor(settings) {
     super();
     this.settings = settings;
-    this.isNew = settings.get('lesson', null) == null; // never chose a painting
+    this.isNew = settings.get('lesson') == null; // never chose a painting
     this.guides = true;
-    this.#set(settings.get('lesson', LESSONS[0].id), settings.get('step', 0));
+    this.#set(settings.get('lesson'), settings.get('step'));
   }
 
   get lesson() {
@@ -20,7 +19,7 @@ export class Course extends Observable {
     return this.lesson?.steps[this.index];
   }
   get name() {
-    return this.lesson?.name ?? 'Free painting';
+    return lessonName(this.id);
   }
 
   choose(id, index = 0) {
@@ -41,7 +40,7 @@ export class Course extends Observable {
   }
 
   #set(id, index) {
-    this.id = id === FREE || findLesson(id) ? id : LESSONS[0].id;
+    this.id = id === FREE.id || findLesson(id) ? id : LESSONS[0].id;
     this.index = this.lesson?.steps[index] ? index : 0;
   }
 }

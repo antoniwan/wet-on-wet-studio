@@ -2,7 +2,7 @@
      {coat: true}                                   a fresh coat of liquid white
      {kit}                                          take up a kit: wash, change tool, load
      {pts, press, angle?, part?, dab?}              one stroke through pts, or one tap */
-export class Demo {
+class Demo {
   constructor(kits, seed) {
     this.kits = kits;
     this.ops = [];
@@ -33,7 +33,7 @@ export class Demo {
   }
 }
 
-/** Everything a step paints, its coat included. */
+/** Everything a step paints, its coat included. The random numbers go by the step's position. */
 export function demoOps(lesson, index) {
   const step = lesson.steps[index],
     ops = step.coat ? [{coat: true}] : [];

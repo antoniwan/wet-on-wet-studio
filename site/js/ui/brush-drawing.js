@@ -1,4 +1,5 @@
-import {cssColour, isKnife} from '../engine/index.js';
+import {TOOLS} from '../data/tools.js';
+import {cssColour, EDGE_DEPTH, isKnife} from '../engine/index.js';
 
 const WOOD = '#b48255',
   WOOD_DARK = '#8a5f3a',
@@ -7,7 +8,7 @@ const WOOD = '#b48255',
   BLADE = '#d3d8dc';
 const HAIR = [226, 208, 170];
 const CORNER_TILT = 0.24, // radians the brush leans when only a corner touches
-  LARGEST = 100, // px on the canvas, the width of the widest tool
+  LARGEST = Math.max(...Object.values(TOOLS).map(t => t.width)), // px on the canvas
   MAGNIFY = 2.4; // narrow tools are drawn at most this much larger than the wide ones, so that they can be seen
 
 /** Makes a canvas element's pixels match the screen, and clears it. Sizes are then in CSS px. */
@@ -23,6 +24,18 @@ export function prepare(element) {
   g.setTransform(ratio, 0, 0, ratio, 0, 0);
   g.clearRect(0, 0, w, h);
   return {g, w, h};
+}
+
+const bristleColour = (brush, i) => cssColour(brush.colour.subarray(i * 3, i * 3 + 3));
+
+const backToFront = new WeakMap(); // the order to draw each brush's bristles in
+function drawOrder(brush) {
+  if (!backToFront.has(brush))
+    backToFront.set(
+      brush,
+      Array.from(brush.u.keys()).sort((a, b) => brush.v[a] - brush.v[b]),
+    );
+  return backToFront.get(brush);
 }
 
 const magnify = (tool, room) => Math.min(room / tool.width, (room / LARGEST) * MAGNIFY);
@@ -48,11 +61,11 @@ export function drawBrush({g, w, h}, {brush, press, part}, {lineAt = h - 12} = {
     g.rotate(CORNER_TILT);
     g.translate(-w / 2 - half * 0.7, -lineAt);
   }
-  (isKnife(brush.id) ? drawKnife : drawBristles)(g, {brush, press, part, across, half, k, w, h, lineAt});
+  (isKnife(brush.id) ? drawKnife : drawBristles)(g, {brush, press, part, across, half, w, h, lineAt});
   g.restore();
 }
 
-function drawBristles(g, {brush, press, part, across, half, k, w, h, lineAt}) {
+function drawBristles(g, {brush, press, part, across, half, w, h, lineAt}) {
   const T = brush.tool,
     middle = w / 2,
     length = h * (T.shape === 'fan' ? 0.36 : 0.4),
@@ -70,9 +83,8 @@ function drawBristles(g, {brush, press, part, across, half, k, w, h, lineAt}) {
   g.fillStyle = WOOD_DARK;
   g.fillRect(middle + handle * 0.35, -h * 0.2, handle * 0.5, ferrule - h * 0.15 + h * 0.2);
 
-  const order = (brush.drawOrder ??= Array.from(brush.u.keys()).sort((a, b) => brush.v[a] - brush.v[b]));
   g.lineWidth = Math.max(1, Math.min(2.4, ((half * 2) / Math.sqrt(T.bristles)) * 0.5));
-  for (const i of order) {
+  for (const i of drawOrder(brush)) {
     const q = across[i] / (part === 'edge' ? T.depth / 2 || 1 : T.width / 2),
       down = brush.touches(i, press, part),
       from = middle + q * neck,
@@ -93,7 +105,7 @@ function drawBristles(g, {brush, press, part, across, half, k, w, h, lineAt}) {
     const up = 1 - (0.14 + 0.72 * load),
       x = (1 - up) ** 2 * from + 2 * up * (1 - up) * bendX + up * up * to,
       y = (1 - up) ** 2 * ferrule + 2 * up * (1 - up) * bendY + up * up * end;
-    g.strokeStyle = cssColour(brush.colour.subarray(i * 3, i * 3 + 3));
+    g.strokeStyle = bristleColour(brush, i);
     g.beginPath();
     g.moveTo(x, y);
     g.quadraticCurveTo(bendX + (to - bendX) * up, bendY + (end - bendY) * up, to, end);
@@ -118,7 +130,7 @@ function drawKnife(g, {brush, press, half, w, h, lineAt}) {
     y = lineAt - 1,
     top = y - h * 0.42 * (1 - 0.2 * press);
   g.fillStyle = WOOD;
-  g.fillRect(middle - 6, -h * 0.2, 12, top - h * 0.2 + h * 0.2);
+  g.fillRect(middle - 6, -h * 0.2, 12, top);
   g.strokeStyle = STEEL;
   g.lineWidth = 4;
   g.beginPath();
@@ -137,7 +149,7 @@ function drawKnife(g, {brush, press, half, w, h, lineAt}) {
   for (let i = 0; i < n; i++) {
     if (brush.load[i] < 0.02) continue;
     const high = 3 + Math.min(1.2, brush.load[i]) * h * 0.17;
-    g.fillStyle = cssColour(brush.colour.subarray(i * 3, i * 3 + 3));
+    g.fillStyle = bristleColour(brush, i);
     g.fillRect(middle - half + i * step, y - high, step + 0.6, high);
   }
 }
@@ -202,13 +214,9 @@ export function drawContact({g, w, h}, {brush, press, part, angle}, {fixed, targ
   for (const touching of [false, true])
     for (let i = 0; i < T.bristles; i++) {
       if (brush.touches(i, press, part) !== touching) continue;
-      g.fillStyle = !touching
-        ? '#ffffff2e'
-        : brush.load[i] > 0.02
-          ? cssColour(brush.colour.subarray(i * 3, i * 3 + 3))
-          : `rgb(${HAIR.join()})`;
+      g.fillStyle = !touching ? '#ffffff2e' : brush.load[i] > 0.02 ? bristleColour(brush, i) : `rgb(${HAIR.join()})`;
       g.beginPath();
-      g.arc(brush.u[i] * k, brush.v[i] * k * (part === 'edge' ? 0.18 : 1), dot, 0, 7);
+      g.arc(brush.u[i] * k, brush.v[i] * k * (part === 'edge' ? EDGE_DEPTH : 1), dot, 0, 7);
       g.fill();
     }
   g.restore();
