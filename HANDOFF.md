@@ -1,4 +1,4 @@
-# Handoff: Wet-on-wet studio (updated 2026-12-25)
+# Handoff: Sky First (updated 2026-12-26)
 
 ## Goal
 Learn and practise wet-on-wet landscape painting without physical paint at hand. The app should teach skills that transfer to real paint, not only make pictures.
@@ -15,8 +15,9 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - DONE: all content and facts are in `site/js/data/`, and the code reads them from there. The move did not change the paint: the stored values of every lesson step, and of scripted strokes with every tool, were identical before and after.
 - DONE: code in layers. The restructure did not change the paint: 33 fingerprints of lesson renders and scripted strokes were identical before and after.
 - DONE: search basics: title, description, canonical address, link preview and icon on every page, structured data, `sitemap.xml` and `robots.txt`. The site has not been registered with Google Search Console or Bing Webmaster Tools.
+- DONE: name and logo. The studio is called Sky First since 2026-12-26 (before: Wet-on-wet studio). The web address, the Vercel project, the GitHub repository and the storage names keep the old name. Web searches found no painting app called Sky First; no trademark search was made.
 - DONE: MIT license, credited to antoniwan (the owner's choice).
-- DONE: privacy, legal and credits pages. Not reviewed by a lawyer. "Wet-on-wet studio" is a working name.
+- DONE: privacy, legal and credits pages. Not reviewed by a lawyer.
 - DONE: changes from a review by six simulated reviewers (Claude agents in set roles, not real users). Defects: undo during a stroke, undo now restores the brush, changing lessons keeps the old painting under its own lesson, palette restore, a lasting "Not saved" button, keyboard focus, layout at 125% and 150% zoom. Lessons: tool position and pressure per step, guides that show the motion, finished-step pictures, problems and remedies, demo pause and slow. Colour: mix it yourself, small amounts, values. A print page per lesson.
 - DONE: a review of the code by five Claude agents (data, structure, repetition, defects, interface). Defects fixed: a painting that failed to open could block all painting, a stroke made while the page loaded was replaced, the first click after typing a name was lost, the lesson of a painting could be wrong, blocked storage gave no message, and keyboard focus was lost in Paintings. `check_recovery` in `tests/check.py` covers them.
 - PLANNED, rules not decided: two modes with the same paint behaviour and different consequences, for example no undo.
@@ -28,6 +29,7 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - Demos run on the real engine on the learner's own canvas, as one undo entry. Why: they prove the result is reachable with the same tools.
 - Each step has a "With real paint" note. Why: transfer to physical painting is the point.
 - The page does not use Bob Ross's name, likeness or quotes.
+- The name Sky First: after the liquid white, both lessons start with the sky. Why: the old name had an unwanted double meaning. The logo is one brush stroke in the shape of an S, in the colours of a sky.
 - Dark neutral interface. Why: colour is easier to judge against a neutral surround.
 - Height on the palette means amount of paint. Colour strength is shown separately: a line under each paint name, and the "Effect on colour" band for the brush. Why: one height cannot show both. This is a reading of the owner's request, so it may change.
 - Taps on the palette use up less paint than the brush gains, and low piles are filled up. Why: refilling by hand would interrupt painting.

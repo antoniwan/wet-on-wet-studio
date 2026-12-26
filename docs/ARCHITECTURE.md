@@ -121,7 +121,9 @@ While a step's colour is being mixed on a wide screen, the target takes the plac
 
 There is no build step, so each page in `site/` has its own title, description, canonical address, Open Graph tags (link previews) and icons in its head. `index.html` also has structured data (JSON-LD) with the site's name and what the application is. `sitemap.xml` lists the pages and `robots.txt` points to it. The home page address is `/`, so link to it as `./`, not `index.html`.
 
-`images/link-preview.jpg` is a 1200 x 630 part of the last Mountain lake test image.
+`images/link-preview.jpg` is a 1200 x 630 part of the last Mountain lake test image, with the logo and the name on it.
+
+`images/logo.svg` is the logo. `icon.png` (192 px) is made from it, and `apple-touch-icon.png` (180 px) too, without the rounded corners because iOS adds its own. Make both again when the logo changes.
 
 Vercel tells search engines not to index preview deployments, so only the public address can appear in results.
 
@@ -133,7 +135,7 @@ Vercel tells search engines not to index preview deployments, so only the public
 - **Change the address or the name:** replace it in every file with the commands below, then run `tests/check.py`. It fails if any page, the sitemap or `robots.txt` still differs. Read "Hosting" in `HANDOFF.md` first: saved paintings do not move to a new address.
 
       grep -rlI "wet-on-wet-studio.vercel.app" site tests README.md HANDOFF.md | xargs perl -pi -e 's/wet-on-wet-studio\.vercel\.app/NEW-ADDRESS/g'
-      grep -rlI "Wet-on-wet studio" site tests *.md | xargs perl -pi -e 's/Wet-on-wet studio/NEW NAME/g'
+      grep -rlI "Sky First" site tests *.md | xargs perl -pi -e 's/Sky First/NEW NAME/g'
 
 - **Add a page:** copy the head of `privacy.html`, change its text and address, and add the page to `sitemap.xml`. A page that should not appear in search results gets `<meta name="robots" content="noindex">` instead, and stays out of the sitemap.
 
