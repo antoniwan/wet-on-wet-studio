@@ -5,6 +5,15 @@ export function reseed(seed: number) {
   state = seed;
 }
 
+/** Runs `make` on a stream of its own, so that it neither depends on what was painted before nor changes it. */
+export function apart<T>(seed: number, make: () => T): T {
+  const before = state;
+  state = seed;
+  const made = make();
+  state = before;
+  return made;
+}
+
 export function random() {
   state = (state + 0x6d2b79f5) | 0;
   let t = Math.imul(state ^ (state >>> 15), 1 | state);

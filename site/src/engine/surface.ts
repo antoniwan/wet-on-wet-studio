@@ -1,6 +1,6 @@
 import type {Mix} from '../data/paints.ts';
 import {absorb, mix, LUT, LUT_MAX, LUT_SIZE, PARTS, type Rgb} from './colour.ts';
-import {noise, random} from './random.ts';
+import {apart, noise, random} from './random.ts';
 
 /** x0, y0, x1, y1 */
 export type Box = [number, number, number, number];
@@ -8,18 +8,35 @@ export type Box = [number, number, number, number];
 const grow = (box: Box | null, x0: number, y0: number, x1: number, y1: number): Box =>
   box ? [Math.min(box[0], x0), Math.min(box[1], y0), Math.max(box[2], x1), Math.max(box[3], y1)] : [x0, y0, x1, y1];
 
+/** The cloth of a canvas. It decides where a dry brush and a knife leave gaps. */
+function weaveCloth(width: number, height: number) {
+  const tooth = new Float32Array(width * height), // cloth bumps: a dry canvas skips over them
+    breaks = new Float32Array(width * height); // where a knife's paint breaks
+  const coarse = noise(width, height, 5.5),
+    fine = noise(width, height, 2.6);
+  for (let y = 0, i = 0; y < height; y++)
+    for (let x = 0; x < width; x++, i++) {
+      tooth[i] = 0.5 + 0.25 * Math.sin(x * 1.57) * Math.cos(y * 1.57) + 0.5 * (random() - 0.5);
+      breaks[i] = Math.min(1, Math.max(0, (coarse[i] * 0.6 + fine[i] * 0.4 - 0.22) / 0.56));
+    }
+  return {width, height, tooth, breaks};
+}
+type Cloth = ReturnType<typeof weaveCloth>;
+const CLOTH_SEED = 7;
+
 /* Wet paint on something flat: the canvas or the palette. Every pixel holds a colour and a thickness. */
 export class Surface {
-  readonly width: number;
-  readonly height: number;
+  width!: number;
+  height!: number;
   readonly element: HTMLCanvasElement;
   readonly ctx: CanvasRenderingContext2D;
   readonly weave: number;
-  readonly colour: Float32Array; // absorbance r, g, b
-  readonly thick: Float32Array;
-  readonly tooth: Float32Array; // cloth bumps: a dry canvas skips over them
-  readonly breaks: Float32Array; // where a knife's paint breaks
-  protected image: ImageData;
+  colour!: Float32Array; // absorbance r, g, b
+  thick!: Float32Array;
+  tooth!: Float32Array;
+  breaks!: Float32Array;
+  #firstCloth: Cloth;
+  protected image!: ImageData;
   ground!: Rgb; // colour under the paint, as absorbance: set it with setGround
   grab = 1; // how eagerly a brush loads from here
   parts: Float32Array | null = null; // what each pixel's paint is mixed from, if recorded: see recordParts
@@ -28,25 +45,32 @@ export class Surface {
 
   /** @param weave how strongly the cloth shows through, about 0 to .05 */
   constructor(element: HTMLCanvasElement, width: number, height: number, groundHex: string, weave: number) {
-    this.width = element.width = width;
-    this.height = element.height = height;
     this.element = element;
     this.ctx = element.getContext('2d')!;
-    this.image = this.ctx.createImageData(width, height);
     this.weave = weave;
-    this.colour = new Float32Array(width * height * 3);
-    this.thick = new Float32Array(width * height);
-    this.tooth = new Float32Array(width * height);
-    this.breaks = new Float32Array(width * height);
-    const coarse = noise(width, height, 5.5),
-      fine = noise(width, height, 2.6);
-    for (let y = 0, i = 0; y < height; y++)
-      for (let x = 0; x < width; x++, i++) {
-        this.tooth[i] = 0.5 + 0.25 * Math.sin(x * 1.57) * Math.cos(y * 1.57) + 0.5 * (random() - 0.5);
-        this.breaks[i] = Math.min(1, Math.max(0, (coarse[i] * 0.6 + fine[i] * 0.4 - 0.22) / 0.56));
-      }
+    this.#firstCloth = weaveCloth(width, height);
+    this.#stretch(this.#firstCloth);
     this.setGround(groundHex);
     this.clear();
+  }
+
+  /** Another size, with no paint on it. The same size always has the same cloth, so a saved painting looks the same when
+      it is opened again. Not for a surface that records parts. */
+  resize(width: number, height: number) {
+    if (width === this.width && height === this.height) return;
+    const first = this.#firstCloth;
+    this.#stretch(first.width === width && first.height === height ? first : apart(CLOTH_SEED, () => weaveCloth(width, height)));
+    this.span = null;
+    this.clear();
+  }
+  #stretch({width, height, tooth, breaks}: Cloth) {
+    this.width = this.element.width = width;
+    this.height = this.element.height = height;
+    this.image = this.ctx.createImageData(width, height);
+    this.colour = new Float32Array(width * height * 3);
+    this.thick = new Float32Array(width * height);
+    this.tooth = tooth;
+    this.breaks = breaks;
   }
 
   /** Starts recording what the paint is mixed from: one share per entry of PARTS, for every pixel. */

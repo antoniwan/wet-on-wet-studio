@@ -55,7 +55,7 @@ Outside the layers:
 
 | File | Content |
 |---|---|
-| `canvas.ts` | Size and scale of the canvas, and the ways to begin one, with the words of the New canvas dialog |
+| `canvas.ts` | Scale and sizes of the canvas, and the surfaces to begin with, with the words of the start screen |
 | `paints.ts` | Names and colours of the paints and of liquid white |
 | `palette.ts` | Size of the palette and the places of the piles |
 | `tools.ts` | Physical values and name of each brush and knife |
@@ -122,8 +122,8 @@ IndexedDB `wow-studio`, version 2:
 
 | Store | Key | Value |
 |---|---|---|
-| `paintings` | `id` | `{id, name, folder, lesson, step, created, updated, ground, blank}` |
-| `pixels` | painting id | `{colour, thick}` as Float32Array (17 MB), or `{packed: true, colour, thick}` gzipped (about 10 MB) |
+| `paintings` | `id` | `{id, name, folder, lesson, step, created, updated, ground, blank, width, height}`. Without `width` and `height`, the painting is 1200 x 900 |
+| `pixels` | painting id | `{colour, thick}` as Float32Array (17 MB for the standard size), or `{packed: true, colour, thick}` gzipped (about 10 MB) |
 | `pictures` | painting id | Full-size JPEG data URL for the Paintings screen |
 
 localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself), `wow-current` (open painting), `wow-panels` (which panels are open), `wow-view` (sorting and grouping).
@@ -144,6 +144,8 @@ localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself)
 The page does not scroll. On wide screens everything is visible: the canvas with the lesson below it, and the brush and palette beside it. On compact screens the brush in use is below the canvas, and under it the palette, the brush settings or the lesson (the `view` of `ui/app.tsx`). A lesson step shows one of four texts at a time, because the space is small and hidden text was missed. On phones held upright (up to 620 px wide) a lesson step puts its buttons and brushes first and the row with the lesson name below them, so that the demo button and the first two brushes fit at 390 x 664; `tests/check.py` checks every step. The media query for compact screens is in `css/layout.css`, `css/bench.css` and `css/lesson.css`, and the opposite of it in `css/focus.css` and `ui/use-wide.ts`: change them all together.
 
 On wide screens the lesson and the brush settings can be closed. The closed lesson is a bar with the step, its colours, the demo buttons and one action at a time (`StepBar` in `ui/lesson-panel.tsx`); the closed brush settings are one row (`ui/brush-summary.tsx`). The open lesson shows one action in full and one line of each of the others; compact screens and the print page show the whole list. Zen mode shows the canvas at full height with a strip beside it for the brush and the palette, on wide screens and on phones held sideways. On other compact screens it only removes the lesson and most of the header. Zen mode is not stored, the closed panels are. The styles for all this are in `css/focus.css`.
+
+`ui/start-screen.tsx` opens on the first visit and from New canvas: a lesson or free painting, the size and the surface. Lessons are drawn for 1200 x 900 (`CANVAS`) and always use it, so the size and the surface can only be chosen for free painting. `Painting.start` and `Painting.load` set the size of the canvas. `ratioOf` in `ui/numbers.ts` gives its shape to the style sheets as `--ratio`, and nothing else in `css/` may assume 4:3 for the canvas.
 
 While a step's colour is being mixed on a wide screen, the target takes the place of the "Effect on colour" band, because the brush area is at most 300 px high.
 
@@ -168,6 +170,7 @@ Vercel tells search engines not to index preview deployments, so only the public
 - **Add a lesson:** write its texts in a file like `data/lessons/dusk.ts` and list it in `data/lessons/index.ts`. Write its demos in a file like `lessons/demos/dusk.ts`, with the same step ids, and list them in `lessons/index.ts`. Add a picture in `site/public/images/`, then run `tests/check.py --accept` once the images look right. That also writes the pictures of the finished steps to `site/public/images/steps/`. `data/lessons/common.ts` describes the fields of a step. `print.html` prints any lesson from the same data.
 - **Add a paint:** add it at the end of `PAINTS` in `data/paints.ts`, and give it a place in `rows` in `data/palette.ts`. Both rows are full, so also change `first` and `apart` there and the width of the names in `css/bench.css`. Piles must be more than 80 px apart, because a tap reaches 40 px.
 - **Add a component:** write it in `ui/`, or in `ui/components/` if more than one part of the page uses it. Give it what it needs as props, or let it watch state with `useStudio()` and `useWatch()`. Its styles go in `site/css/`, with the colours from `base.css`.
+- **Add a canvas size:** add it to `SIZES` in `data/canvas.ts`. Removing one does not affect saved paintings, because each keeps its own width and height.
 - **Change stored data:** raise `version` in `data/storage.ts` and add a block to `upgrade` in `saves/database.ts`. Never drop a store before its data has moved. Add a check like `check_upgrade`.
 - **Change the address or the name:** replace it in every file with the commands below, then run `tests/check.py`. It fails if any page, the sitemap or `robots.txt` still differs. Read "Hosting" in `HANDOFF.md` first: saved paintings do not move to a new address.
 
@@ -185,7 +188,7 @@ Vercel tells search engines not to index preview deployments, so only the public
 - titles, descriptions, addresses, icons, sitemap and structured data of every page
 - `unit.ts`: data (values only, complete, every demo joined to a step), engine, palette piles, lesson data, sorting and grouping, packing
 - lesson renders compared with `golden.json`, a coarse colour grid. This detects a change in the paint, not whether it looks right. After an intended change, look at the images and run `--accept`
-- painting, undo, demos and downloads; loading and mixing on the palette, pressure and angle; saving, switching, deleting and folders; one painting in two tabs; the upgrade from version 1; touch; the layout at four phone and tablet sizes and five computer sizes; closed panels and zen mode at the same sizes
+- painting, undo, demos and downloads; loading and mixing on the palette, pressure and angle; saving, switching, deleting and folders; one painting in two tabs; the upgrade from version 1; touch; the layout at four phone and tablet sizes and five computer sizes; closed panels and zen mode at the same sizes; the start screen, and paintings of every canvas size
 - failed, slow and blocked storage, and paintings deleted in another tab; room for the mix beside Wash at six window sizes
 - trying a stroke again after undo, undo during a stroke, palette restore, changing lessons, mixing a step's colour, pausing a demo, keyboard focus, a failed save, and the print page
 - the palette in 3D at five window sizes: names, taps on piles, strokes, reset, and a lost graphics processor. It runs on slow software drawing, so it says nothing about speed. All other checks run without 3D

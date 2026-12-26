@@ -4,7 +4,7 @@ import type {Course} from '../studio/course.ts';
 import type {Painting, Pixels} from '../studio/painting.ts';
 import type {Say, SettingsStore} from '../studio/settings.ts';
 import type {PaintingKeeper} from '../studio/studio.ts';
-import type {Library, PaintingRecord} from './library.ts';
+import {sizeOf, type Library, type PaintingRecord} from './library.ts';
 
 const SAVE_AFTER = 900; // ms of quiet before an autosave
 
@@ -120,7 +120,8 @@ export class Keeper extends Observable implements PaintingKeeper {
     if (!this.ready) return false;
     this.#dirty = false;
     const {painting} = this,
-      {colour, thick, ground} = painting.settled;
+      {colour, thick, ground} = painting.settled,
+      {width, height} = painting.surface;
     const seen = this.#seen;
     let record: PaintingRecord = {
       ...(this.current ?? this.library.create()),
@@ -128,6 +129,8 @@ export class Keeper extends Observable implements PaintingKeeper {
       ...this.#place,
       updated: Date.now(),
       ground,
+      width,
+      height,
       blank: !painting.touched,
     };
     const {id} = record;
@@ -268,11 +271,12 @@ export class Keeper extends Observable implements PaintingKeeper {
 
   /** Puts a stored painting on the canvas. Gives false if `still` says that it should not replace it any more. */
   async #load(record: PaintingRecord, still = () => true) {
-    const pixels = await this.library.pixels(record.id);
-    if (!pixels || pixels.thick?.length !== this.painting.surface.thick.length) throw new Error('This painting could not be read');
+    const pixels = await this.library.pixels(record.id),
+      size = sizeOf(record);
+    if (!pixels || pixels.thick?.length !== size.width * size.height) throw new Error('This painting could not be read');
     if (!still()) return false;
     this.#loading = true;
-    this.painting.load({...pixels, ground: record.ground, touched: !record.blank});
+    this.painting.load({...pixels, ...size, ground: record.ground, touched: !record.blank});
     this.#loading = false;
     this.#continueFrom(record);
     this.#addPicture(record, pixels).catch(e => console.error(e));

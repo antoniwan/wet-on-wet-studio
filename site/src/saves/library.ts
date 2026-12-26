@@ -1,4 +1,5 @@
 import {DATABASE} from '../data/storage.ts';
+import {CANVAS, type Size} from '../data/canvas.ts';
 import {finished, openDatabase, result, STORES} from './database.ts';
 import type {Pixels} from '../studio/painting.ts';
 import {pack, unpack, type StoredPixels} from './packing.ts';
@@ -18,7 +19,12 @@ export interface PaintingRecord {
   updated: number;
   ground: string;
   blank: boolean;
+  /** px. Missing on paintings from before sizes could be chosen. */
+  width?: number;
+  height?: number;
 }
+
+export const sizeOf = ({width = CANVAS.width, height = CANVAS.height}: PaintingRecord): Size => ({width, height});
 
 /* Every saved painting. Records stay in memory; paint and pictures are read when needed. Another tab may change the
    database at any time, so each write checks what is stored inside its own transaction. */
