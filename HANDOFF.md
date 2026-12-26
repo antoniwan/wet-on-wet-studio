@@ -22,13 +22,14 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - DONE: second part of the design system (2026-12-26): shared dialog, button, icon button, choices and notice in `site/src/ui/components/`, used by Save picture, the start screen, Change lesson, Not saved and Help. Every dialog closes with an X at the top right, Escape or a click outside. On a phone held upright it is attached to the bottom edge.
 - DONE: third part of the design system (2026-12-26): the Paintings screen. Edit opens a dialog with the name and folder, which are kept when Save is pressed (before: as soon as a field was left). Delete painting asks in its own dialog, with the picture. Shared field component.
 - DONE: the Daylight look (2026-12-26), chosen by the owner from three mock-ups: light neutral grey, the fonts Newsreader and Instrument Sans, and Phosphor icons. The header, panels and lesson use the shared buttons. Phones have tabs for the lesson, the brush and the palette. A bar shows how much paint the brush holds. The size of a tool and the length of its stroke moved from the brush area to the tooltip of the tool; how to hold the brush for a step moved from the colour buttons to their tooltip and the brush area.
-- DONE: the palette in 3D (2026-12-26): a board seen at an angle, with glossy piles, shadows and brush marks. The owner approved a prototype. New piles look as if put out with a knife. Browsers without WebGL 2 or without a graphics processor keep the earlier drawing.
+- DONE: the palette in 3D (2026-12-26): a board seen at an angle, with glossy piles, shadows and brush marks. The owner approved a prototype. New piles look as if put out with a knife. Browsers without WebGL 2 or without a graphics processor keep the earlier, flat drawing. Everyone else can choose it with the 3D button (a cube) below the palette (requested by the owner).
 - DONE: privacy, legal and credits pages. Not reviewed by a lawyer.
 - DONE: changes from a review by six simulated reviewers (Claude agents in set roles, not real users). Defects: undo during a stroke, undo now restores the brush, changing lessons keeps the old painting under its own lesson, palette restore, a lasting "Not saved" button, keyboard focus, layout at 125% and 150% zoom. Lessons: tool position and pressure per step, guides that show the motion, finished-step pictures, problems and remedies, demo pause and slow. Colour: mix it yourself, small amounts, values. A print page per lesson.
 - DONE: a review of the code by five Claude agents (data, structure, repetition, defects, interface). Defects fixed: a painting that failed to open could block all painting, a stroke made while the page loaded was replaced, the first click after typing a name was lost, the lesson of a painting could be wrong, blocked storage gave no message, and keyboard focus was lost in Paintings. `check_recovery` in `tests/check.py` covers them.
 - DONE: lesson instructions rewritten as numbered actions with a check at the end of each step, after the owner followed the lessons and got different pictures. Guides mark the whole area that the demo paints. Trunk and branches are separate brush buttons. The demos paint the same as before. Tested with scripted strokes only, which used the demos' positions.
 - DONE: panels that close to one line, and zen mode (2026-12-26). The owner chose both from mock-ups. Phones keep their three views, because the lesson and the palette do not fit together in 664 px of height.
 - DONE: a start screen with five canvas sizes (2026-12-26), chosen by the owner from mock-ups. It replaces the New canvas dialog and opens on the first visit. Each painting stores its size. Lessons keep the 24 x 18 inch canvas.
+- DONE: smoother strokes, new tap marks, light on thick paint, and corrected demos (2026-12-26), after an audit of the paint quality. Fast strokes by hand are curves, bends have no dots, and the ridge, tree trunks and Evening glow sky of the demos were repaired. This changed the paint, so the reference and all lesson pictures are new. Saved paintings keep their paint, but the new light changes how they look. Drawing the whole canvas takes about twice as long as before; a stroke only draws the part that changed.
 - PLANNED, rules not decided: two modes with the same paint behaviour and different consequences, for example no undo.
 - NOT STARTED: the items under "Known weak spots". Ask the owner first.
 
@@ -68,10 +69,10 @@ Main targets: a MacBook touchpad, a mouse on Windows 11, and touch on an iPhone.
 - Five paint names (Prussian Blue, Dark Sienna, Indian Yellow, Yellow Ochre, Phthalo Green) and all colour values come from general knowledge. Eight names were confirmed against a retail set.
 
 ## Known weak spots
-- Evergreen trunks show as a thin line through the foliage.
-- Mountain ridges have small stair steps at full size.
 - Mist at the mountain base looks a bit like vertical drips.
-- The Evening glow sky keeps horizontal bands, and its colour is stronger at the left edge.
+- Blending loses colour: a clean brush makes 17% (2-inch) to 39% (fan) of the added colour disappear in one pass, because dragging does not count how thick each paint is. Approved by the owner, not started.
+- Mixes with white are greyer than real paint, and blue with yellow gives olive, because mixing uses three colour values and not pigments. Approved, not started. Needs a conversion of saved paintings.
+- The canvas has 1200 x 900 px, so it is stretched on MacBook screens. Twice the size is about five times slower with this engine. Approved, not started.
 - The mixing palette, brush load and undo history reset on reload.
 - "Paint previous steps" repaints from a fresh coat.
 - After any pen input, touch is ignored on the canvas and palette until reload. A palm that lands before the pen makes a mark.

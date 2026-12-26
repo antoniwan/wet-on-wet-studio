@@ -18,7 +18,7 @@ const classes = (kind: Look['kind']) => (kind ? `button ${kind}` : 'button');
 export function Button({kind, icon, on, children, ...rest}: Look & Switch & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button {...rest} className={classes(kind)} aria-pressed={on}>
-      {icon && <Icon name={icon} solid={on || kind === 'primary'} />}
+      {icon && <Icon name={icon} filled={on || kind === 'primary'} />}
       <span>{children}</span>
     </button>
   );
@@ -42,7 +42,7 @@ interface IconButtonProps extends Switch, ButtonHTMLAttributes<HTMLButtonElement
 export function IconButton({icon, label, on, ...rest}: IconButtonProps) {
   return (
     <button title={label} aria-pressed={on} {...rest} className="icon-button" aria-label={label}>
-      <Icon name={icon} solid={on} />
+      <Icon name={icon} filled={on} />
     </button>
   );
 }

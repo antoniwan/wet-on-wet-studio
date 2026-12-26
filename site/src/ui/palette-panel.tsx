@@ -1,4 +1,4 @@
-import {memo, useCallback, useRef, useState} from 'react';
+import {memo, useCallback, useLayoutEffect, useRef, useState} from 'react';
 import {ABSORBANCE, paintName, strength, type Board} from '../engine/index.ts';
 import {PALETTE} from '../data/palette.ts';
 import {PILES, type Pile} from '../studio/palette.ts';
@@ -44,10 +44,11 @@ const Names = memo(function Names({board, shape, onTake}: {board: Board | null; 
 
 /** The palette, its paint names, and what the paint under the pointer is mixed from. */
 export function PalettePanel({values, onValues}: {values: boolean; onValues: () => void}) {
-  const {studio, stage} = useStudio(),
+  const {studio, stage, settings} = useStudio(),
     {palette, hand, course, player} = studio,
     {surface} = palette,
-    {board} = surface,
+    [solid, setSolid] = useState(surface.solid),
+    board = solid ? surface.board : null,
     picture = useRef<HTMLDivElement>(null),
     [shape, setShape] = useState(PALETTE.height / PALETTE.width);
   useWatch(stage.drawn);
@@ -61,21 +62,24 @@ export function PalettePanel({values, onValues}: {values: boolean; onValues: () 
     },
     [studio, stage],
   );
-  const mount = useCallback(
-    (box: HTMLDivElement | null) => {
-      picture.current = box;
-      box?.prepend(surface.picture.element, stage.overPalette.element);
-    },
-    [surface, stage],
-  );
   const fit = useCallback(() => {
     const {clientWidth: width, clientHeight: height} = picture.current!;
-    if (!board || !width) return; // not shown now
-    board.resize(width, height, devicePixelRatio);
-    setShape(height / width);
+    if (!width) return; // not shown now
+    board?.resize(width, height, devicePixelRatio);
+    setShape(board ? height / width : PALETTE.height / PALETTE.width);
     stage.refresh();
   }, [board, stage]);
+  useLayoutEffect(() => {
+    const {element} = surface.picture;
+    picture.current!.prepend(element, stage.overPalette.element);
+    return () => element.remove();
+  }, [surface, stage, solid]);
   useResize(picture, fit);
+  const toggleSolid = () => {
+    surface.solid = !solid;
+    settings.set('palette3d', !solid);
+    setSolid(!solid);
+  };
   const toggleMixing = () => {
     hand.setMixing(!hand.mixing);
     if (hand.kit && !player.playing) hand.take(hand.kit);
@@ -99,7 +103,7 @@ export function PalettePanel({values, onValues}: {values: boolean; onValues: () 
   return (
     <section id="pPalette" aria-label="Palette">
       <div id="palbox" className={board ? 'solid' : ''}>
-        <div id="board" ref={mount}>
+        <div id="board" ref={picture}>
           <Names board={board} shape={shape} onTake={take} />
         </div>
         <div id="strip">
@@ -110,6 +114,11 @@ export function PalettePanel({values, onValues}: {values: boolean; onValues: () 
           <Button id="values" kind="quiet" icon="values" title="Values: show light and dark only (V)" on={values} onClick={onValues}>
             Values
           </Button>
+          {surface.board && (
+            <Button id="solid" kind="quiet" icon="solid" title="Show the palette in 3D" on={solid} onClick={toggleSolid}>
+              3D
+            </Button>
+          )}
           <Button id="scrape" kind="quiet" icon={palette.canRestore ? 'undo' : 'reset'} title={resetName} onClick={reset}>
             {resetName}
           </Button>

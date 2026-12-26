@@ -92,8 +92,8 @@ export const dusk: Lesson = {
       actions: [
         'Violet: paint two rows above the orange and one below. Paint from each side to the centre and reload for each half.',
         'Dark mix: cover everything that is still white, about three rows at the top and two at the bottom. Reload for each half row.',
-        'Clean brush: start at the yellow and blend row by row up to the top edge with crisscross strokes. Wash the brush after every row. Then blend from the yellow down to the bottom edge. Do all of this twice.',
-        'Blend once more with long, light strokes from edge to edge, in the same order. Wash the brush after every stroke.',
+        'Clean brush: start at the yellow and blend row by row up to the top edge with crisscross strokes. Overlap half of the row before, start each row from the other side, and wash the brush after every row. Then blend from the yellow down to the bottom edge in the same way.',
+        'Blend once more with long, light strokes from edge to edge, in the same order. Start each stroke from the other side. Wash the brush after every stroke.',
       ],
       check: 'No white is left. The colour changes gradually from yellow in the middle to dark violet at the top and bottom.',
       why: 'Blue mixed with yellow makes green. The crimson and orange between them prevent that.',
@@ -229,7 +229,7 @@ export const dusk: Lesson = {
         {
           tool: 'fan',
           mix: SILHOUETTE,
-          amount: 1,
+          amount: 0.3,
           does: 'Dark mix for trunks',
           hold: {part: 'edge', press: [0.15, 0.3], angle: 90},
         },

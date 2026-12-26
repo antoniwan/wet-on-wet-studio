@@ -24,6 +24,7 @@ START = ['main.tsx', 'create-studio.ts', 'print.tsx']   # these put the layers t
 
 PIXELS = """() => { const c = document.getElementById('cv'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0;
   for (let i = 0; i < d.length; i += 4) s = (s * 31 + d[i] + d[i + 1] * 7 + d[i + 2] * 13) % 1e9; return s }"""
+FRAME = "() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => ok())))"   # the end of a stroke is drawn on the next frame, which can be late in a tab behind another
 RECORDS = """() => new Promise((ok, no) => { const r = indexedDB.open('wow-studio'); r.onerror = no; r.onsuccess = () => {
   const q = r.result.transaction('paintings').objectStore('paintings').getAll(); q.onsuccess = () => { r.result.close(); ok(q.result) } } })"""
 
@@ -58,7 +59,7 @@ class Page:
     def wait(self, ms): self.page.wait_for_timeout(ms)
     def click(self, selector): self.page.click(selector)
     def js(self, code, *args): return self.page.evaluate(code, *args)
-    def pixels(self): self.wait(200); return self.js(PIXELS)
+    def pixels(self): self.wait(200); self.js(FRAME); return self.js(PIXELS)
     def stroke(self, y=200, dx=220):
         r = self.page.locator('#cv').bounding_box(); m = self.page.mouse
         m.move(r['x'] + 200, r['y'] + y); m.down(); m.move(r['x'] + 200 + dx, r['y'] + y + 30, steps=12); m.up()
@@ -287,7 +288,7 @@ def check_upgrade(b, url):
 
 def check_touch(b, url):
     p = Page(b, url, '/site/index.html', viewport={'width': 390, 'height': 664}, has_touch=True, is_mobile=True, device_scale_factor=2)
-    p.js("""async () => { const {Brush} = await import('/site/src/engine/index.ts'); window.log = []; for (const n of ['touch', 'dab']) { const o = Brush.prototype[n]; Brush.prototype[n] = function (...a) { if (n === 'dab' || !a[6]) log.push(n); return o.apply(this, a) } } }""")
+    p.js("""async () => { const {Brush} = await import('/site/src/engine/index.ts'); window.log = []; for (const n of ['touch', 'dab']) { const o = Brush.prototype[n]; Brush.prototype[n] = function (...a) { if (n === 'dab' || a[6]?.tap == null) log.push(n); return o.apply(this, a) } } }""")
     p.page.tap('[data-view=palette]'); p.page.tap('[data-c="red"]')
     r = p.page.locator('#cv').bounding_box(); x, y = r['x'] + 150, r['y'] + 120; cdp = p.context.new_cdp_session(p.page)
     touch = lambda kind, *pts: cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': a, 'y': d, 'id': i} for i, (a, d) in enumerate(pts)]})
@@ -551,7 +552,11 @@ def check_board(b, url):
             covered = p.js("""() => { const all = [...document.querySelectorAll('#names button')], box = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() };
               return all.filter((e, i) => i % 7 < 6 && box(e).right > box(all[i + 1]).left + 1).map(e => e.innerText) }""")
             assert not covered, f'names run into the next one on a {name}{mode}: {covered}'
-            p.page.screenshot(path=OUT / f'palette-3d-{name}{mode}.png')
+            p.click('[data-c="red"]'); p.wait(200)
+            for view in ('3d', 'flat'):   # the buttons below the palette
+                wide = p.js("() => { const s = strip.getBoundingClientRect(), b = [...strip.querySelectorAll('button')].map(e => e.getBoundingClientRect()); return b[0].width > 0 && b.every((r, i) => r.right <= (b[i + 1]?.left ?? s.right) + 1 && r.left >= s.left) }")
+                p.page.screenshot(path=OUT / f'palette-{view}-{name}{mode}.png'); assert wide, f'the buttons below the {view} palette do not fit on a {name}{mode}'
+                p.click('#solid'); p.wait(300)
         p.click('#zen'); p.wait(300)
         if name != 'laptop': p.close(); continue
         # a tap on a pile, above its name, and a stroke in the free space
@@ -563,6 +568,13 @@ def check_board(b, url):
         m.move(*at(.35, .75)); m.down(); m.move(*at(.6, .8), steps=5); p.wait(300); m.up(); mixed = shot(); assert mixed != clean, 'a stroke on the palette does not show'
         p.click('#wash'); m.click(*at(.45, .77)); p.wait(200); assert load() > 0 and 'Bright Red' in mix(), f'a tap on the stroke gave {mix()}'
         used = shot(); p.click('#scrape'); assert shot() != used; p.click('#scrape'); assert shot() == used, 'the palette did not come back'
+        # the flat view shows the same paint, the brush works in it, and the choice is kept
+        p.click('#wash'); p.click('#solid'); p.wait(300); assert p.page.locator('.solid').count() == 0 and p.page.locator('canvas#pal').count() == 1 and shot() != used
+        p.page.screenshot(path=OUT / 'palette-flat.png'); pile = p.page.locator('[data-c="pblue"]').bounding_box(); m.click(pile['x'] + pile['width'] / 2, pile['y'] - 12); p.wait(200); assert 'Blue' in mix(), f'a tap on a pile in the flat view gave {mix()}'
+        r = p.page.locator('#pal').bounding_box(); before = shot(); m.move(*at(.35, .72)); m.down(); m.move(*at(.6, .78), steps=5); m.up(); assert shot() != before, 'a stroke in the flat view does not show'
+        p.click('#solid'); p.wait(300); assert p.page.locator('.solid canvas#pal').count() == 1; used, r = shot(), p.page.locator('#pal').bounding_box(); assert used != clean
+        p.click('#solid'); p.go(); assert p.page.locator('#pal').count() == 1 and p.page.locator('.solid').count() == 0, 'the flat view was not kept'
+        p.click('#solid'); p.wait(300); used = shot()
         # the browser may take the graphics processor away, for example from a page in the background
         p.js('() => { window.lost = gl3.getExtension("WEBGL_lose_context"); lost.loseContext() }'); p.wait(200); p.js('() => lost.restoreContext()'); p.wait(500)
         assert shot() == used, 'the palette was not drawn again after the graphics processor was lost'

@@ -11,6 +11,7 @@ import {
   CircleHalfIcon,
   CornersInIcon,
   CornersOutIcon,
+  CubeIcon,
   DownloadSimpleIcon,
   EyedropperIcon,
   ImageIcon,
@@ -49,6 +50,7 @@ const ICONS = {
   reload: ArrowClockwiseIcon,
   reset: ArrowCounterClockwiseIcon,
   right: CaretRightIcon,
+  solid: CubeIcon,
   stop: StopIcon,
   undo: ArrowUUpLeftIcon,
   up: CaretUpIcon,
@@ -61,8 +63,8 @@ const ICONS = {
 export type IconName = keyof typeof ICONS;
 
 /** Hidden from screen readers: the button or text beside it says what it means.
-    @param solid the filled form, for a button that is on */
-export function Icon({name, solid = false}: {name: IconName; solid?: boolean}) {
+    @param filled the filled form, for a button that is on */
+export function Icon({name, filled = false}: {name: IconName; filled?: boolean}) {
   const Shape = ICONS[name];
-  return <Shape className="icon" weight={solid ? 'fill' : 'regular'} aria-hidden="true" />;
+  return <Shape className="icon" weight={filled ? 'fill' : 'regular'} aria-hidden="true" />;
 }

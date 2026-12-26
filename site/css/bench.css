@@ -496,7 +496,7 @@
   }
 }
 /* a narrow palette: the buttons show only their icons */
-@container (max-width: 520px) {
+@container (max-width: 640px) {
   #strip .button {
     width: 44px;
     padding: 0;
@@ -512,7 +512,7 @@
 /* phones in the lesson view: a lower brush summary, to make room for the step */
 @media (max-width: 620px) and (orientation: portrait) {
   [data-show='lesson'] #hand {
-    height: 58px;
+    height: 64px;
   }
   [data-show='lesson'] #aim {
     font-size: 12px;
@@ -526,6 +526,18 @@
   }
   [data-show='lesson'] #hand:not(.mixing) #mix {
     display: none;
+  }
+}
+@media (max-width: 620px) and (max-height: 700px) and (orientation: portrait) {
+  [data-show='lesson'] #hand {
+    height: 58px;
+  }
+  [data-show='lesson'] #heldn {
+    font-size: 16px;
+    line-height: 1;
+  }
+  [data-show='lesson'] .meter {
+    margin: 2px 0;
   }
 }
 /* small phones, and phones held sideways: the brush settings take the place of the brush summary */
