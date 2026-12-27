@@ -13,6 +13,8 @@ Every odd thing in this studio has a reason. Some of the reasons are even good. 
 - **Paint can dry.** The owner wants a full oil painting studio (2026-12-27). Drying covers the whole canvas at once, and all dry paint is one layer: painters cannot take a dry layer out again either.
 - **Dry paint is stored beside the wet paint, without raising the database version.** Raising it would lock an older version out of every painting. This way it is locked out only of those with dry paint.
 - **Clear medium is a pile on the palette, not a switch.** Painters mix it in, so the amount stays in their hands. It stands in front of the two rows, because both are full.
+- **At most 13 paints are set out, and the visitor chooses which.** More would make the piles and their names too small on a phone. The order on the palette is fixed, light to dark, so nobody has to look for the red. The first thirteen are the standard, because the lessons use them. So the five newer ones have to be chosen in Paints.
+- **Setting out other paints clears the two rows of piles, not the mixes in front of them.** The piles move when their number changes, and a pile put down on another one is mud.
 - **Impasto medium does not make paint paler.** Averaged in like a paint, it would act like a white. A thick layer with half the pigment still hides what is below, so the colour stays, up to equal parts.
 - **The canvas remembers how thick the paint is, not why.** Recording impasto medium for every pixel would take 17 MB on phones that have none to spare.
 - **The canvas has 2400 x 1800 pixels.** The owner chose this after a test.

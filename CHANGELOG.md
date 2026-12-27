@@ -2,12 +2,28 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
-## 3.6.0 (2026-12-27)
+## 3.7.0 (2026-12-27)
 
 New:
 
 - Point at a colour in a lesson step to see on the canvas where it goes. The area is shown in the colour of the paint, or with stripes for a clean brush, and an outline of the tool repeats the strokes of the demo. Nothing is painted. With a finger, tap the colour: it is loaded, and its area shows for three seconds. With a keyboard, the area shows while the colour has the focus
 - "Lesson colours" in Help explains it
+
+## 3.6.0 (2026-12-27)
+
+New:
+
+- Five paints: Ultramarine Blue, Burnt Sienna, Burnt Umber, Quinacridone Magenta and Cerulean Blue
+- Paints, a button below the palette, to choose which paints are set out, up to 13 of the 18. With fewer paints, the piles stand further apart. The palette starts with the same 13 paints as before, so choose the new ones there
+- In a lesson, Paints can set out the paints of that lesson. With "Mix it yourself" on, the line below the palette says which paint of the step is not set out
+
+Changed:
+
+- On phones, the text below the flat palette has more room
+
+Saved paintings:
+
+- Every older painting opens as before, and the paint on the palette and the brushes is kept
 
 ## 3.5.0 (2026-12-27)
 

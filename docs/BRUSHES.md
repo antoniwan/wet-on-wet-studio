@@ -143,8 +143,16 @@ To add a tool, also give it a seat in `TOOL_GROUPS`: the right group, and its pl
 
 ## The paints
 
-Thirteen tubes and a pot:
+Eighteen tubes and a pot:
 
-Titanium White, Phthalo Blue, Prussian Blue, Midnight Black, Van Dyke Brown, Dark Sienna, Alizarin Crimson, Bright Red, Indian Yellow, Cadmium Yellow, Yellow Ochre, Sap Green, Phthalo Green, and **liquid white**, which is the slippery coat that makes all of this possible.
+Titanium White, Phthalo Blue, Prussian Blue, Midnight Black, Van Dyke Brown, Dark Sienna, Alizarin Crimson, Bright Red, Indian Yellow, Cadmium Yellow, Yellow Ochre, Sap Green, Phthalo Green, Ultramarine Blue, Burnt Sienna, Burnt Umber, Quinacridone Magenta, Cerulean Blue, and **liquid white**, which is the slippery coat that makes all of this possible.
+
+Thirteen of them fit on the palette at once, so **Paints**, below it, asks which. The first thirteen are set out until you say otherwise, because the lessons use them. The five newcomers wait in the drawer:
+
+- **Ultramarine Blue** is a warmer blue, on its way to violet, for skies and shadows.
+- **Burnt Sienna** and ultramarine cancel each other out politely. With white, equal parts make a quiet grey.
+- **Burnt Umber** is a plain brown for underpainting.
+- **Quinacridone Magenta** makes the clean purples and pinks that crimson only promises.
+- **Cerulean Blue** is light and mild, for the sky near the horizon.
 
 White barely whispers. Yellow Ochre is mild. Nearly all the dark ones shout, and Midnight Black shouts loudest: use Corner, take a little, and then take less than that. Why they win every argument is in [How the paint paints](PAINT.md#why-blue-and-yellow-make-green).

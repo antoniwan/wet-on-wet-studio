@@ -251,19 +251,28 @@
   width: min(100cqw, 100cqh * 1.5);
   aspect-ratio: 3/2;
   margin: 0 auto;
-  border-radius: 4px;
-  overflow: hidden;
-  container-type: inline-size;
 }
 #board {
   position: absolute;
   inset: 0;
+}
+/* over the picture, which is under the pointer where there is no name */
+#names {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  pointer-events: none;
+}
+#pal {
+  border-radius: 4px;
 }
 /* the palette in 3D: a board that lies on the page, with the strip below it and not over it */
 #palbox.solid {
   width: 100cqw;
   height: min(100cqh, 100cqw * 0.61 + 40px);
   aspect-ratio: auto;
+}
+.solid #pal {
   border-radius: 0;
 }
 .solid #board {
@@ -271,6 +280,7 @@
 }
 #names button {
   position: absolute;
+  pointer-events: auto;
   transform: translateX(-50%);
   min-height: 0;
   height: 13%;
@@ -300,10 +310,11 @@
 .solid #names i {
   order: -1;
 }
-/* its own background, so that the words stay readable when there is paint below them */
+/* its own background, so that the words stay readable when there is paint below them. As wide as the space for the palette,
+   which can be wider than the palette */
 #strip {
   position: absolute;
-  inset: auto 0 0;
+  inset: auto calc(50% - 50cqw) 0;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -509,7 +520,7 @@
   .solid #board {
     bottom: 0;
   }
-  #palbox.solid {
+  .solid #pal {
     border-radius: 4px;
   }
 }
