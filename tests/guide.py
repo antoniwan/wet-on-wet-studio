@@ -123,9 +123,9 @@ def mix(b, url):
     """Two paints on the brush, and a mix on the palette."""
     f = Film(b, url, 'mix'); f.click('[data-t="one"]'); f.roll(); f.hold(.3); f.take('cad', 2); f.press('[data-p="corner"]'); f.take('pblue', pause=.6); f.press('[data-p="full"]')
     f.draw([(120, 200), (1000, 200)], 1.4); f.key('w', 'Key W: Wash')
-    f.take('white', 2); f.draw([(.42, .72), (.74, .72), (.42, .8), (.74, .8)], 1, '#pal'); f.key('w', 'Key W: Wash')
-    f.take('crimson'); f.draw([(.44, .7), (.72, .74), (.44, .78), (.72, .82), (.44, .74), (.72, .72), (.5, .79)], 1.6, '#pal'); f.key('w', 'Key W: Wash')
-    f.tap(*f.place(.58, .76, '#pal')); f.tap(*f.place(.61, .76, '#pal'), .6); f.draw([(120, 520), (1000, 520)], 1.4); f.cut()
+    f.take('white', 2); f.draw([(.66, .73), (.88, .73), (.66, .81), (.88, .81)], 1, '#pal'); f.key('w', 'Key W: Wash')
+    f.take('crimson'); f.draw([(.68, .72), (.86, .75), (.68, .78), (.86, .81), (.68, .75), (.86, .73), (.72, .8)], 1.6, '#pal'); f.key('w', 'Key W: Wash')
+    f.tap(*f.place(.76, .77, '#pal')); f.tap(*f.place(.79, .77, '#pal'), .6); f.draw([(120, 520), (1000, 520)], 1.4); f.cut()
 
 def blend(b, url):
     """A brush with paint on it colours what it blends. A clean one only softens the edge."""
@@ -164,19 +164,19 @@ def taps(b, url):
 def shapes(b, url):
     """The bristle flat, the angled brush and the rigger, with little and then with more pressure."""
     f = Film(b, url, 'shapes', start='dry'); f.click('[data-t="bflat"]'); f.set_pressure(40); f.take('sienna', 3); f.roll(); f.hold(.4)
-    f.draw([(90, 90), (560, 90)], 1); more(f, 85); f.key('r', 'Key R: Reload', .3); f.draw([(90, 190), (560, 190)], 1)
+    f.draw([(90, 100), (1100, 100)], 1.4); more(f, 85); f.key('r', 'Key R: Reload', .3); f.draw([(90, 200), (1100, 200)], 1.4)
     f.press('[data-t="angled"]'); f.take('crimson', 3, .1)
-    for x in (130, 260, 390, 520): f.swell([(x, 330), (x + 30, 390), (x + 20, 460), (x - 30, 520)], 10, 95, .8)
-    f.press('[data-t="rigger"]'); f.take('liquid', 1, .1); f.take('black', 3, .1); less(f, 25); f.draw(f.wave(620, 560), 1.5); more(f, 90); f.draw(f.wave(740, 560), 1.5); f.cut()
+    for x in range(150, 1100, 180): f.swell([(x, 330), (x + 35, 390), (x + 25, 460), (x - 35, 530)], 10, 95, .7); f.page.keyboard.press('r')
+    f.press('[data-t="rigger"]'); f.take('medium', 2, .1); f.take('black', 2, .1); less(f, 25); f.draw(f.wave(660, 1100), 1.8); more(f, 90); f.draw(f.wave(790, 1100), 1.8); f.cut()
 
 def scratch(b, url):
     """The handle of a brush and the rag take wet paint off, down to a dry layer."""
     f = Film(b, url, 'scratch', start='dry'); f.click('[data-t="two"]'); f.set_pressure(85); f.take('cad', 3)
-    for y in range(60, 900, 80): f.draw([(40, y), (1160, y)]); f.click('#reload')
+    for y in range(60, 900, 80): f.draw([(40, y), (1160, y)]); f.click('#re')
     f.click('#dry'); f.click('#wash'); f.take('sap', 3); f.take('black', 1)
-    for y in range(400, 900, 75): f.draw([(40, y), (1160, y)]); f.click('#reload')
-    f.click('[data-t="fil"]'); f.set_pressure(60); f.roll(); f.hold(.5); f.press('[data-p="handle"]')
-    for i in range(14): x = 90 + i * 32; lean = (-34, 12, 40, -12, 26)[i % 5]; f.draw([(x, 800 - i % 3 * 20), (x + lean * .3, 690), (x + lean, 520 + i * 37 % 90)], .22)
+    for y in range(400, 900, 75): f.draw([(40, y), (1160, y)]); f.click('#re')
+    f.click('#wash'); f.set_pressure(100); f.roll(); f.hold(.5); f.press('[data-p="handle"]')
+    for i in range(22): x = 90 + i * 23; lean = (-44, 16, 52, -18, 34)[i % 5]; f.draw([(x, 830 - i % 3 * 20), (x + lean * .3, 690), (x + lean, 500 + i * 37 % 90)], .16)
     f.press('[data-t="rag"]'); more(f, 85); f.draw([(680, 520), (1080, 520), (1080, 580), (680, 580)], 1.6); f.hold(.4); f.press('[data-p="corner"]'); f.draw([(700, 740), (1060, 740)], 1); f.hold(.3); f.cut()
 
 def dry(b, url):
@@ -242,7 +242,7 @@ def studio(b, url):
     """The studio on a computer, its parts, zen mode, varnish, and Save picture."""
     p = Still(b, url); p.paint_to(8); p.click('[data-do="guides"]'); p.js("() => document.querySelector('.how .scrolls').scrollTop = 0"); p.page.mouse.move(5, 795); p.wait(300)
     p.number('#open', '#undo', '#save', ('#zen', 4), ('#cv', 14, 14), ('#pLesson', 4, 4), ('#tools', 0, 4), ('#set', 4, 14), ('#hand', -7, 14), ('#palbox', 14, 4)); p.shoot('studio')
-    p.number('#prev', ('.texts', 0, 2), ('.how .scrolls', 2, 8), ('.kits', 4, 4), ('[data-do="show"]', 4, 2), ('[data-do="guides"]', 8), ('[data-do="result"]', 8)); p.shoot('lesson', '#pLesson', 14)
+    p.number('#prev', ('.texts', 0, 2), ('.how .scrolls', 2, 48), ('.kits', 4, 4), ('[data-do="show"]', 4, 2), ('[data-do="guides"]', 8), ('[data-do="result"]', 8)); p.shoot('lesson', '#pLesson', 14)
     p.number(('#tools', 6, 2), ('#side', 4, 14), ('#contact', 4, 12), ('#part', 4, 2), ('#hand .meter', 0, 4), ('#mix', 2, 8), ('#wash', 4, 4)); p.shoot('brush', ['#tools', '#set', '#hand', '#partrow'], 12)
     p.number(); p.click('#zen'); p.wait(600); p.page.mouse.move(5, 795); p.wait(300); p.shoot('zen'); p.click('#zen'); p.wait(300)
     r = p.page.locator('#cv').bounding_box(); box = {'x': r['x'] + r['width'] * .3, 'y': r['y'] + r['height'] * .18, 'width': r['width'] * .42, 'height': r['height'] * .55}
@@ -258,8 +258,8 @@ def palette(b, url):
     m = p.page.mouse; p.click('[data-t="one"]'); at = lambda x, y: (lambda r: (r['x'] + x * r['width'], r['y'] + y * r['height']))(p.page.locator('#pal').bounding_box())
     def stir(*points): m.move(*at(*points[0])); m.down(); [m.move(*at(*q), steps=8) for q in points[1:]]; m.up()
     for paint in ('white', 'white', 'cad'): p.click(f'[data-c="{paint}"]')
-    stir((.42, .76), (.74, .76), (.42, .82), (.74, .86)); p.click('#wash'); p.click('[data-c="pblue"]'); stir((.45, .84), (.7, .77), (.5, .79), (.7, .84)); m.move(*at(.6, .8)); p.wait(500)
-    p.shoot('palette', '#palbox', 10); p.click('#next'); p.click('#own'); p.click('#wash'); p.click('[data-c="pblue"]'); p.click('[data-c="white"]'); m.move(5, 795); p.wait(4500); p.shoot('match', '#hand', 12); p.close()
+    stir((.66, .73), (.9, .73), (.66, .81), (.9, .81)); p.click('#wash'); p.click('[data-c="pblue"]'); stir((.7, .81), (.87, .74), (.7, .75), (.87, .81)); m.move(*at(.78, .77)); p.wait(500)
+    p.shoot('palette', '#palbox', 10); p.click('#next'); p.click('#own'); p.click('#wash'); p.click('[data-c="pblue"]'); p.click('[data-c="white"]'); m.move(5, 795); p.wait(4500); p.shoot('match', '#hand', 4); p.close()
 
 def paints(b, url):
     """The window that chooses the paints."""
@@ -267,17 +267,17 @@ def paints(b, url):
 
 def impasto(b, url):
     """The same strokes without and with impasto medium, under gloss varnish."""
-    p = Still(b, url); p.new_canvas('dry'); r = p.page.locator('#cv').bounding_box(); m = p.page.mouse; at = lambda x, y: (r['x'] + x / 1200 * r['width'], r['y'] + y / 900 * r['height'])
+    p = Still(b, url); p.new_canvas('brown'); r = p.page.locator('#cv').bounding_box(); m = p.page.mouse; at = lambda x, y: (r['x'] + x / 1200 * r['width'], r['y'] + y / 900 * r['height'])
     for y, thick in ((200, False), (420, True)):
-        for x, tool, paint in ((120, 'bflat', 'red'), (520, 'k5', 'white')):
+        for x, tool, paint in ((130, 'bflat', 'red'), (480, 'k5', 'white')):
             p.click(f'[data-t="{tool}"]'); p.click('#wash'); [p.click(f'[data-c="{c}"]') for c in ([paint, 'impasto'] * 2 if thick else [paint] * 3)]; p.set_pressure(65)
-            for dy in (0, 70): m.move(*at(x, y + dy)); m.down(); [m.move(*at(x + i * 9, y + dy + 14 * math.sin(i / 5)), steps=2) for i in range(1, 38)]; m.up(); p.click('#reload')
+            for dy in (0, 70): m.move(*at(x, y + dy)); m.down(); [m.move(*at(x + i * 9, y + dy + 14 * math.sin(i / 5)), steps=2) for i in range(1, 33)]; m.up(); p.click('#re')
     p.click('#save'); p.page.wait_for_selector('#dshot[open]'); p.click('[data-v="gloss"]'); p.wait(500); p.page.keyboard.press('Escape'); p.wait(4500); p.js(FRAME)
-    (x0, y0), (x1, y1) = at(60, 130), at(920, 560); p.page.screenshot(path=MEDIA / 'impasto.jpg', type='jpeg', quality=88, clip={'x': x0, 'y': y0, 'width': x1 - x0, 'height': y1 - y0}); print('impasto.jpg', flush=True); p.close()
+    (x0, y0), (x1, y1) = at(90, 150), at(810, 540); p.page.screenshot(path=MEDIA / 'impasto.jpg', type='jpeg', quality=88, clip={'x': x0, 'y': y0, 'width': x1 - x0, 'height': y1 - y0}); print('impasto.jpg', flush=True); p.close()
 
 def area(b, url):
     """The pointer is on a colour of a step, and the canvas shows where it goes."""
-    p = Still(b, url); p.paint_to(5); p.page.hover('[data-k="0"]'); p.wait(900); p.page.screenshot(path=MEDIA / 'area.jpg', type='jpeg', quality=84); print('area.jpg', flush=True); p.close()
+    p = Still(b, url); p.click('#next'); p.page.hover('[data-k="0"]'); p.wait(900); p.shoot('area', ['#cv', '#pLesson'], 12); p.close()
 
 def phone(b, url):
     """The three views on a phone."""
@@ -288,10 +288,10 @@ def phone(b, url):
 def paintings(b, url):
     """The Paintings screen with some paintings."""
     p = Still(b, url)
-    for lesson, step in (('lake', 7), ('dusk', 6), ('cabin', 5)):
+    for lesson, step in (('lake', 7), ('dusk', 5), ('cabin', 5)):
         if lesson != 'lake': p.click('#new'); p.page.check(f'#what [value="{lesson}"]'); p.click('#dnew [value="begin"]'); p.wait(600)
         p.paint_to(step); p.wait(1500)
-    p.click('#open'); p.wait(1000); p.shoot('paintings'); p.close()
+    p.click('#open'); p.page.set_viewport_size({'width': 1280, 'height': 440}); p.wait(1000); p.shoot('paintings'); p.close()
 
 SCENES = [studio, paintings, paints, impasto, area, shapes, scratch, load, mix, blend, phone, demo, pressure, taps, dry, glaze, palette, keys, charcoal]
 
