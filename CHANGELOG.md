@@ -13,7 +13,7 @@ New:
 Changed:
 
 - A number key now selects a group of tools, from left to right: 1 background and blending brushes, 2 shape brushes, 3 the script liner, 4 knives, 5 sponge and rag, 6 brush handle. The same key again selects the next tool of the group, and with Shift the previous one
-- The script liner is in a group of its own. On a phone, the tools are in two rows
+- The script liner is in a group of its own, and the tools are in two rows
 
 ## 3.3.1 (2026-12-27)
 
