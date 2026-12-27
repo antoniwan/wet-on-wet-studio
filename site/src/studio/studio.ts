@@ -9,6 +9,7 @@ import {Course} from './course.ts';
 import {DIP, Hand, SMALL_DIP, type Held} from './hand.ts';
 import {Painting} from './painting.ts';
 import {Palette} from './palette.ts';
+import {SavedPalettes} from './saved-palettes.ts';
 import {Player} from './player.ts';
 import type {Say, SettingsStore} from './settings.ts';
 
@@ -54,6 +55,7 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
   readonly say: Say;
   readonly painting: Painting;
   readonly palette: Palette;
+  readonly savedPalettes: SavedPalettes;
   readonly hand: Hand;
   readonly course: Course;
   readonly player: Player;
@@ -62,6 +64,7 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
     this.say = say;
     this.painting = new Painting(canvas);
     this.palette = new Palette(palette, settings);
+    this.savedPalettes = new SavedPalettes(settings);
     this.painting.start(LESSON_START);
     this.hand = new Hand(settings);
     this.course = new Course(settings);

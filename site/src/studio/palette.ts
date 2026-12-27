@@ -22,7 +22,7 @@ export interface Pile {
 
 const ORDER = PALETTE.rows.flat();
 /** The paints of a choice that can be set out, in the order of the palette. All that the palette starts with if there are none. */
-function settable(paints: readonly PaintKey[]): readonly PaintKey[] {
+export function settable(paints: readonly PaintKey[]): readonly PaintKey[] {
   const known = ORDER.filter(key => paints.includes(key)).slice(0, MOST_PAINTS);
   return known.length ? known : PALETTE.standard;
 }

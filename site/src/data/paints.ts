@@ -62,7 +62,7 @@ export const PAINTS = {
   cobturq: {name: 'Cobalt Turquoise', hex: '#0a5f72', pigment: 'PB36', cover: 'opaque'},
   pturq: {name: 'Phthalo Turquoise', hex: '#053244', pigment: 'PB15, PG7', cover: 'transparent'},
   viridian: {name: 'Viridian', hex: '#0d4a3b', pigment: 'PG18', cover: 'transparent'},
-  pgreeny: {name: 'Phthalo Green (Yellow Shade)', hex: '#0a4a24', pigment: 'PG36', cover: 'transparent'},
+  pgreeny: {name: 'Phthalo Green YS', hex: '#0a4a24', pigment: 'PG36', cover: 'transparent'},
   cobgreen: {name: 'Cobalt Green', hex: '#2f6f55', pigment: 'PG50, PG26', cover: 'semi'},
   lightgreen: {name: 'Permanent Green Light', hex: '#3c9a30', pigment: 'PY74, PG7', cover: 'semi'},
   chromium: {name: 'Chromium Oxide Green', hex: '#4c6636', pigment: 'PG17', cover: 'opaque'},
