@@ -270,6 +270,21 @@ def check_varnish(b, url):
     p.click('#undo'); assert p.pixels() == wet, 'undo did not make the paint wet again'; p.close()
 
 
+def check_drawing(b, url):
+    """A charcoal drawing on a toned canvas is kept, can be fixed, and the palette does not load the charcoal."""
+    p = Page(b, url); p.new_canvas('brown'); empty = p.pixels(); assert empty[0] > empty[1] > empty[2], 'the canvas is not brown'
+    p.click('[data-t="charcoal"]'); part = lambda: p.page.get_attribute('#part [aria-pressed="true"]', 'data-p'); assert part() == 'corner' and p.page.inner_text('#part').split() == ['Tip', 'Side']
+    p.stroke(); line = p.pixels(); assert sum(line) < sum(empty), 'charcoal left no mark'
+    p.click('[data-p="full"]'); p.stroke(300); drawing = p.pixels(); assert sum(line) - sum(drawing) > 3 * (sum(empty) - sum(line)), 'the side is not wider than the tip'
+    assert p.page.is_disabled('#wash') and p.page.inner_text('#heldt') == 'Needs no paint'; p.page.screenshot(path=OUT / 'drawing.png')
+    p.click('[data-c="red"]'); assert 'takes no paint' in p.page.inner_text('#say') and p.page.is_disabled('#re'), 'charcoal took paint from the palette'
+    p.wait(SETTLE + 1500); p.go(); assert p.pixels() == drawing, 'the drawing looks different after a reload'; assert p.page.get_attribute('[data-t="charcoal"]', 'aria-pressed') == 'true'
+    p.click('#undo'); assert p.pixels() == line; p.click('#redo'); assert p.pixels() == drawing
+    p.dip('one', 'white'); assert part() == 'full'; p.click('#wash'); p.stroke(300); assert p.pixels() != drawing, 'a clean brush did not smudge the charcoal'; p.click('#undo')
+    p.click('#dry'); dry = p.pixels(); p.stroke(300); assert p.pixels() == dry, 'a clean brush moved the fixed drawing'
+    [p.dip('one', 'white') for _ in range(4)]; p.stroke(360); p.click('[data-t="charcoal"]'); p.stroke(100); assert 'no mark on wet paint' in p.page.inner_text('#say'); p.close()
+
+
 def check_glaze(b, url):
     """A glaze colours the dry paint under it, and is kept with its undo steps."""
     p = Page(b, url); m = p.page.mouse; p.dip('two', 'white'); p.click('[data-c="pblue"]'); p.stroke(); p.click('#dry'); p.click('#wash')
@@ -877,7 +892,7 @@ def run_checks(source):
     check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
         lessons = [pool.submit(paint_lesson, source, i) for i in range(len(list((ROOT / 'site/src/lessons/demos').glob('*.ts'))))]
-        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_drying, check_varnish, check_glaze, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_feedback), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
+        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_drying, check_varnish, check_drawing, check_glaze, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_feedback), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
         grids = {}
         for f in lessons: grid, times = f.result(); grids |= grid; print('\n'.join(times))
         if '--accept' in sys.argv: GOLDEN.write_text(json.dumps(grids, separators=(',', ':')) + '\n'); print('recorded a new reference')

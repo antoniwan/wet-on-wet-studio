@@ -7,7 +7,7 @@ import type {Kit} from '../site/src/data/lessons/common.ts';
 import {CLEAR_MEDIUM, LIQUID, LIQUID_WHITE, MEDIUM, PAINTS, type Mix, type MixKey} from '../site/src/data/paints.ts';
 import {PALETTE} from '../site/src/data/palette.ts';
 import {SETTINGS} from '../site/src/data/storage.ts';
-import {TOOL_GROUPS, TOOL_ORDER, TOOLS} from '../site/src/data/tools.ts';
+import {CHARCOAL, TOOL_GROUPS, TOOL_ORDER, TOOLS} from '../site/src/data/tools.ts';
 import {VARNISHES, type VarnishId} from '../site/src/data/varnish.ts';
 import {
   ABSORPTION,
@@ -311,6 +311,53 @@ export const tests = {
     const [brush, soft] = [blurred('two'), blurred('blend')];
     ok(soft.left > 0.03 && soft.right > 0.03, `the edge is still sharp: ${JSON.stringify(soft)}`);
     ok(soft.far < 0.3 * brush.far, `30 px past the edge: ${soft.far} blue, and ${brush.far} with a brush`);
+  },
+  'charcoal catches on the cloth, darkens with pressure, and leaves wet paint alone'() {
+    const drawn = (press: number, part: 'corner' | 'full', coat = 0) => {
+      const s = new Surface(document.createElement('canvas'), 300, 200, '#ffffff', 0),
+        k = new Stroke(s, new Brush('charcoal'), {part});
+      if (coat) s.coat({white: 1}, coat);
+      const before = s.thick.slice();
+      k.to(80, 100, press);
+      k.to(220, 100, press);
+      return s.thick.map((v, i) => v - before[i]);
+    };
+    const sum = (a: Float32Array) => a.reduce((x, v) => x + v, 0),
+      [light, firm, side] = [drawn(0.2, 'corner'), drawn(0.9, 'corner'), drawn(0.2, 'full')];
+    ok(sum(light) > 0 && sum(firm) > 4 * sum(light), `${sum(light)} with light pressure, ${sum(firm)} with more`);
+    ok(sum(side) > 4 * sum(light), `${sum(side)} with the side, ${sum(light)} with the tip`);
+    let bare = 0;
+    for (let x = 100; x < 200; x++) if (light[100 * 300 + x] === 0) bare++;
+    ok(bare > 20 && bare < 95, `${bare} of 100 px on a light line are bare`);
+    ok(Math.max(...firm) <= CHARCOAL.most + 1e-6, 'the film is too thick');
+    is(sum(drawn(1, 'full', 0.3)), 0, 'charcoal on wet paint');
+  },
+  'a clean brush smudges charcoal, but not when it is dry, and charcoal takes no paint'() {
+    const s = new Surface(document.createElement('canvas'), 300, 300, '#ffffff', 0),
+      stick = new Brush('charcoal'),
+      line = (b: Brush, part: 'corner' | 'full', to: [number, number, number, number]) => {
+        const k = new Stroke(s, b, {part});
+        k.to(to[0], to[1], 0.7);
+        k.to(to[2], to[3], 0.7);
+      },
+      below = () => {
+        let sum = 0;
+        for (let y = 162; y < 180; y++) for (let x = 130; x < 170; x++) sum += s.thick[y * 300 + x];
+        return sum;
+      };
+    line(stick, 'full', [50, 150, 250, 150]);
+    s.dryOut();
+    const tone = s.dry;
+    line(new Brush('one'), 'full', [150, 100, 150, 200]);
+    ok(s.dry === tone && !s.wet, 'a brush moved the fixed drawing');
+    s.clear();
+    for (let x = 120; x <= 180; x += 4) line(stick, 'corner', [x, 120, x, 155]);
+    is(below(), 0, 'charcoal below the drawing');
+    line(new Brush('one'), 'full', [150, 100, 150, 200]);
+    ok(below() > 0.2, `${below()} below the drawing after a clean stroke`);
+    stick.add({colour: ABSORPTION.red, parts: shares({red: 1})}, 1);
+    stick.wash();
+    ok(!stick.clean && stick.colour[0] === new Brush('charcoal').colour[0], 'the charcoal was washed or loaded');
   },
   'white lightens'() {
     ok(rgb(mix({red: 1, white: 3}))[1] > rgb(ABSORPTION.red)[1], 'white did not lighten red');
