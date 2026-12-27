@@ -2,6 +2,13 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
+## 3.10.0 (2026-12-27)
+
+New:
+
+- Point at a colour in a lesson step to see on the canvas where it goes. The area is shown in the colour of the paint, or with stripes for a clean brush, and an outline of the tool repeats the strokes of the demo. Nothing is painted. With a finger, tap the colour: it is loaded, and its area shows for three seconds. With a keyboard, the area shows while the colour has the focus
+- "Lesson colours" in Help explains it
+
 ## 3.9.0 (2026-12-27)
 
 New:

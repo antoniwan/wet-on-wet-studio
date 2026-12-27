@@ -6,6 +6,17 @@ import type {Surface} from './surface.ts';
 const BEND_MOST = 6, // most contacts that one is split into where the brush turns
   BODY_SPLIT = 2; // contacts made out of one with body paint, whose furrows would show every contact as a notch
 
+/** The angle of a brush that turns with the hand, moving in the direction dx, dy. It turns gradually from `before`, and
+    never more than a half turn: a flat brush has two equal sides. */
+export function followAngle(before: number | null, dx: number, dy: number) {
+  const a = Math.atan2(dy, dx) + Math.PI / 2;
+  if (before == null) return a;
+  let e = a - before;
+  e = Math.atan2(Math.sin(e), Math.cos(e));
+  if (Math.abs(e) > Math.PI / 2) e -= Math.sign(e) * Math.PI;
+  return before + e * 0.25;
+}
+
 /* One stroke in progress: turns pointer positions into evenly spaced contacts. */
 export class Stroke {
   readonly surface: Surface;
@@ -33,15 +44,7 @@ export class Stroke {
   #angleFor(dx: number, dy: number) {
     if (this.fixedAngle != null) return this.fixedAngle;
     if (!this.brush.tool.follow || this.part === 'handle') return 0;
-    let a = Math.atan2(dy, dx) + Math.PI / 2;
-    if (this.angle != null) {
-      // turn gradually, and never more than a half turn: a flat brush has two equal sides
-      let e = a - this.angle;
-      e = Math.atan2(Math.sin(e), Math.cos(e));
-      if (Math.abs(e) > Math.PI / 2) e -= Math.sign(e) * Math.PI;
-      a = this.angle + e * 0.25;
-    }
-    return (this.angle = a);
+    return (this.angle = followAngle(this.angle, dx, dy));
   }
 
   /** One contact, or several: with body paint, and where the brush turns, because its outer bristles then travel further
