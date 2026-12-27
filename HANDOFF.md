@@ -17,6 +17,7 @@ It is meant for a MacBook touchpad, a mouse on Windows 11, and a finger on an iP
 - **Lessons:** Mountain lake (10 steps), Evening glow (6), Winter cabin (10), Forest waterfall (11) and Ocean wave (10), with demos, guides, a preview of where each colour goes, finished-step pictures, remedies and a print page. Free painting besides.
 - **Paintings:** as many as the browser will hold, with names, folders, sorting and picture download. The palette, the brushes and the last undo steps survive a reload.
 - **Room to work:** panels that close, zen mode, zoom, and layouts for phone, touchpad and mouse.
+- **A reminder to reload** on the canvas when the brush is almost empty: beside the brush for a mouse, a button after a finger or pen. When it appears was tuned on scripted strokes, so the owner's hand has the last word.
 - **Pens:** pressure, palm rejection, and an eraser end that is a clean brush. Read "Not verified" before promising this to anyone.
 - **Paperwork:** privacy, legal and credits pages (**not reviewed by a lawyer**), an MIT license, Send feedback through GitHub, versions and a changelog.
 - **Search:** titles, descriptions, link previews, structured data, sitemap and `robots.txt`. The site has not been registered with Google Search Console or Bing Webmaster Tools.
@@ -34,7 +35,7 @@ How it got here, and why it is the way it is: [docs/DECISIONS.md](docs/DECISIONS
 - **Fresh from the tube:** Ultramarine Blue, Burnt Sienna, Burnt Umber, Quinacridone Magenta and Cerulean Blue, and a choice of which paints are set out, in version 3.6.0.
 - **Next in the jar:** a bristle flat, an angled brush and a rigger, and one number key per group of tools instead of one per tool, in version 3.7.0. Their marks were tuned by eye on scripted strokes.
 - **Paint can come off again:** a cotton rag, and scratching with the handle of any brush, in version 3.9.0. How much the rag leaves behind and how wide the scratches are was tuned by eye on scripted strokes. Nothing new is stored, so going back a version is safe.
-- **Newest of all, the whole shop:** 52 more paints, 14 ready-made palettes and palettes saved by name, in version 3.11.0. The pigment codes were compared with two makers' charts. The colours were tuned by numbers and by eye, not measured from tubes. The owner also wants more sizes of the tools and sets of tools of one's own: those are next.
+- **Newest of all, the whole shop:** 52 more paints, 14 ready-made palettes and palettes saved by name, in version 3.12.0. The pigment codes were compared with two makers' charts. The colours were tuned by numbers and by eye, not measured from tubes. The owner also wants more sizes of the tools and sets of tools of one's own: those are next.
 - **Planned, rules not decided:** two modes with the same paint behaviour and different consequences, for example no undo.
 - **Not started:** everything under "Known weak spots".
 

@@ -152,7 +152,7 @@ export const plainPixels = ({colour, thick, medium, varnish = null, ...place}: S
 export interface StoredPalette {
   colour: Uint16Array;
   thick: Uint16Array;
-  /** the shares of each mix. Versions before 3.11.0 cannot read them. They look for `parts`, do not find it, and begin with
+  /** the shares of each mix. Versions before 3.12.0 cannot read them. They look for `parts`, do not find it, and begin with
       a new palette */
   mixes?: Uint8Array;
   slots?: Slots; // the paints that the shares in `mixes` stand for
