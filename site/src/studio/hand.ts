@@ -1,7 +1,7 @@
 import type {ToolPart} from '../data/hold.ts';
 import type {Kit} from '../data/lessons/common.ts';
 import {TOOL_GROUPS, TOOLS, type ToolId} from '../data/tools.ts';
-import {Brush, canHold, type BrushPaint, type PaintSample} from '../engine/index.ts';
+import {Brush, canHold, isStick, type BrushPaint, type PaintSample} from '../engine/index.ts';
 import {isReadyOnly} from '../lessons/index.ts';
 import {Observable} from '../observable.ts';
 import type {SettingsStore} from './settings.ts';
@@ -68,6 +68,9 @@ export class Hand extends Observable {
 
   pick(tool: ToolId) {
     if (tool !== this.tool) {
+      if (isStick(tool))
+        this.part = 'corner'; // its tip
+      else if (isStick(this.tool) || this.part === 'handle') this.part = 'full'; // a brush is taken up to paint
       this.#lastOf.set(
         TOOL_GROUPS.findIndex(group => group.tools.includes(this.tool)),
         this.tool,
@@ -102,6 +105,7 @@ export class Hand extends Observable {
 
   /** Takes up a lesson kit: right tool, washed, loaded. When the learner mixes, only the right tool. */
   take(kit: Kit) {
+    if (this.part === 'handle') this.part = 'full';
     this.pick(kit.tool);
     this.kit = kit;
     if (!this.mixing || isReadyOnly(kit)) {

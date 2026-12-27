@@ -12,11 +12,11 @@ export interface Tool {
   spacing: number;
   sway: number;
   follow: boolean;
-  shape: 'flat' | 'oval' | 'fan' | 'knife' | 'sponge' | 'cloth' | 'handle';
+  shape: 'flat' | 'oval' | 'fan' | 'knife' | 'sponge' | 'cloth' | 'stick';
   dabHits: number;
 }
 
-/* Brushes, knives, the sponge, the rag and the brush handle, drawn to scale: a 24 by 18 inch canvas is 1200 by 900, so an inch is 50 px.
+/* Brushes, knives, the sponge and the rag, drawn to scale: a 24 by 18 inch canvas is 1200 by 900, so an inch is 50 px.
    Tune these before touching the maths in engine/brush.ts. Their order here does not matter: TOOL_GROUPS has it.
      width, depth   size of the bristle block, px        bristles   how many
      radius         size of one bristle's mark, px       spacing    px between contacts
@@ -25,8 +25,9 @@ export interface Tool {
      smear          share of colour dragged per pass
      run            px a full load lasts                 carry      px colour is dragged
      sway           px that soft bristles bend aside at each contact, at random
-     shape          flat, oval, fan, knife, sponge, cloth or handle: how the bristles are placed. A sponge has raised parts
-                    instead, a cloth has folds, and a handle is one blunt point that pushes paint aside
+     shape          flat, oval, fan, knife, sponge or cloth: how the bristles are placed. A sponge has raised parts instead,
+                    and a cloth has folds.
+                    A stick has none and needs no paint: it leaves CHARCOAL, so only its width, depth, spacing and follow count
      follow         turns with the hand                  dabHits    share of bristles that land in a tap */
 const ALL = {
   two: {
@@ -199,23 +200,6 @@ const ALL = {
     shape: 'cloth',
     dabHits: 1,
   },
-  handle: {
-    name: 'Brush handle',
-    width: 6,
-    depth: 6,
-    bristles: 1,
-    radius: 3,
-    deposit: 0,
-    pickup: 0,
-    smear: 0,
-    run: 0,
-    carry: 1,
-    spacing: 1,
-    sway: 0,
-    follow: false,
-    shape: 'handle',
-    dabHits: 1,
-  },
   blend: {
     name: 'Soft blender',
     width: 80,
@@ -233,7 +217,27 @@ const ALL = {
     shape: 'oval',
     dabHits: 1,
   },
+  charcoal: {
+    name: 'Charcoal',
+    width: 60,
+    depth: 7,
+    bristles: 150,
+    radius: 1.2,
+    deposit: 0.1,
+    pickup: 0,
+    smear: 0,
+    run: 1000,
+    carry: 1,
+    spacing: 1.5,
+    sway: 0,
+    follow: true,
+    shape: 'stick',
+    dabHits: 1,
+  },
 } satisfies Record<string, Tool>;
+
+/** The end of a brush handle, for scratching. It is `width` px wide, and `grows` more for every px of the brush. */
+export const HANDLE = {width: 3.4, grows: 0.045, spacing: 1};
 
 export type ToolId = keyof typeof ALL;
 export const TOOLS: Record<ToolId, Tool> = ALL;
@@ -247,7 +251,13 @@ export const TOOL_GROUPS: {name: string; tools: ToolId[]}[] = [
   {name: 'Line brushes', tools: ['liner']},
   {name: 'Knives', tools: ['k10', 'k5']},
   {name: 'Sponge and rag', tools: ['sponge', 'rag']},
-  {name: 'Drawing and scratching', tools: ['handle']},
+  {name: 'Drawing tools', tools: ['charcoal']},
 ];
 /** The same order without the groups. */
 export const TOOL_ORDER = TOOL_GROUPS.flatMap(group => group.tools);
+
+/** The mark of a stick of charcoal: a thin film in the wet layer, so that brushes smear it and drying fixes it. */
+export const CHARCOAL = {
+  hex: '#29282a',
+  most: 0.16, // thickness of the film at its darkest. Wet paint thicker than this takes no charcoal
+};

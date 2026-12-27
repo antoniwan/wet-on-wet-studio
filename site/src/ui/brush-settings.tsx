@@ -1,9 +1,9 @@
 import {memo, useLayoutEffect, useRef, type CSSProperties} from 'react';
 import {CANVAS} from '../data/canvas.ts';
-import {ANGLE, PRESSURE, TOOL_PARTS} from '../data/hold.ts';
+import {ANGLE, PRESSURE, STICK_PARTS, TOOL_PARTS, type ToolPart} from '../data/hold.ts';
 import {GROUP_KEYS} from '../data/keys.ts';
 import {TOOL_GROUPS, TOOLS, type Tool, type ToolId} from '../data/tools.ts';
-import {canHold} from '../engine/index.ts';
+import {canHold, isStick} from '../engine/index.ts';
 import {keysOf} from '../typed.ts';
 import {aimOf, degreesOf, halfTurn} from './aim.ts';
 import {drawBrush, drawContact, drawPressure, prepare} from './brush-drawing.ts';
@@ -17,10 +17,10 @@ import {useWatch} from './use-watch.ts';
 const DRAG = 130; // px to drag for the whole range of pressure
 
 function facts({width, run, follow, shape, deposit}: Tool) {
+  if (shape === 'stick') return 'Needs no paint. The tip draws lines, and the side covers a wide area.';
   const inches = width / CANVAS.inch,
     size = inches < 0.2 ? 'Fine point' : `${+inches.toFixed(1)} in wide`;
   const turns = follow ? 'Turns with the stroke.' : shape === 'sponge' || shape === 'cloth' ? 'Turns at every tap.' : 'Stays level.';
-  if (shape === 'handle') return `${size}. Scratches lines into wet paint.`;
   if (!deposit) return `${size}. Takes wet paint off. ${turns}`;
   return `${size}. One load paints about ${Math.round(run / CANVAS.inch)} in. ${turns}`;
 }
@@ -74,6 +74,7 @@ export function BrushSettings({onPalette}: {onPalette: () => void}) {
   const now = studio.inUse,
     {hold, parts, off} = aimOf(studio),
     fixed = hand.angle != null,
+    names: Partial<Record<ToolPart, string>> = isStick(hand.tool) ? STICK_PARTS : TOOL_PARTS,
     turning = player.playing || hand.live != null || fixed;
   useLayoutEffect(() => {
     if (!side.current?.clientWidth || !contact.current) return;
@@ -131,7 +132,7 @@ export function BrushSettings({onPalette}: {onPalette: () => void}) {
       </div>
       <div className="row" id="partrow">
         <div id="part" className="segments" role="group" aria-label="Part of the brush touching the canvas">
-          {keysOf(TOOL_PARTS).map(part => (
+          {keysOf(names).map(part => (
             <button
               key={part}
               data-p={part}
@@ -140,7 +141,7 @@ export function BrushSettings({onPalette}: {onPalette: () => void}) {
               disabled={!canHold(hand.tool, part)}
               onClick={() => hand.hold(part)}
             >
-              {TOOL_PARTS[part]}
+              {names[part]}
             </button>
           ))}
         </div>

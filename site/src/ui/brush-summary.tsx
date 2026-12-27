@@ -1,5 +1,5 @@
 import {useLayoutEffect, useRef} from 'react';
-import {takesPaint, type Brush} from '../engine/index.ts';
+import {isCloth, isStick, type Brush} from '../engine/index.ts';
 import {aimOf} from './aim.ts';
 import {drawBrush, prepare} from './brush-drawing.ts';
 import {Button, IconButton} from './components/button.tsx';
@@ -14,7 +14,8 @@ const NEARLY_EMPTY = 0.2,
   THINNED = 0.35;
 
 function stateOf(brush: Brush) {
-  if (!takesPaint(brush.id)) return 'Holds no paint';
+  if (isStick(brush.id)) return 'Needs no paint';
+  if (isCloth(brush.id)) return 'Holds no paint';
   if (brush.clean) return 'Clean';
   const level = brush.level();
   const amount = percent(Math.min(1, level));
@@ -42,6 +43,7 @@ export function BrushSummary({settingsShown, onSettings, closed, onToggle}: Summ
 
   const now = studio.inUse,
     {brush} = now,
+    stick = isStick(brush.id),
     target = player.playing ? null : hand.target,
     {words, anyOff} = aimOf(studio);
   useLayoutEffect(() => {
@@ -62,20 +64,22 @@ export function BrushSummary({settingsShown, onSettings, closed, onToggle}: Summ
       />
       <div id="held">
         <h2 id="heldn">{brush.tool.name}</h2>
-        <div className="meter" aria-hidden="true">
-          <i style={{width: percent(Math.min(1, brush.level()))}} />
-        </div>
+        {!stick && (
+          <div className="meter" aria-hidden="true">
+            <i style={{width: percent(Math.min(1, brush.level()))}} />
+          </div>
+        )}
         <p id="heldt">{stateOf(brush)}</p>
         <p id="aim" className={anyOff ? 'off' : ''}>
           {words && `This step: ${words}`}
         </p>
       </div>
-      <div id="mix" title={mixInWords({parts: brush.averageParts(), colour: brush.averageColour() ?? [0, 0, 0]})}>
+      <div id="mix" title={stick ? '' : mixInWords({parts: brush.averageParts(), colour: brush.averageColour() ?? [0, 0, 0]})}>
         {target && <CompareView brush={brush} target={target} />}
-        <MixView brush={brush} />
+        {!stick && <MixView brush={brush} />}
       </div>
       <div id="care">
-        <Button id="wash" kind="quiet" icon="wash" title="Wash" disabled={!takesPaint(brush.id)} onClick={() => studio.wash()}>
+        <Button id="wash" kind="quiet" icon="wash" title="Wash" disabled={stick || isCloth(brush.id)} onClick={() => studio.wash()}>
           Wash
         </Button>
         <Button id="re" kind="quiet" icon="reload" title="Reload" disabled={!hand.canReload} onClick={() => hand.reload()}>

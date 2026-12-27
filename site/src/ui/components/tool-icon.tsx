@@ -1,6 +1,6 @@
 import type {ReactNode} from 'react';
 import type {ToolId} from '../../data/tools.ts';
-import {BLADE, CLOTH, GROOVE, SPONGE, STEEL, WOOD, type Shades} from '../tool-colours.ts';
+import {BLADE, CLOTH, COAL, GROOVE, SPONGE, STEEL, WOOD, type Shades} from '../tool-colours.ts';
 
 /* Drawings of the tools for the row of brushes, seen from the front with the tip down. The hairs are lines in four
    tones over one filled shape. Their places are chosen once, when the page loads. */
@@ -188,19 +188,14 @@ function Rag() {
   );
 }
 
-/** A brush turned over: the end of its handle points down, and scratches. */
-function TurnedBrush({id}: {id: ToolId}) {
+/** A broken stick of charcoal, worn at a slant where it draws. */
+function Stick() {
   return (
-    <g transform={`rotate(14 ${MIDDLE} 80)`}>
-      <path d={`M${MIDDLE - 8} -8H${MIDDLE + 8}V8H${MIDDLE - 8}Z`} fill={url(id, 'steel')} />
-      <path
-        d={
-          `M${MIDDLE - 8} 7H${MIDDLE + 8}C${MIDDLE + 9} 24 ${MIDDLE + 4.5} 48 ${MIDDLE + 2.4} 78Q${MIDDLE} 83 ${MIDDLE - 2.4} 78` +
-          `C${MIDDLE - 4.5} 48 ${MIDDLE - 9} 24 ${MIDDLE - 8} 7Z`
-        }
-        fill={url(id, 'wood')}
-      />
-    </g>
+    <>
+      <path d="M24 6L31 3L41 5L47 2L50 7L47 62L41 79Q38 82 34 80L25 66Z" fill={url('charcoal', 'coal')} />
+      <path d="M25 66L47 62L41 79Q38 82 34 80Z" fill="#1c1b1d" />
+      <path d="M31 12L32 58M39 9L39.5 40M43 20L42.5 56" stroke="#a09da4" strokeOpacity="0.45" strokeWidth="1.2" strokeLinecap="round" />
+    </>
   );
 }
 
@@ -261,7 +256,7 @@ const DRAWINGS: Record<ToolId, ReactNode> = {
   k5: <Knife id="k5" half={13} neck={3.5} top={42} />,
   sponge: <Sponge />,
   rag: <Rag />,
-  handle: <TurnedBrush id="handle" />,
+  charcoal: <Stick />,
   blend: (
     <>
       <Handle id="blend" d={roundHandle(5.5, 9, 24)} />
@@ -279,6 +274,7 @@ export function ToolIcon({id}: {id: ToolId}) {
       <defs>
         <linearGradient id={`icon-${id}-wood`}>{stops(WOOD)}</linearGradient>
         <linearGradient id={`icon-${id}-steel`}>{stops(STEEL)}</linearGradient>
+        <linearGradient id={`icon-${id}-coal`}>{stops(COAL)}</linearGradient>
         <linearGradient id={`icon-${id}-blade`} x2="1" y2="0.35">
           {stops(BLADE)}
         </linearGradient>

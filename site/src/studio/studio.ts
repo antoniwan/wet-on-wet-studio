@@ -1,6 +1,7 @@
 import type {ToolPart} from '../data/hold.ts';
 import type {VarnishId} from '../data/varnish.ts';
-import {takesPaint, type Brush} from '../engine/index.ts';
+import {CHARCOAL} from '../data/tools.ts';
+import {isCloth, isStick, type Brush} from '../engine/index.ts';
 import {CANVAS, LESSON_START, STARTS, type Size, type StartKey} from '../data/canvas.ts';
 import {demoOps, type Op} from '../lessons/demo.ts';
 import {Course} from './course.ts';
@@ -85,10 +86,18 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
 
   /** Something worth saying before a stroke with this brush, or nothing. */
   get strokeAdvice() {
-    const {brush, kit, tool} = this.hand;
-    if (!takesPaint(tool))
-      return this.painting.surface.wet ? '' : 'There is no wet paint on the canvas. This tool does not change dry paint.';
+    const {brush, kit, tool, part} = this.hand;
+    if (isCloth(tool) || part === 'handle')
+      return this.painting.surface.wet
+        ? ''
+        : `There is no wet paint on the canvas. The ${part === 'handle' ? 'handle' : 'rag'} does not change dry paint.`;
     if (this.painting.surface.varnish) return 'New paint removes the varnish. Undo brings it back.';
+    if (isStick(tool)) {
+      const {most} = CHARCOAL;
+      return this.painting.surface.thick.some(v => v > most * 1.05)
+        ? `${brush.tool.name} leaves no mark on wet paint. Dry the paint first.`
+        : '';
+    }
     if (brush.clean && (!kit || kit.mix)) return 'The brush is clean. It moves wet paint but adds none.';
     if (tool === 'liner' && brush.level() > 0.1 && brush.thin < 0.3)
       return 'This paint is too thick for the liner. Add liquid white or clear medium from the palette to thin it.';
@@ -119,16 +128,24 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
   }
 
   wash() {
-    if (!takesPaint(this.hand.tool)) return;
+    if (isStick(this.hand.tool) || isCloth(this.hand.tool)) return;
     this.hand.wash();
     this.say('Brush washed and dried');
   }
 
+  /** Can the tool in hand be used on the palette? If not, says so. */
+  canMix() {
+    const {tool, brush} = this.hand;
+    if (!isStick(tool)) return true;
+    this.say(`${brush.tool.name} takes no paint. Select a brush to use the palette.`);
+    return false;
+  }
+
   /** Loads the brush from the palette. False where there is no paint. */
   takePaint(x: number, y: number) {
-    if (this.player.playing) return true;
-    if (!takesPaint(this.hand.tool)) {
-      this.say('This tool holds no paint. Select a brush, a knife or the sponge to load paint.');
+    if (this.player.playing || !this.canMix()) return true;
+    if (isCloth(this.hand.tool)) {
+      this.say(`${this.hand.brush.tool.name} holds no paint. Select a brush, a knife or the sponge to load paint.`);
       return true;
     }
     const {brush} = this.hand,

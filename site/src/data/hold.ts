@@ -1,7 +1,10 @@
 /* How a tool can be held. */
 
-/** The parts of a tool that can touch the canvas, with the names of their buttons. */
-export const TOOL_PARTS = {full: 'Full', corner: 'Corner', edge: 'Edge'};
+/** The parts of a tool that can touch the canvas, with the names of their buttons. The handle scratches: see HANDLE in
+    tools.ts. */
+export const TOOL_PARTS = {full: 'Full', corner: 'Corner', edge: 'Edge', handle: 'Handle'};
+/** The same for a stick of charcoal, which has no edge. */
+export const STICK_PARTS = {corner: 'Tip', full: 'Side'};
 export type ToolPart = keyof typeof TOOL_PARTS;
 
 export interface Range {

@@ -2,18 +2,34 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
-## 3.4.0 (2026-12-27)
+## 3.5.0 (2026-12-27)
 
 New:
 
 - Cotton rag, beside the sponge. It wipes wet paint off, down to the canvas or the dry paint, to correct a mistake or to make light areas in a dark layer. Light pressure leaves some paint. Corner wipes a small area, and a tap lifts one uneven patch
-- Brush handle, for scratching lines into wet paint, for example for grass, twigs and hair. The canvas or the dry paint shows in the line, and the paint lies beside it. More pressure makes a wider and cleaner line
-- "Cotton rag" and "Brush handle" in Help explain them
+- Handle, beside Full, Corner and Edge, turns a brush around to scratch lines into wet paint with the end of its handle, for example for grass, twigs and hair. The canvas or the dry paint shows in the line, and the paint lies beside it. A larger brush and more pressure make a wider line. The brush keeps its paint. The H key does the same
+- "Cotton rag" and "Scratching" in Help explain them
 
 Changed:
 
-- A number key now selects a group of tools, from left to right: 1 background and blending brushes, 2 shape brushes, 3 the script liner, 4 knives, 5 sponge and rag, 6 brush handle. The same key again selects the next tool of the group, and with Shift the previous one
-- The script liner is in a group of its own, and the tools are in two rows
+- The key 5 now selects the sponge and the rag
+
+## 3.4.0 (2026-12-27)
+
+New:
+
+- Dry brown canvas and dry grey canvas, two toned surfaces in New canvas for free painting. On a medium value, light and dark colours can both be judged from the first stroke
+- Charcoal, for a drawing under the painting. The tip draws lines and the side covers a wide area. It needs no paint, catches on the texture of the canvas and gets darker with pressure. A clean brush smudges it, and Dry the paint fixes it
+- "Drawing" and "Toned canvas" in Help explain both, and how to draw with thinned paint instead
+
+Changed:
+
+- A number key now selects a group of tools: the tool of the group that you used last, and with the same key again the next one. Shift with the key goes back
+- On a phone, the tools are in two rows
+
+Saved paintings:
+
+- Every older painting opens as before
 
 ## 3.3.1 (2026-12-27)
 

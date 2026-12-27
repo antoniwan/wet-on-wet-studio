@@ -1,5 +1,5 @@
 import {memo, useCallback, useLayoutEffect, useRef, useState} from 'react';
-import {ABSORPTION, paintName, strength, takesPaint, type Board} from '../engine/index.ts';
+import {ABSORPTION, isCloth, paintName, strength, type Board} from '../engine/index.ts';
 import {PALETTE} from '../data/palette.ts';
 import {MEDIUM} from '../data/paints.ts';
 import {PILES, type Pile} from '../studio/palette.ts';
@@ -97,7 +97,7 @@ export function PalettePanel({values, onValues}: {values: boolean; onValues: () 
   const resetName = palette.canRestore ? 'Restore palette' : 'Reset palette';
 
   const onBrush = () => {
-    if (!takesPaint(hand.tool)) return 'This tool holds no paint.';
+    if (isCloth(hand.tool)) return 'The rag holds no paint.';
     const colour = hand.brush.averageColour();
     return colour ? 'On the brush: ' + mixInWords({parts: hand.brush.averageParts(), colour}) : 'The brush is clean.';
   };

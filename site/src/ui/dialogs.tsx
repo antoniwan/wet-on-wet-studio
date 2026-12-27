@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {TOOL_PARTS} from '../data/hold.ts';
 import {SHORTCUTS} from '../data/keys.ts';
 import {CLEAR_MEDIUM, PAINTS} from '../data/paints.ts';
 import type {DemoLesson} from '../lessons/demo.ts';
@@ -90,10 +91,11 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
           </dd>
         </div>
         <div>
-          <dt>{TOOLS.handle.name}</dt>
+          <dt>Scratching</dt>
           <dd>
-            Scratches lines into wet paint, for example for grass, twigs and hair. The canvas or the dry paint shows in the line, and the
-            paint lies beside it. More pressure makes a wider and cleaner line.
+            Select {TOOL_PARTS.handle} to turn the brush in your hand around and scratch lines into wet paint with the end of its handle,
+            for example for grass, twigs and hair. The canvas or the dry paint shows in the line, and the paint lies beside it. A larger
+            brush and more pressure make a wider line. The brush keeps its paint: select {TOOL_PARTS.full} to paint again.
           </dd>
         </div>
         <div>
@@ -101,6 +103,22 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
           <dd>
             Use it clean, with short strokes and light pressure, to soften the edges of wet paint. It moves paint a short way in every
             direction. Wash it when it has taken up paint. It does not change dry paint.
+          </dd>
+        </div>
+        <div>
+          <dt>Drawing</dt>
+          <dd>
+            {TOOLS.charcoal.name} needs no paint. Use it on a dry canvas: the tip draws lines, and the side covers a wide area. More
+            pressure makes it darker. A clean brush smudges it. Fresh charcoal mixes with the paint that you put on it, so press Dry the
+            paint first to fix the drawing. You can also draw with paint: mix a dark colour with {CLEAR_MEDIUM.name.toLowerCase()} to thin
+            it, and use the {TOOLS.liner.name} or the {TOOLS.fil.name}.
+          </dd>
+        </div>
+        <div>
+          <dt>Toned canvas</dt>
+          <dd>
+            In New canvas, free painting can begin on brown or grey instead of white. On this medium value you can judge light and dark
+            colours from the first stroke. The canvas is dry. To blend paint on it, brush on {CLEAR_MEDIUM.name.toLowerCase()} first.
           </dd>
         </div>
         <div>
