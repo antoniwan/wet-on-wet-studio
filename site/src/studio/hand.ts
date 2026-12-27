@@ -11,6 +11,10 @@ export const DIP = 0.32;
 /** With only a corner of the tool, a tap takes this share of a load: for strong paints. */
 export const SMALL_DIP = 1 / 8;
 
+/** Below this level a brush is almost empty. */
+export const NEARLY_EMPTY = 0.2;
+const USED_UP = 0.5; // of the last load. A small load begins below NEARLY_EMPTY, and is not used up yet
+
 /** The paint of a brush before and after a stroke. */
 export interface Held {
   brush: Brush;
@@ -31,6 +35,8 @@ export interface HandState {
   /** position among the kits of the step, or -1 */
   kit: number;
   lastLoad: BrushPaint | null;
+  /** missing in records from before 3.11.0 */
+  washed?: boolean;
   brushes: {tool: ToolId; paint: BrushPaint; key: string | null}[];
 }
 
@@ -48,6 +54,7 @@ export class Hand extends Observable {
   #lastOf = new Map<number, ToolId>(); // per group: the tool that was in the hand last
   #brushes: Partial<Record<ToolId, Brush>> = {};
   #lastLoad: BrushPaint | null = null; // the brush as it was when last loaded, for Reload
+  #washed = false; // since it was last loaded: then it is clean on purpose
   #states = new WeakMap<Brush, object>(); // per brush: a token for the paint it holds now, so that undo knows if it is still the same
 
   constructor(settings: SettingsStore) {
@@ -65,6 +72,14 @@ export class Hand extends Observable {
   }
   get canReload() {
     return this.#lastLoad != null;
+  }
+
+  /** Has painting used up most of the last load? Not after a wash, and not for the handle, which needs none. */
+  get ranLow() {
+    if (!this.#lastLoad || this.#washed || this.part === 'handle') return false;
+    const {load} = this.#lastLoad,
+      loaded = load.reduce((sum, v) => sum + v, 0) / load.length;
+    return this.brush.level() < Math.min(NEARLY_EMPTY, loaded * USED_UP);
   }
 
   pick(tool: ToolId) {
@@ -115,6 +130,7 @@ export class Hand extends Observable {
     if (!this.mixing || isReadyOnly(kit)) {
       this.brush.prepare(kit);
       this.#lastLoad = kit.mix ? this.brush.snapshot() : null;
+      this.#washed = false;
       this.#changed();
     }
     this.notify();
@@ -180,9 +196,9 @@ export class Hand extends Observable {
         const state = this.#states.get(brush);
         return {tool: brush.id, paint: brush.snapshot(), key: state ? keyOf(state) : null};
       });
-    return {tool, part, angle, kit: this.kit ? kits.indexOf(this.kit) : -1, lastLoad: this.#lastLoad, brushes};
+    return {tool, part, angle, kit: this.kit ? kits.indexOf(this.kit) : -1, lastLoad: this.#lastLoad, washed: this.#washed, brushes};
   }
-  restore({tool, part, angle, kit, lastLoad, brushes}: HandState, kits: Kit[] = [], stateOf: (key: string) => object) {
+  restore({tool, part, angle, kit, lastLoad, washed, brushes}: HandState, kits: Kit[] = [], stateOf: (key: string) => object) {
     if (tool in TOOLS) this.tool = tool; // a newer version may have stored a tool that this one does not have
     this.part = part;
     this.angle = angle;
@@ -194,6 +210,7 @@ export class Hand extends Observable {
       brush.restore(paint);
       this.#states.set(brush, key ? stateOf(key) : {});
     }
+    this.#washed = washed ?? this.brush.clean;
     this.notify();
   }
 
@@ -201,17 +218,20 @@ export class Hand extends Observable {
   load(paint: PaintLoad) {
     this.brush.add(paint, paint.amount);
     this.#lastLoad = this.brush.snapshot();
+    this.#washed = false;
     this.#changed();
     this.notify();
   }
   wash() {
     this.brush.wash();
+    this.#washed = true;
     this.#changed();
     this.notify();
   }
   reload() {
     if (this.#lastLoad) {
       this.brush.restore(this.#lastLoad);
+      this.#washed = false;
       this.#changed();
       this.notify();
     }
@@ -220,6 +240,7 @@ export class Hand extends Observable {
   rememberLoad() {
     this.live = null;
     this.#changed();
+    this.#washed = false;
     this.#lastLoad = this.brush.clean ? null : this.brush.snapshot();
     this.notify();
   }

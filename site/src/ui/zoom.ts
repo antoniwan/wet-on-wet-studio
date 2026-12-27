@@ -15,6 +15,10 @@ export class Zoom extends Observable {
   get isOn() {
     return this.scale > 1;
   }
+  /** Where the left top corner of the canvas is, as shares of the frame. */
+  get corner(): FramePlace {
+    return [this.#x, this.#y];
+  }
   /** For the style of the frame: css/layout.css moves the canvas with it. */
   get style() {
     return {'--zoom': this.scale, '--zoom-x': `${this.#x * 100}%`, '--zoom-y': `${this.#y * 100}%`};
