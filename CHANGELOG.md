@@ -2,6 +2,17 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
+## 3.4.0 (2026-12-27)
+
+New:
+
+- Impasto medium, a new pile on the palette beside the clear medium. It thickens paint, so that strokes stand up and show the marks of the brush or knife. Up to equal parts of medium and paint, the colour stays the same. More medium than paint makes it transparent
+- "Impasto" in Help explains how to use it
+
+Saved paintings:
+
+- Every older painting opens as before. A palette kept from an earlier visit gets the new pile, in place of the paint at that spot
+
 ## 3.3.1 (2026-12-27)
 
 Repaired:

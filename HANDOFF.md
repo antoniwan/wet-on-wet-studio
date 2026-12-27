@@ -29,7 +29,7 @@ How it got here, and why it is the way it is: [docs/DECISIONS.md](docs/DECISIONS
 - **Also out of the rack:** clear medium for glazes, in version 3.0.0. A version before 3.0.0 cannot open a painting with wet medium on it, so do not roll back past it.
 - **Newest out of the rack:** the soft blender, in version 3.1.0. Its softness was tuned by eye on scripted strokes, so the owner's hand has the last word.
 - **And varnish**, matte, satin or gloss, in version 3.2.0, inside Save picture. Its strength was tuned by eye too. That was the last part of the owner's plan of 2026-12-27.
-- **Still tacky:** impasto medium, for thick strokes. Its strength was tuned by eye on scripted strokes. It takes no memory on the canvas and does not change how paintings are saved.
+- **Newest of all:** impasto medium, for thick strokes. It is new in version 3.4.0, and its strength was tuned by eye on scripted strokes. It takes no memory on the canvas and does not change how paintings are saved.
 - **Planned, rules not decided:** two modes with the same paint behaviour and different consequences, for example no undo.
 - **Not started:** everything under "Known weak spots".
 
