@@ -140,10 +140,27 @@
 
 #tools {
   grid-area: tools;
-  display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
+  display: flex;
+  gap: 13px;
+}
+/* one group of tools. It grows with its number of tools (ui/brush-settings.tsx), so all buttons are equally wide */
+#tools > div {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+}
+/* the line between two groups, in the middle of the gap */
+#tools > div + div::before {
+  content: '';
+  position: absolute;
+  inset: 12px auto 8px -7px;
+  width: 1px;
+  background: var(--edge);
 }
 #tools button {
+  flex: 1 1 0;
+  min-width: 0;
   border-radius: 0;
   padding: 8px 0 3px;
   overflow: hidden;
@@ -407,6 +424,12 @@
   }
   #tools svg {
     height: 42px;
+  }
+  #tools {
+    gap: 7px;
+  }
+  #tools > div + div::before {
+    left: -4px;
   }
   #tools button {
     padding-top: 4px;

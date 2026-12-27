@@ -1,13 +1,11 @@
 import {useEffect} from 'react';
 import {ANGLE, PRESSURE} from '../data/hold.ts';
 import {SHORTCUTS, TOOL_KEYS, type Action} from '../data/keys.ts';
-import {TOOLS} from '../data/tools.ts';
+import {TOOL_ORDER} from '../data/tools.ts';
 import type {Studio} from '../studio/studio.ts';
-import {keysOf} from '../typed.ts';
 import {clamp, DEGREE, percent} from './numbers.ts';
 
-const ACTION_OF: Record<string, Action | undefined> = Object.assign({}, ...SHORTCUTS.map(s => s.keys)),
-  TOOL_IDS = keysOf(TOOLS);
+const ACTION_OF: Record<string, Action | undefined> = Object.assign({}, ...SHORTCUTS.map(s => s.keys));
 
 /** The actions of the page and not of the studio. They must not change between draws. */
 export interface PageActions {
@@ -43,7 +41,7 @@ export function useShortcuts(studio: Studio, {toggleValues, toggleZen, leaveZen}
       if (on?.closest('input,select')) return;
       const key = e.key.toLowerCase(),
         action = ACTION_OF[key],
-        tool = TOOL_IDS[TOOL_KEYS.indexOf(key)];
+        tool = TOOL_ORDER[TOOL_KEYS.indexOf(key)];
       if (hand.live && !key.startsWith('arrow')) return; // finish the stroke first
       if (key.startsWith('arrow') && on?.closest('.scrolls')) return;
       if (action === 'escape') {

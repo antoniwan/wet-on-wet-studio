@@ -7,11 +7,11 @@ export interface Shortcut {
   help: string;
 }
 
-/** The keys of the tools, in the order of TOOLS. */
+/** The keys of the tools, in the order of TOOL_ORDER, which is the row of tools from left to right. */
 export const TOOL_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
 
 export const SHORTCUTS: Shortcut[] = [
-  {help: '1 to 9 and 0 select a tool'},
+  {help: '1 to 9 and 0 select a tool, from left to right'},
   {keys: {w: 'wash'}, help: 'W washes the brush'},
   {keys: {r: 'reload'}, help: 'R reloads it'},
   {keys: {arrowup: 'pressMore', arrowdown: 'pressLess'}, help: 'the up and down arrows change the pressure'},

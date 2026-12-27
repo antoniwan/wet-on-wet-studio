@@ -230,7 +230,9 @@ def check_drying(b, url):
     p.page.screenshot(path=OUT / 'drying.png')
     p.wait(SETTLE + 1500); p.go(); assert p.pixels() == over, 'the painting looks different after a reload'
     p.click('#undo'); assert p.pixels() == dry, 'undo after a reload did not take the sponge mark back'
-    p.page.keyboard.press('0'); assert p.page.get_attribute('[data-t="blend"]', 'aria-pressed') == 'true', 'key 0 did not choose the blender'
+    row = p.js("[...document.querySelectorAll('#tools button')].map(e => e.dataset.t)")
+    for key, tool in zip('1234567890', row, strict=True): p.page.keyboard.press(key); assert p.page.get_attribute(f'[data-t="{tool}"]', 'aria-pressed') == 'true', f'key {key} did not choose {tool}, the tool in its place in the row'
+    p.click('[data-t="blend"]')
     wipe(); assert p.pixels() == dry, 'the paint was not dry after a reload'
     [p.click('#undo') for _ in range(3)]; assert p.pixels() == wet, 'undo after a reload did not bring the wet paint back'
     p.click('#redo'); assert p.pixels() == dry, 'redo after a reload did not dry it'
@@ -238,7 +240,7 @@ def check_drying(b, url):
     p.click('#redo'); p.wait(SETTLE)
     one = p.js(RECORDS)[0]['id']; p.new_canvas('black'); p.dip('one', 'white'); p.stroke(); second = p.pixels(); p.click('#dry'); p.wait(SETTLE + 1500)   # the first is packed now
     assert p.js(PAINT_KEYS) == sorted(k for r in p.js(RECORDS) for k in (r['id'], r['id'] + '.dry')), 'dry paint is not stored once for each painting'
-    two = next(r['id'] for r in p.js(RECORDS) if r['id'] != one); show = lambda id: (p.click('#open'), p.click(f'[data-act="open"][data-id="{id}"]'), p.wait(1500))
+    two = next(r['id'] for r in p.js(RECORDS) if r['id'] != one); show = lambda id: (p.click('#open'), p.click(f'[data-act="open"][data-id="{id}"]'), p.wait(4000))
     show(one); assert p.pixels() == dry, 'switching changed a painting with dry paint'
     wipe(); assert p.pixels() == dry, 'the paint was not dry after switching'
     show(two); assert far(p.pixels(), second) < 3, 'switching back changed the second painting'

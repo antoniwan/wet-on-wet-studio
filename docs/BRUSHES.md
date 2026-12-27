@@ -4,7 +4,9 @@ Ten tools live in the jar: seven brushes, two knives and a sponge that was told 
 
 ![Each tool's mark with the whole tool, with a corner and as taps, painted by the studio's engine on dry canvas](images/brushes.jpg)
 
-Every mark above was made by the real paint engine on dry canvas. The sponge and the soft blender arrived after the photograph. Keys `1` to `9`, and then `0`, pick the tools in this order.
+Every mark above was made by the real paint engine on dry canvas. The sponge and the soft blender arrived after the photograph, and everybody has changed seats since.
+
+They stand in four groups, in the studio and on this page: brushes for backgrounds and blending, brushes for shapes and detail, knives, and the sponge, which is a group of one and at peace with that. In each group the widest stands first. Keys `1` to `9`, and then `0`, pick them from left to right.
 
 ## The residents
 
@@ -16,21 +18,21 @@ It does skies. It does water. Washed clean, it does the most important job in th
 
 **Give it:** big areas, blending, mist, reflections. **Keep it away from:** the snow.
 
-### 2. The 1-inch landscape brush
+### 2. The soft blender
+
+*Has never raised its voice.*
+
+A round, very soft brush, 1.6 inches wide. Clean, it softens edges where they are: its hairs bend aside at every touch, so paint spreads a little in all directions instead of being dragged along the stroke. The 2-inch brush blends a cloud into the sky, and sometimes into the next county. This one leaves it at home.
+
+**Give it:** the bottoms of clouds, mist, far hills, short strokes and a light touch. **Keep it away from:** crisp snow, and paint you forgot to wash out of it.
+
+### 3. The 1-inch landscape brush
 
 *The 2-inch brush's sensible younger sibling.*
 
 Half the width and noticeably less smudgy. It paints the distant trees by the lake and the hills at dusk: things that should have a shape, but not a personality.
 
 **Give it:** far-off trees, hills. **Keep it away from:** leaves you intend to count.
-
-### 3. The 1-inch round brush
-
-*Never quite touches down with everything it has.*
-
-When it taps, only about a third of its bristles land, and never the same third. That is a dreadful quality in a paint roller and a perfect one in a bush.
-
-**Give it:** taps, dark first and light on top. **Keep it away from:** straight lines.
 
 ### 4. The No. 6 fan brush
 
@@ -40,7 +42,15 @@ Its bristles sit in little bunches along an arc. Tap with the corner for clouds,
 
 **Give it:** evergreens and cloud tops. **Keep it away from:** blending. It leaves tracks.
 
-### 5. The No. 6 filbert
+### 5. The 1-inch round brush
+
+*Never quite touches down with everything it has.*
+
+When it taps, only about a third of its bristles land, and never the same third. That is a dreadful quality in a paint roller and a perfect one in a bush.
+
+**Give it:** taps, dark first and light on top. **Keep it away from:** straight lines.
+
+### 6. The No. 6 filbert
 
 *Employed at last.*
 
@@ -48,7 +58,7 @@ A small oval brush with good manners and a firm load of paint. It spent two whol
 
 **Give it:** trunks, posts, anything about half an inch wide. **Keep it away from:** the sky. It would try.
 
-### 6. The No. 2 script liner
+### 7. The No. 2 script liner
 
 *Nine bristles. That's all of them.*
 
@@ -56,13 +66,13 @@ Long thin lines and your signature. It needs thinned paint, because thin sticks 
 
 **Give it:** thinned paint, your name. **Keep it away from:** the sky, unless you have all week.
 
-### 7. The No. 10 knife
+### 8. The No. 10 knife
 
 *The big eraser that isn't one.*
 
 Two inches of steel. It lays a slab of paint, and when it is clean it lifts most of what it passes over, about 85% in one pass. Mountain lake sends you to it when the sky has gone wrong. Winter cabin uses it for a whole snowy roof in one stroke, and Forest waterfall to clear the way for the water. It still prefers being the hero.
 
-### 8. The No. 5 knife
+### 9. The No. 5 knife
 
 *Cuts mountains. Then puts snow on them.*
 
@@ -70,21 +80,13 @@ Smaller, with crisp edges. Press hard and it lays solid rock. Barely touch, and 
 
 **Give it:** peaks, snow, water lines. **Keep it away from:** your nerves. The light touch takes practice.
 
-### 9. The natural sponge
+### 10. The natural sponge
 
 *A thousand raised parts, no handle, no plan.*
 
 Tap it for leaves, foam and clouds. It turns itself at every tap and lands a little crooked, so no two marks match. Press lightly for a few specks and firmly for nearly the whole sponge. Washed, it lifts wet paint instead of leaving any.
 
 **Give it:** taps, over a dry layer if you want them crisp. **Keep it away from:** the washing-up.
-
-### 10. The soft blender
-
-*Has never raised its voice.*
-
-A round, very soft brush, 1.6 inches wide. Clean, it softens edges where they are: its hairs bend aside at every touch, so paint spreads a little in all directions instead of being dragged along the stroke. The 2-inch brush blends a cloud into the sky, and sometimes into the next county. This one leaves it at home.
-
-**Give it:** the bottoms of clouds, mist, far hills, short strokes and a light touch. **Keep it away from:** crisp snow, and paint you forgot to wash out of it. It has the shelf reserved for key `0`.
 
 ## How to hold them
 
@@ -112,19 +114,21 @@ This is what `site/src/data/tools.ts` says, and the file wins if we disagree. Si
 | Key | Tool | Width | Bristles | One load lasts | Drag | Lift | Share that lands in a tap | Turns with the hand |
 |---|---|---|---|---|---|---|---|---|
 | 1 | 2-inch background | 100 px | 300 | 950 px | 0.86 | 0.10 | 0.50 | yes |
-| 2 | 1-inch landscape | 50 px | 130 | 700 px | 0.70 | 0.10 | 0.50 | yes |
-| 3 | 1-inch round | 54 px | 150 | 520 px | 0.35 | 0.08 | 0.34 | no |
+| 2 | Soft blender | 80 px | 200 | 500 px | 0.55 | 0.02 | 1.00 | no |
+| 3 | 1-inch landscape | 50 px | 130 | 700 px | 0.70 | 0.10 | 0.50 | yes |
 | 4 | No. 6 fan | 84 px | 110 | 520 px | 0.35 | 0.08 | 0.70 | no |
-| 5 | No. 6 filbert | 24 px | 60 | 420 px | 0.35 | 0.08 | 0.80 | yes |
-| 6 | No. 2 script liner | 4 px | 9 | 700 px | 0.06 | 0.03 | 1.00 | no |
-| 7 | No. 10 knife | 100 px | 110 | 420 px | 0.10 | 0.85 | 1.00 | yes |
-| 8 | No. 5 knife | 46 px | 52 | 320 px | 0.10 | 0.85 | 1.00 | yes |
-| 9 | Natural sponge | 92 px | 1000 parts | 1000 px | 0.30 | 0.30 | by pressure | at every tap |
-| 0 | Soft blender | 80 px | 200 | 500 px | 0.55 | 0.02 | 1.00 | no |
+| 5 | 1-inch round | 54 px | 150 | 520 px | 0.35 | 0.08 | 0.34 | no |
+| 6 | No. 6 filbert | 24 px | 60 | 420 px | 0.35 | 0.08 | 0.80 | yes |
+| 7 | No. 2 script liner | 4 px | 9 | 700 px | 0.06 | 0.03 | 1.00 | no |
+| 8 | No. 10 knife | 100 px | 110 | 420 px | 0.10 | 0.85 | 1.00 | yes |
+| 9 | No. 5 knife | 46 px | 52 | 320 px | 0.10 | 0.85 | 1.00 | yes |
+| 0 | Natural sponge | 92 px | 1000 parts | 1000 px | 0.30 | 0.30 | by pressure | at every tap |
 
 *Drag* is the share of colour pulled along in one pass, and *lift* the share of wet paint picked up. Pressure changes the share that lands in a tap. The soft blender has one more value, *sway*: its hairs bend up to 8 px aside.
 
 To retune a tool, change its values there before touching the calculations in `engine/brush.ts`, then look at the lesson pictures. The same brush paints everybody's mountains.
+
+To add a tool, also give it a seat in `TOOL_GROUPS`: the right group, and its place by width. The tests check, so nobody gets to stand at the end just because they arrived last. The keys follow the row, so its neighbours may move up one: say so in the changelog. There are ten keys and ten tools, so an eleventh needs a new idea for its key.
 
 ## The paints
 

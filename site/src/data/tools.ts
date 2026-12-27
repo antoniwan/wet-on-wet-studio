@@ -17,7 +17,7 @@ export interface Tool {
 }
 
 /* Brushes, knives and the sponge, drawn to scale: a 24 by 18 inch canvas is 1200 by 900, so an inch is 50 px.
-   Tune these before touching the maths in engine/brush.ts. TOOL_KEYS in keys.ts selects them in this order.
+   Tune these before touching the maths in engine/brush.ts. Their order here does not matter: TOOL_GROUPS has it.
      width, depth   size of the bristle block, px        bristles   how many
      radius         size of one bristle's mark, px       spacing    px between contacts
      deposit        thickness laid per pass at full load
@@ -202,3 +202,14 @@ const ALL = {
 
 export type ToolId = keyof typeof ALL;
 export const TOOLS: Record<ToolId, Tool> = ALL;
+
+/** The order of the tools in every list and on the number keys: group by group, and from wide to narrow in each group.
+    A new tool gets its place here; tests/unit.ts checks it. The names of the groups are for screen readers. */
+export const TOOL_GROUPS: {name: string; tools: ToolId[]}[] = [
+  {name: 'Background and blending brushes', tools: ['two', 'blend', 'one']},
+  {name: 'Shape and detail brushes', tools: ['fan', 'round', 'fil', 'liner']},
+  {name: 'Knives', tools: ['k10', 'k5']},
+  {name: 'Sponges', tools: ['sponge']},
+];
+/** The same order without the groups. TOOL_KEYS in keys.ts selects the tools in this order. */
+export const TOOL_ORDER = TOOL_GROUPS.flatMap(group => group.tools);

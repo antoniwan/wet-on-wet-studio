@@ -7,7 +7,7 @@ import type {Kit} from '../site/src/data/lessons/common.ts';
 import {CLEAR_MEDIUM, LIQUID, LIQUID_WHITE, MEDIUM, PAINTS, type Mix, type MixKey} from '../site/src/data/paints.ts';
 import {PALETTE} from '../site/src/data/palette.ts';
 import {SETTINGS} from '../site/src/data/storage.ts';
-import {TOOLS} from '../site/src/data/tools.ts';
+import {TOOL_GROUPS, TOOL_ORDER, TOOLS} from '../site/src/data/tools.ts';
 import {
   ABSORPTION,
   Brush,
@@ -65,7 +65,17 @@ function* values(thing: unknown, path = ''): Generator<[path: string, value: unk
 
 export const tests = {
   'data holds only values'() {
-    for (const [path, v] of values({canvas: {...canvas}, hold: {...hold}, keys: {...keys}, LESSON_DATA, PAINTS, PALETTE, SETTINGS, TOOLS}))
+    for (const [path, v] of values({
+      canvas: {...canvas},
+      hold: {...hold},
+      keys: {...keys},
+      LESSON_DATA,
+      PAINTS,
+      PALETTE,
+      SETTINGS,
+      TOOL_GROUPS,
+      TOOLS,
+    }))
       ok(v === null || ['string', 'number', 'boolean'].includes(typeof v), `${path} is a ${typeof v}`);
   },
   'paints, tools, starts and the palette are complete'() {
@@ -74,6 +84,12 @@ export const tests = {
     is(PALETTE.rows.flat().sort(), [LIQUID, MEDIUM, ...Object.keys(PAINTS)].sort(), 'piles on the palette');
     const fields = Object.keys(TOOLS.two);
     for (const id of keysOf(TOOLS)) is(Object.keys(TOOLS[id]), fields, `fields of ${id}`);
+    is([...TOOL_ORDER].sort(), keysOf(TOOLS).sort(), 'tools in the row');
+    for (const {name, tools} of TOOL_GROUPS)
+      ok(
+        tools.every((id, i) => !i || TOOLS[tools[i - 1]].width >= TOOLS[id].width),
+        `${name}: not from wide to narrow`,
+      );
     is(keys.TOOL_KEYS.length, keysOf(TOOLS).length, 'keys for the tools');
     for (const {ground, coat, label, note, says} of Object.values(canvas.STARTS))
       ok(ground && label && note && says && keysOf(coat ?? {}).every(k => ABSORPTION[k]), label);

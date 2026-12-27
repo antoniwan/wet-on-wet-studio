@@ -96,7 +96,7 @@ The pantry. `site/src/data/` holds values and their types only: no functions, no
 | `canvas.ts` | Scale and sizes of the canvas, and the surfaces to begin with, with the words of the start screen |
 | `paints.ts` | Names and colours of the paints and of liquid white |
 | `palette.ts` | Size of the palette and the places of the piles |
-| `tools.ts` | Physical values and name of each brush and knife |
+| `tools.ts` | Physical values and name of each tool, and `TOOL_GROUPS`, the groups and order in which every list shows them |
 | `hold.ts` | Parts of a tool, and the limits and steps of pressure and angle |
 | `keys.ts` | Keyboard shortcuts and their Help text |
 | `storage.ts` | Names in IndexedDB and localStorage, and the default of every setting |
@@ -105,7 +105,7 @@ The pantry. `site/src/data/` holds values and their types only: no functions, no
 | `version.ts` | The version, read from `package.json`, and the address of the changelog |
 | `lessons/` | Texts, kits, holds and guides of each lesson, free painting, and the list of supplies |
 
-- Order matters. `PAINTS` sets the order in which mixes are recorded, `TOOLS` sets which tool each key of `TOOL_KEYS` picks (1 to 9, then 0), and the order inside a mix sets the order in which it is added up. Changing any of them can change the paint slightly.
+- Order matters. `PAINTS` sets the order in which mixes are recorded, and the order inside a mix sets the order in which it is added up. Changing either can change the paint slightly. The order inside `TOOLS` does not matter: `TOOL_GROUPS` sets the order everywhere, from wide to narrow in each group, and `TOOL_KEYS` (1 to 9, then 0) follows it.
 - A step's `actions` are its instructions in order, and `check` says what the canvas should look like before the next step. They must name what the demo does and a learner cannot guess: where to paint, how many rows, when to reload or wash the brush. The guides must cover the area that the demo paints.
 - A demo is code, so it is in `lessons/demos/`. `lessons/index.ts` joins it to its step by the step's `id`.
 - A number that only one calculation uses stays beside that calculation, for example how fast a shadow falls in `relief.ts`.

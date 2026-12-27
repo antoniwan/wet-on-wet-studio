@@ -88,5 +88,6 @@ It all happened very quickly. The short version, up to 2026-12-26:
 16. **Paint that dries, and a natural sponge**, first as a prototype. The owner asked about sponges, varnish and drying a layer, then said "grow it", then "Build it".
 17. **Clear medium for glazes**, the next part of that plan.
 18. **A soft blender**, the part after that. It sits last, on key 0, so that nobody's keys moved.
+19. **Tools in groups**, at the owner's request: always in a logical order, also when new ones arrive. Everybody's keys moved, except the one of the 2-inch brush. See the entry above for how long that promise lasted.
 
 From version 1.0.0 on, [CHANGELOG.md](../CHANGELOG.md) tells the story.

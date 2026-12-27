@@ -1,6 +1,6 @@
 import {SUPPLIES} from '../data/lessons/index.ts';
 import {LIQUID_WHITE, PAINTS} from '../data/paints.ts';
-import {TOOLS} from '../data/tools.ts';
+import {TOOL_ORDER, TOOLS} from '../data/tools.ts';
 import {paintName} from '../engine/index.ts';
 import type {DemoLesson, DemoStep} from '../lessons/demo.ts';
 import {resultPicture} from '../lessons/index.ts';
@@ -45,7 +45,7 @@ const StepSheet = ({lesson, step, index}: {lesson: DemoLesson; step: DemoStep; i
 /** A lesson to print: what to put out, then every step. */
 export function PrintSheet({lesson}: {lesson: DemoLesson}) {
   const kits = lesson.steps.flatMap(s => s.kits),
-    tools = keysOf(TOOLS).filter(id => kits.some(k => k.tool === id) || lesson.alsoTools?.includes(id)),
+    tools = TOOL_ORDER.filter(id => kits.some(k => k.tool === id) || lesson.alsoTools?.includes(id)),
     paints = keysOf(PAINTS).filter(id => kits.some(k => k.mix?.[id]));
   return (
     <>
