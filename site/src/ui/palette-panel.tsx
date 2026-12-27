@@ -1,5 +1,5 @@
 import {memo, useCallback, useLayoutEffect, useRef, useState} from 'react';
-import {ABSORPTION, paintName, strength, type Board} from '../engine/index.ts';
+import {ABSORPTION, isCloth, paintName, strength, type Board} from '../engine/index.ts';
 import {PALETTE} from '../data/palette.ts';
 import type {Pile} from '../studio/palette.ts';
 import {Button} from './components/button.tsx';
@@ -111,6 +111,7 @@ export function PalettePanel({values, onValues, onPaints}: PanelProps) {
   const resetName = palette.canRestore ? 'Restore palette' : 'Reset palette';
 
   const onBrush = () => {
+    if (isCloth(hand.tool)) return 'The rag holds no paint.';
     const colour = hand.brush.averageColour();
     return colour ? 'On the brush: ' + mixInWords({parts: hand.brush.averageParts(), colour}) : 'The brush is clean.';
   };
@@ -129,21 +130,43 @@ export function PalettePanel({values, onValues, onPaints}: PanelProps) {
           <p id="reading" title={reading}>
             {reading}
           </p>
-          <Button id="paints" kind="quiet" icon="paints" title="Paints: choose which are set out" onClick={onPaints}>
+          <Button id="paints" kind="quiet" icon="paints" aria-description="Choose which paints are set out" onClick={onPaints}>
             Paints
           </Button>
-          <Button id="own" kind="quiet" icon="mix" title="Mix it yourself" on={hand.mixing} disabled={!course.step} onClick={toggleMixing}>
+          <Button
+            id="own"
+            kind="quiet"
+            icon="mix"
+            aria-description="Mix the colour of the step on the palette"
+            on={hand.mixing}
+            disabled={!course.step}
+            onClick={toggleMixing}
+          >
             Mix it yourself
           </Button>
-          <Button id="values" kind="quiet" icon="values" title="Values: show light and dark only (V)" on={values} onClick={onValues}>
+          <Button
+            id="values"
+            kind="quiet"
+            icon="values"
+            aria-description="Show light and dark only"
+            aria-keyshortcuts="V"
+            on={values}
+            onClick={onValues}
+          >
             Values
           </Button>
           {surface.board && (
-            <Button id="solid" kind="quiet" icon="solid" title="Show the palette in 3D" on={solid} onClick={toggleSolid}>
+            <Button id="solid" kind="quiet" icon="solid" aria-description="Show the palette in 3D" on={solid} onClick={toggleSolid}>
               3D
             </Button>
           )}
-          <Button id="scrape" kind="quiet" icon={palette.canRestore ? 'undo' : 'reset'} title={resetName} onClick={reset}>
+          <Button
+            id="scrape"
+            kind="quiet"
+            icon={palette.canRestore ? 'undo' : 'reset'}
+            aria-description={palette.canRestore ? 'Bring back the paint from before the reset' : 'Remove all paint and set out new piles'}
+            onClick={reset}
+          >
             {resetName}
           </Button>
         </div>

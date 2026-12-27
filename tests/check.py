@@ -259,6 +259,27 @@ def check_drying(b, url):
     p.close()
 
 
+def check_wiping(b, url):
+    """The rag and the handle of a brush remove wet paint and leave dry paint. The brush keeps its paint. Undo and a reload work as for a stroke."""
+    p = Page(b, url); m = p.page.mouse; p.dip('two', 'pblue'); p.stroke(); r = p.page.locator('#cv').bounding_box()
+    def across(): m.move(r['x'] + 310, r['y'] + 160); m.down(); m.move(r['x'] + 310, r['y'] + 280, steps=10); m.up()
+    said = lambda: p.page.inner_text('#say'); load = lambda: p.page.get_attribute('#hand', 'data-load'); part = lambda: p.page.get_attribute('#part [aria-pressed="true"]', 'data-p'); painted = p.pixels()
+    def bares(name):
+        across(); less = p.pixels(); assert sum(less) > sum(painted) + 40, f'the {name} did not bare the canvas'
+        p.page.screenshot(path=OUT / f'wiping-{name}.png'); p.click('#undo'); assert p.pixels() == painted; p.click('#redo'); assert p.pixels() == less; p.click('#undo')
+    p.click('[data-t="rag"]'); p.wait(100); assert p.page.is_disabled('#wash') and p.page.inner_text('#heldt') == 'Holds no paint'
+    p.click('[data-c="red"]'); assert 'holds no paint' in said() and load() == '0.0000', 'the rag took paint from the palette'; bares('rag')
+    for t in ('rag', 'k5', 'sponge', 'charcoal'):
+        p.click(f'[data-t="{t}"]'); assert p.page.locator('[data-p="handle"]:enabled').count() == 0, f'{t} has a handle to scratch with'
+        p.page.keyboard.press('h'); assert part() != 'handle'
+    p.dip('one', 'red'); held = load(); assert float(held) > 0; p.click('[data-p="handle"]'); bares('handle'); assert load() == held, 'the brush did not keep its paint'
+    p.page.keyboard.press('h'); assert part() == 'full'; p.page.keyboard.press('h'); assert part() == 'handle'; p.click('[data-t="fan"]'); assert part() == 'full', 'the next brush was taken up by its handle'
+    p.click('[data-p="handle"]'); p.click('#redo'); less = p.pixels(); p.wait(SETTLE + 1500); p.go(); assert p.pixels() == less, 'the scratch was lost in a reload'
+    p.click('#dry'); dry = p.pixels(); p.click('[data-t="fan"]'); p.click('[data-p="handle"]'); across(); assert p.pixels() == dry and 'no wet paint' in said(), 'dry paint was scratched, or nothing was said'
+    p.click('#undo'); assert p.pixels() == less, 'a scratch that changed nothing became an undo step'
+    p.close()
+
+
 def check_varnish(b, url):
     """Varnish dries the painting and changes how it looks, also after a reload. New paint removes it, and Undo brings it back."""
     p = Page(b, url); m = p.page.mouse; p.dip('one', 'pblue'); p.stroke(); wet = p.pixels()
@@ -294,7 +315,7 @@ def check_glaze(b, url):
     """A glaze colours the dry paint under it, and is kept with its undo steps."""
     p = Page(b, url); m = p.page.mouse; p.dip('two', 'white'); p.click('[data-c="pblue"]'); p.stroke(); p.click('#dry'); p.click('#wash')
     for c in ('medium', 'medium', 'medium', 'crimson'): p.click(f'[data-c="{c}"]')
-    p.wait(100); assert re.match('Clear medium 7[3-6]%', p.page.get_attribute('#mix', 'title')) and p.page.inner_text('#heldt').startswith('Thinned'), p.page.get_attribute('#mix', 'title')
+    p.wait(100); assert re.match('Clear medium 7[3-6]%', p.page.get_attribute('#mix', 'aria-description')) and p.page.inner_text('#heldt').startswith('Thinned'), p.page.get_attribute('#mix', 'aria-description')
     p.page.screenshot(path=OUT / 'glaze.png'); before = p.pixels(); p.stroke(230); glazed = p.pixels(); assert glazed != before, 'the glaze did not show'
     p.click('#undo'); assert p.pixels() == before; p.click('#redo'); assert p.pixels() == glazed, 'redo changed the glaze'
     p.wait(SETTLE + 1500); p.go(); assert p.pixels() == glazed, 'the glaze looks different after a reload'
@@ -309,10 +330,10 @@ def check_impasto(b, url):
     """Impasto medium makes a stroke of the same paint thicker, which the light shows, and the painting keeps it."""
     p = Page(b, url); p.dip('one', 'red'); p.stroke(); flat = p.pixels(); p.click('#undo'); p.click('#wash')
     for c in ('impasto', 'red'): p.click(f'[data-c="{c}"]')
-    p.wait(100); assert re.fullmatch(r'(Impasto medium 50%, Bright Red 50%|Bright Red 50%, Impasto medium 50%)', p.page.get_attribute('#mix', 'title')), p.page.get_attribute('#mix', 'title')
+    p.wait(100); assert re.fullmatch(r'(Impasto medium 50%, Bright Red 50%|Bright Red 50%, Impasto medium 50%)', p.page.get_attribute('#mix', 'aria-description')), p.page.get_attribute('#mix', 'aria-description')
     p.stroke(); thick = p.pixels(); assert thick != flat, 'the medium made no difference'; p.page.screenshot(path=OUT / 'impasto.png')
     p.wait(SETTLE + 1500); p.go(); assert p.pixels() == thick, 'the painting looks different after a reload'
-    assert 'Impasto medium' in p.page.get_attribute('#mix', 'title'), 'the brush lost the medium in a reload'
+    assert 'Impasto medium' in p.page.get_attribute('#mix', 'aria-description'), 'the brush lost the medium in a reload'
     p.click('#undo'); p.click('#redo'); assert p.pixels() == thick, 'redo after a reload'
     p.click('#dry'); far = max(abs(x - y) / 400 for x, y in zip(p.pixels(), thick)); assert far < 6, f'drying changed the stroke by {far}'
     p.click('#save'); p.page.wait_for_selector('#dshot[open]'); p.click('[data-v="gloss"]'); p.wait(300); p.page.keyboard.press('Escape'); p.pixels(); p.page.screenshot(path=OUT / 'impasto-gloss.png'); p.close()
@@ -356,9 +377,9 @@ def check_paints(b, url):
     chosen = out(); assert len(chosen) == 16 and {'ultra', 'bsienna'} < set(chosen) and 'prus' not in chosen, chosen
     p.click('#scrape'); assert out() == standard, 'the previous paints did not come back'
     p.click('#paints'); p.page.uncheck('#dpaints [name="prus"]'); p.page.check('#dpaints [name="ultra"]'); set_out()
-    p.click('#wash'); p.click('[data-c="ultra"]'); p.wait(100); assert p.page.get_attribute('#mix', 'title') == 'Ultramarine Blue 100%'; p.stroke(); p.wait(100)
+    p.click('#wash'); p.click('[data-c="ultra"]'); p.wait(100); assert p.page.get_attribute('#mix', 'aria-description') == 'Ultramarine Blue 100%'; p.stroke(); p.wait(100)
     p.click('#paints'); [p.page.uncheck(f'#dpaints [name="{c}"]') for c in out() if c not in ('liquid', 'medium', 'impasto', 'white', 'red')]; p.page.check('#dpaints [name="magenta"]'); set_out(); few = out(); assert few == ['white', 'red', 'magenta', 'liquid', 'medium', 'impasto'], few
-    p.wait(SETTLE); p.go(); assert out() == few, 'the choice was not kept'; p.click('#wash'); p.click('[data-c="magenta"]'); p.wait(100); assert p.page.get_attribute('#mix', 'title') == 'Quinacridone Magenta 100%', 'the piles were not kept'
+    p.wait(SETTLE); p.go(); assert out() == few, 'the choice was not kept'; p.click('#wash'); p.click('[data-c="magenta"]'); p.wait(100); assert p.page.get_attribute('#mix', 'aria-description') == 'Quinacridone Magenta 100%', 'the piles were not kept'
     # a lesson says which paint is missing, and can set out its own
     p.click('[data-l="lake"]'); p.click('#next'); p.click('#own'); p.page.mouse.move(5, 5); p.wait(100); assert 'Phthalo Blue' in p.page.inner_text('#reading'), p.page.inner_text('#reading')
     p.click('#paints'); p.click('#dpaints .presets button:last-child'); set_out(); p.wait(100); assert 'pblue' in out() and 'Not set out' not in p.page.inner_text('#reading'); p.close()
@@ -403,6 +424,42 @@ def check_header(b, url):
             assert boxes[0]['left'] >= 0 and boxes[-1]['right'] <= w and all(a['right'] <= b['left'] + .5 for a, b in zip(boxes, boxes[1:])), f'the header does not fit at {w}x{h}: {boxes}'
             assert all(r['right'] - r['left'] >= 34 for r in boxes if r['id'] != 'divider'), f'a button of the header is too narrow at {w}x{h}: {boxes}'
         p.close()
+
+
+LABEL = """() => { const l = document.getElementById('label'), r = l.getBoundingClientRect(); return l.matches(':popover-open') ? {text: l.innerText, x: r.x, y: r.y, right: r.right, bottom: r.bottom} : null }"""
+# marks every control without readable words, which are the icons and the tools
+MARK_ICONS = """() => { document.querySelectorAll('[data-icon]').forEach(e => delete e.dataset.icon); const top = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document; let n = 0;
+  for (const e of top.querySelectorAll('button, a')) { const w = e.querySelector(':scope > span'); if (e.checkVisibility() && getComputedStyle(e).pointerEvents !== 'none' && (!e.innerText.trim() || w && w.offsetWidth <= 1)) e.dataset.icon = n++ } return n }"""
+
+
+def check_labels(b, url):
+    """Every icon and tool has a label the moment the pointer is over it, inside the window and beside the control."""
+    def sweep(p, what):
+        seen = []
+        for i in range(p.js(MARK_ICONS)):
+            control = p.page.locator(f'[data-icon="{i}"]'); name = control.evaluate('e => e.id || e.ariaLabel || e.outerHTML'); control.scroll_into_view_if_needed(); r = control.bounding_box()
+            p.page.mouse.move(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2); l = p.js(LABEL); w, h = p.page.viewport_size.values()
+            assert l and l['text'].strip(), f'{what}: {name} has no label'
+            assert l['x'] >= 0 and l['y'] >= 0 and l['right'] <= w and l['bottom'] <= h, f'{what}: the label of {name} is not all in the window: {l}'
+            assert l['bottom'] <= r['y'] or l['y'] >= r['y'] + r['height'], f'{what}: the label covers {name}: {l}, {r}'
+            seen.append(l['text'])
+        assert not p.js("document.querySelectorAll('button[title], a[title], [role=slider][title]').length"), f'{what}: a control has a title, so the browser shows a second label'
+        return seen
+    for w, h in ((1512, 860), (1008, 573), (820, 1106), (390, 664)):
+        p = Page(b, url, viewport={'width': w, 'height': h}); at = f'{w}x{h}'; p.click('[data-l="lake"]'); p.click('#next'); sweep(p, f'lesson at {at}')
+        if w <= 820: p.click('[data-view=brush]'); sweep(p, f'brush at {at}'); p.click('[data-view=palette]'); sweep(p, f'palette at {at}')
+        p.click('#zen'); sweep(p, f'zen at {at}'); p.click('#zen'); p.click('#new'); assert 'Close' in sweep(p, f'dialog at {at}'); p.close()
+    p = Page(b, url); m = p.page.mouse; tool = p.page.locator('[data-t="two"]'); beside = p.page.locator('[data-t="blend"]'); shown = lambda: p.js(LABEL)
+    # from one tool to the next, the label is never see-through
+    tool.hover(); assert '2-inch' in shown()['text'] and 'in wide' in shown()['text'], shown(); p.page.screenshot(path=OUT / 'label-tool.png'); p.wait(150)
+    beside.hover(); assert p.js("getComputedStyle(document.getElementById('label')).opacity") == '1', 'the label fades between two tools'; assert 'blender' in shown()['text']
+    m.down(); assert not shown(), 'the label stays during a press'; m.up(); m.move(beside.bounding_box()['x'] + 9, beside.bounding_box()['y'] + 9); assert not shown(), 'the label comes back after a press'
+    box = p.page.locator('#cv').bounding_box(); m.move(box['x'] + 200, box['y'] + 200); m.down(); tool.hover(); assert not shown(), 'a stroke opens a label'; m.up()
+    m.move(box['x'] + 200, box['y'] + 200); tool.hover(); assert shown(); m.move(box['x'] + 200, box['y'] + 200); assert not shown(), 'the label stays after the pointer has left'
+    p.page.focus('#new'); p.page.keyboard.press('Shift+Tab'); assert p.js('document.activeElement.id') == 'open' and shown()['text'] == 'Paintings', 'no label for the keyboard focus'
+    p.page.keyboard.press('Escape'); assert not shown(), 'Esc does not close the label'
+    p.click('[data-c="red"]'); p.page.hover('#mix'); assert 'Bright Red' in shown()['text'], shown(); p.close()
+    p = Page(b, url, viewport={'width': 390, 'height': 664}, has_touch=True, is_mobile=True); p.page.tap('#undo', force=True); p.page.tap('[data-view=brush]'); p.page.tap('[data-t="fan"]'); assert not shown(), 'a tap opens a label'; p.close()
 
 
 def check_big_collection(b, url):
@@ -583,6 +640,7 @@ def check_low(b, url):
         assert t['x'] >= r['x'] and t['y'] >= r['y'] and t['x'] + t['width'] <= r['x'] + r['width'] and t['y'] + t['height'] <= r['y'] + r['height'], f'the reminder leaves the canvas: {t}'
         assert not t['y'] <= y <= t['y'] + t['height'], 'the reminder covers the brush'
     m.down(); m.move(*at(.6, .5), steps=3); assert not shown(), 'the reminder is there during a stroke'; m.up(); assert shown()
+    p.click('[data-p="handle"]'); m.move(*at(.4, .4)); assert not shown(), 'the handle needs no paint'; p.click('[data-p="full"]'); m.move(*at(.4, .4)); assert shown()
     p.page.hover('#heldn'); assert not shown(), 'the reminder is there without a brush over the canvas'
     m.move(*at(.4, .4)); key('r'); assert load() > .2 and not shown(), 'R did not reload'
     wear(); assert shown(); key('w'); assert load() == 0 and not shown(), 'a washed brush is called almost empty'
@@ -680,7 +738,7 @@ def check_recovery(b, url):
 
 def check_bench(b, url):
     """The palette and the brush: loading, mixing, and setting pressure and angle by dragging."""
-    p = Page(b, url); mix, load = (lambda: p.page.get_attribute('#mix', 'title')), (lambda: float(p.page.get_attribute('#hand', 'data-load')))
+    p = Page(b, url); mix, load = (lambda: p.page.get_attribute('#mix', 'aria-description')), (lambda: float(p.page.get_attribute('#hand', 'data-load')))
     r = p.page.locator('#pal').bounding_box(); at = lambda x, y: (r['x'] + x * r['width'] / 720, r['y'] + y * r['height'] / 480); m = p.page.mouse
     def drag(*points, to=at):
         m.move(*to(*points[0])); m.down(); [m.move(*to(*q), steps=8) for q in points[1:]]; m.up(); p.wait(100)
@@ -779,7 +837,7 @@ def check_board(b, url):
         p.click('#zen'); p.wait(300)
         if name != 'laptop': p.close(); continue
         # a tap on a pile, above its name, and a stroke in the free space
-        mix, load, m = (lambda: p.page.get_attribute('#mix', 'title')), (lambda: float(p.page.get_attribute('#hand', 'data-load'))), p.page.mouse
+        mix, load, m = (lambda: p.page.get_attribute('#mix', 'aria-description')), (lambda: float(p.page.get_attribute('#hand', 'data-load'))), p.page.mouse
         p.click('[data-t="one"]'); pile = p.page.locator('[data-c="red"]').bounding_box()
         for dy in (6, 22): p.click('#wash'); m.click(pile['x'] + pile['width'] / 2, pile['y'] - dy); p.wait(200); assert mix() == 'Bright Red 100%', f'a tap {dy} px above the name of a pile gave {mix()}'
         r = p.page.locator('#pal').bounding_box(); at = lambda x, y: (r['x'] + x * r['width'], r['y'] + y * r['height'])
@@ -964,7 +1022,7 @@ def run_checks(source):
     check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
         lessons = [pool.submit(paint_lesson, source, i) for i in range(len(list((ROOT / 'site/src/lessons/demos').glob('*.ts'))))]
-        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_drying, check_varnish, check_drawing, check_glaze, check_impasto, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_low, check_feedback), pool.submit(group, check_recovery, check_mix_room, check_paints), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
+        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_drying, check_varnish, check_drawing, check_wiping, check_glaze, check_impasto, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_low, check_feedback), pool.submit(group, check_recovery, check_mix_room, check_paints), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_labels), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
         grids = {}
         for f in lessons: grid, times = f.result(); grids |= grid; print('\n'.join(times))
         if '--accept' in sys.argv: GOLDEN.write_text(json.dumps(grids, separators=(',', ':')) + '\n'); print('recorded a new reference')

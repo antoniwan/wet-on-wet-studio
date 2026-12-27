@@ -1,7 +1,7 @@
 import type {ToolPart} from '../data/hold.ts';
 import type {Kit} from '../data/lessons/common.ts';
 import {TOOL_GROUPS, TOOLS, type ToolId} from '../data/tools.ts';
-import {Brush, isKnife, isStick, type BrushPaint, type PaintSample} from '../engine/index.ts';
+import {Brush, canHold, isStick, type BrushPaint, type PaintSample} from '../engine/index.ts';
 import {isReadyOnly} from '../lessons/index.ts';
 import {Observable} from '../observable.ts';
 import type {SettingsStore} from './settings.ts';
@@ -35,7 +35,7 @@ export interface HandState {
   /** position among the kits of the step, or -1 */
   kit: number;
   lastLoad: BrushPaint | null;
-  /** missing in records from before 3.8.0 */
+  /** missing in records from before 3.10.0 */
   washed?: boolean;
   brushes: {tool: ToolId; paint: BrushPaint; key: string | null}[];
 }
@@ -74,9 +74,9 @@ export class Hand extends Observable {
     return this.#lastLoad != null;
   }
 
-  /** Has painting used up most of the last load? Not after a wash. */
+  /** Has painting used up most of the last load? Not after a wash, and not for the handle, which needs none. */
   get ranLow() {
-    if (!this.#lastLoad || this.#washed) return false;
+    if (!this.#lastLoad || this.#washed || this.part === 'handle') return false;
     const {load} = this.#lastLoad,
       loaded = load.reduce((sum, v) => sum + v, 0) / load.length;
     return this.brush.level() < Math.min(NEARLY_EMPTY, loaded * USED_UP);
@@ -86,7 +86,7 @@ export class Hand extends Observable {
     if (tool !== this.tool) {
       if (isStick(tool))
         this.part = 'corner'; // its tip
-      else if (isStick(this.tool)) this.part = 'full';
+      else if (isStick(this.tool) || this.part === 'handle') this.part = 'full'; // a brush is taken up to paint
       this.#lastOf.set(
         this.groups.findIndex(group => group.tools.includes(this.tool)),
         this.tool,
@@ -95,7 +95,7 @@ export class Hand extends Observable {
       this.#lastLoad = null;
       this.kit = null;
     }
-    if (isKnife(tool) && this.part === 'edge') this.part = 'full';
+    if (!canHold(tool, this.part)) this.part = 'full';
     this.notify();
   }
   /** Takes the tool of a group that was used last. If the hand holds one of the group, takes the next, or the one before. */
@@ -108,6 +108,7 @@ export class Hand extends Observable {
     else this.pick(last && tools.includes(last) ? last : tools[0]);
   }
   hold(part: ToolPart) {
+    if (!canHold(this.tool, part)) return;
     this.part = part;
     this.notify();
   }
@@ -123,6 +124,7 @@ export class Hand extends Observable {
 
   /** Takes up a lesson kit: right tool, washed, loaded. When the learner mixes, only the right tool. */
   take(kit: Kit) {
+    if (this.part === 'handle') this.part = 'full';
     this.pick(kit.tool);
     this.kit = kit;
     if (!this.mixing || isReadyOnly(kit)) {

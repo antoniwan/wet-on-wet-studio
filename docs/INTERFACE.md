@@ -20,7 +20,11 @@ The media query for compact screens is in `css/layout.css`, `css/bench.css` and 
 
 Paintings and New canvas come first, and a line separates them from the buttons for the current canvas (`check_header` in `tests/check.py`). The Paintings button is always there, because it is the way back from a lesson.
 
-**Charcoal** has two parts, Tip and Side, in place of Full, Corner and Edge. Picking it up selects the tip, and the next brush starts with Full. Wash is off, and the palette politely declines it with a message.
+**Charcoal** has two parts, Tip and Side, in place of Full, Corner, Edge and Handle. Picking it up selects the tip, and the next brush starts with Full. Wash is off, and the palette politely declines it with a message.
+
+**Handle** is a fourth part beside Full, Corner and Edge, and only brushes have it. The side view turns the brush around, and the contact view shows one point. The load and the mounds stay as they are, because the paint is at the other end. Another brush, or a lesson step, starts with Full. The eraser of a pen still wipes with the bristles.
+
+**The rag** holds no paint, so Wash is off and the palette says why.
 
 **Dry the paint** is beside Redo, because it acts on the whole canvas and is an undo step. It dries everything at once. If nothing is wet, it says so.
 
@@ -68,7 +72,7 @@ A brush runs dry quietly, and its owner is usually the last to notice. So `ui/lo
 - **With a mouse** it is beside the brush outline (`Stage.brushPlace`) and shows the keys `R` and `W` from `data/keys.ts`. It lets strokes through, moves above the brush where there is no room below, and never leaves the frame.
 - **After a finger or a pen** (`Stage.touched`) there is no brush to stand beside, so it is a Reload button in the canvas, at the bottom. It moves up while a message is shown.
 - **When:** `Hand.ranLow`. The brush is below `NEARLY_EMPTY` (20%) and below half of its last load, because a small load from the corner starts low and deserves a chance.
-- **When not:** during a stroke, during a demo, and after a wash. A washed brush is empty on purpose, and nagging it would be rude. The hand's record in `wow-session` keeps `washed` for that reason.
+- **When not:** during a stroke, during a demo, while the handle scratches (it needs no paint), and after a wash. A washed brush is empty on purpose, and nagging it would be rude. The hand's record in `wow-session` keeps `washed` for that reason.
 
 ## Choosing the paints
 
@@ -79,6 +83,16 @@ A brush runs dry quietly, and its owner is usually the last to notice. So `ui/lo
 - A lesson step loads its mix whatever is on the palette. With "Mix it yourself" on, the line below the palette names a paint of the step that is not set out.
 
 The row of buttons below the palette is as wide as the space for the palette, not as wide as the palette, or a small phone would have no room for the words.
+
+## Labels
+
+Put the pointer on an icon or a tool and its name appears at once. No waiting, no butler. `ui/hover-label.ts` does it, for the whole page, with one element and no list of controls.
+
+- **A new button gets its label by itself.** The label says what a screen reader gets: `aria-label` (the `label` of an `IconButton`) is the name, `aria-description` says what it does, and `aria-keyshortcuts` shows the key. Words already readable on the button are not repeated. Words that the style sheet hides are shown.
+- **Do not use `title` on a control.** The browser would add its own label, late and on top of ours. `check_labels` in `tests/check.py` fails if it finds one, or an icon or tool without a label.
+- The browser does the rest: the Popover API puts the label above everything, also above dialogs, and CSS anchor positioning (`#label` in `css/base.css`) puts it below the control, or above it where there is no room.
+- It opens for a mouse, a touchpad, a pen that hovers, and the keyboard focus. It closes when you press, type or leave. A finger never opens it.
+- Browsers without anchor positioning (before Chrome 129, Safari 26 or Firefox 147) get a normal `title` instead, with the browser's usual wait.
 
 ## Dialogs
 

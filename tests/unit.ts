@@ -23,6 +23,7 @@ import {VARNISHES, type VarnishId} from '../site/src/data/varnish.ts';
 import {
   ABSORPTION,
   Brush,
+  canHold,
   CANVAS_KEY,
   cssColour,
   describeMix,
@@ -356,6 +357,80 @@ export const tests = {
     ok(both < 0.9 * area(one), `${both} of ${area(one)} px are in both marks`);
     ok(area(light) < 0.5 * area(one), `${area(light)} px with light pressure, ${area(one)} with more`);
   },
+  'the rag wipes wet paint off and holds none, and leaves dry paint and varnish alone'() {
+    for (const dry of [false, true]) {
+      const s = new Surface(document.createElement('canvas'), 300, 200, '#ffffff', 0),
+        rag = new Brush('rag'),
+        across = () => {
+          const k = new Stroke(s, rag);
+          k.to(40, 100, 0.9);
+          k.to(260, 100, 0.9);
+        },
+        at = 100 * 300 + 150;
+      if (dry) {
+        s.coat({cad: 1}, 0.4);
+        s.dryOut();
+      }
+      const below = s.flat().colour.slice(at * 3, at * 3 + 3);
+      s.coat({pblue: 1}, 0.4);
+      across();
+      across();
+      ok(s.thick[at] < 0.02 && s.thick[150] > 0.3, `${s.thick[at]} left in the middle, ${s.thick[150]} beside the stroke`);
+      const shows = s.flat().colour.slice(at * 3, at * 3 + 3);
+      ok(
+        below.every((v, k) => Math.abs(v - shows[k]) < 0.5),
+        `below ${below}, now ${shows}`,
+      );
+      ok(rag.clean, 'the rag holds paint');
+      s.dryOut();
+      s.varnish = 'gloss';
+      const {dry: layer} = s;
+      s.span = null;
+      across();
+      rag.dab(s, 150, 100, null, 0.9, 'full');
+      new Brush('one').dab(s, 150, 100, null, 0.9, 'handle');
+      ok(s.dry === layer && s.varnish === 'gloss' && !s.span, 'dry paint or its varnish was changed');
+    }
+  },
+  'a scratch bares the canvas and pushes the paint to both sides, without losing any'() {
+    for (const density of [1, 2]) {
+      const s = new Surface(document.createElement('canvas'), 200, 100, '#ffffff', 0, density);
+      s.recordParts();
+      s.coat({pblue: 1}, 0.3);
+      s.parts!.forEach((_, i, parts) => (parts[i] = i % PARTS.length === PARTS.indexOf('pblue') ? 1 : 0));
+      const total = () => s.thick.reduce((sum, t) => sum + t, 0),
+        before = total(),
+        k = new Stroke(s, new Brush('one'), {part: 'handle'}),
+        height = (y: number) => s.thick[y * density * s.columns + 100 * density];
+      k.to(40, 50, 0.8);
+      k.to(160, 50, 0.8);
+      ok(height(50) < 0.02, `${height(50)} left in the line`);
+      ok(height(47) + height(46) > 0.8 && height(53) + height(54) > 0.8, 'there is no ridge on both sides');
+      ok(Math.abs(total() / before - 1) < 0.002, `${total() / before} of the paint is left`);
+      ok(
+        s.parts!.every(v => v > -1e-6 && v < 1 + 1e-6) && s.colour.every((v, i) => Math.abs(v - ABSORPTION.pblue[i % 3]) < 1e-3),
+        'the paint changed',
+      );
+    }
+  },
+  'every brush scratches with its handle, a large one wider than a small one, and keeps its paint'() {
+    const scratched = (id: ToolId) => {
+      const s = new Surface(document.createElement('canvas'), 200, 100, '#ffffff', 0),
+        b = new Brush(id);
+      s.coat({white: 1}, 0.3);
+      b.fill({pblue: 1}, 1, 0);
+      const {load, colour} = structuredClone(b.snapshot()),
+        k = new Stroke(s, b, {part: 'handle'});
+      k.to(40, 50, 0.8);
+      k.to(160, 50, 0.8);
+      ok(load.every((v, i) => v === b.load[i]) && colour.every((v, i) => v === b.colour[i]), `${id} lost paint or took some up`);
+      return s.thick.filter((v, i) => i % 200 === 100 && v < 0.1).length;
+    };
+    const brushes = keysOf(TOOLS).filter(id => canHold(id, 'handle')),
+      widths = brushes.map(scratched);
+    ok(brushes.every(id => ['flat', 'oval', 'fan'].includes(TOOLS[id].shape)) && brushes.length === 10, brushes.join());
+    ok(scratched('two') > scratched('liner') && Math.min(...widths) > 0, `${brushes}: ${widths} px`);
+  },
   'the soft blender softens an edge on both sides, and carries paint less far than a brush'() {
     const blurred = (id: 'two' | 'blend') => {
       const s = new Surface(document.createElement('canvas'), 400, 200, '#ffffff', 0),
@@ -486,7 +561,10 @@ export const tests = {
     const hand = new Hand({get: () => 0, set() {}} as never);
     hand.pick('fil');
     hand.pick('two');
-    hand.groups = TOOL_GROUPS.map(({name, tools}, i) => ({name, tools: i === 3 ? [] : tools.filter(id => id !== 'fil' && id !== 'round')}));
+    hand.groups = TOOL_GROUPS.map(({name, tools}, i) => ({
+      name,
+      tools: i === 3 ? [] : tools.filter(id => !['fil', 'round', 'rag'].includes(id)),
+    }));
     const press = (group: number, back = false) => (hand.pickFrom(group, back), hand.tool);
     is([press(1), press(1), press(1, true), press(1, true)], ['fan', 'bflat', 'fan', 'angled'], 'tools of the second group');
     is(

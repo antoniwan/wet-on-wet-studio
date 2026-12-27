@@ -100,8 +100,11 @@ export class PointerPainter {
       const {hand} = this.#studio,
         [x, y] = surface.locate(...at(e)),
         press = this.#press(e),
-        held = hand.begin(press);
-      const stroke = new Stroke(surface, eraser ? this.#cleanBrush(hand.tool) : hand.brush, hand);
+        held = hand.begin(press),
+        {angle, part} = hand;
+      const stroke = eraser
+        ? new Stroke(surface, this.#cleanBrush(hand.tool), {angle, part: part === 'handle' ? 'full' : part}) // its hairs wipe
+        : new Stroke(surface, hand.brush, {angle, part});
       stroke.to(x, y, press);
       this.#stroke = {
         stroke,

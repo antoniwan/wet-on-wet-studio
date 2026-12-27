@@ -24,6 +24,8 @@ export const BLADE: Shades = [
 ];
 /** A sponge from light to dark: its raised parts, its body and its pores. */
 export const SPONGE = {light: '#f0d596', body: '#d9b364', pore: '#8a5f26'};
+/** A cotton rag: the cloth, and its folds in the light and in the shadow. */
+export const CLOTH = {light: '#ffffff', body: '#ece7dc', fold: '#a59c8a'};
 /** A stick of charcoal, from its light side to its dark one. */
 export const COAL: Shades = [
   [0, '#4a494c'],

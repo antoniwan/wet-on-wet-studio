@@ -1,6 +1,6 @@
 import type {ToolPart} from '../data/hold.ts';
 import {TOOLS, type ToolId} from '../data/tools.ts';
-import {isStick, type Surface} from '../engine/index.ts';
+import {handleWidth, isStick, type Surface} from '../engine/index.ts';
 import {Observable} from '../observable.ts';
 import type {Studio} from '../studio/studio.ts';
 import {trace, type Trace} from './guides.ts';
@@ -151,7 +151,8 @@ export class Stage {
     g.transform(...layer.surface.lean(x, y), x, y);
     g.rotate(angle);
     g.beginPath();
-    if (tip || T.shape === 'oval' || T.shape === 'sponge') g.ellipse(0, 0, w / 2 + 1, d / 2 + 1, 0, 0, 7);
+    if (part === 'handle') g.arc(0, 0, handleWidth(T) / 2 + 1, 0, 7);
+    else if (tip || T.shape === 'oval' || T.shape === 'sponge' || T.shape === 'cloth') g.ellipse(0, 0, w / 2 + 1, d / 2 + 1, 0, 0, 7);
     else if (T.shape === 'fan' && part !== 'corner') {
       g.moveTo(-w / 2, 11);
       g.quadraticCurveTo(0, -20, w / 2, 11);

@@ -39,7 +39,7 @@ export function Easel({resultShown, onHideResult}: {resultShown: boolean; onHide
         />
         <LoadReminder />
         {zoom.isOn && (
-          <Button id="fit" icon="fit" title="Show the whole canvas" aria-label="Show the whole canvas" onClick={() => zoom.reset()}>
+          <Button id="fit" icon="fit" aria-label="Show the whole canvas" onClick={() => zoom.reset()}>
             {`${Math.round(zoom.scale * 100)}%`}
           </Button>
         )}

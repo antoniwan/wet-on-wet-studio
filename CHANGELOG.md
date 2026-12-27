@@ -2,11 +2,30 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
-## 3.8.0 (2026-12-27)
+## 3.10.0 (2026-12-27)
 
 New:
 
 - A reminder on the canvas when painting has used up most of the paint on the brush. With a mouse it is next to the brush and shows the keys for Reload and Wash. After painting with a finger or a pen it has a Reload button. It is hidden during a stroke and after a wash
+
+## 3.9.0 (2026-12-27)
+
+New:
+
+- Cotton rag, beside the sponge. It wipes wet paint off, down to the canvas or the dry paint, to correct a mistake or to make light areas in a dark layer. Light pressure leaves some paint. Corner wipes a small area, and a tap lifts one uneven patch
+- Handle, beside Full, Corner and Edge, turns a brush around to scratch lines into wet paint with the end of its handle, for example for grass, twigs and hair. The canvas or the dry paint shows in the line, and the paint lies beside it. A larger brush and more pressure make a wider line. The brush keeps its paint. The H key does the same
+- "Cotton rag" and "Scratching" in Help explain them
+
+Changed:
+
+- The key 5 now selects the sponge and the rag
+
+## 3.8.0 (2026-12-27)
+
+New:
+
+- Every icon and tool shows a label as soon as the pointer is on it: its name, what it does and its key. The keyboard focus shows it too. A tap with a finger does not
+- Guides, Finished step, Wash, Reload, Mix it yourself and Reset palette now say what they do in their label
 
 ## 3.7.0 (2026-12-27)
 

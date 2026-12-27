@@ -64,6 +64,11 @@ Every odd thing in this studio has a reason. Some of the reasons are even good. 
 - **MIT license, credited to antoniwan.** The owner's choice.
 - **The documents are whimsical, the studio is not.** The owner asked for both (2026-12-26 and 2026-12-25). The interface, the lessons and the pages in `site/` keep to plain technical language.
 
+## Why the labels are not `title`
+
+- **`title` is the most native label there is, and it makes you wait** about half a second or more. No browser lets a page change that. The owner asked for labels as quick and as native as possible (2026-12-27), so the page only says when, and the browser's own popover and anchor positioning do the where.
+- **The newer `interestfor` attribute was left on the shelf.** It opens a popover on hover without any script, but it needs one popover for every button, and we did not count on it in Safari and Firefox.
+
 ## Things we left out on purpose
 
 After the review: colour matching as a separate exercise, a reference photo, strokes without holding the button, a small mirrored view, notes per painting, and the mouse wheel for pressure (a touchpad would change it by accident).
@@ -97,5 +102,6 @@ It all happened very quickly. The short version, up to 2026-12-26:
 21. **Charcoal and toned canvases**, so that a painting can start with a drawing. Charcoal is stored as a thin film of wet paint and not as a layer of its own: it smudges, dries, undoes and saves like the rest, and older versions can open it.
 22. **Impasto medium**, from the list of what was missing after the full studio plan. It stands beside the clear medium and disagrees with it about everything.
 23. **A bristle flat, an angled brush and a rigger, and a key per group.** Ten number keys were taken, so a key now picks a group and steps through it. Letters were the other idea, but `W`, `R`, `C`, `V` and `Z` already work here, and nobody remembers fourteen letters.
+24. **A rag, and scratching with the brush in your hand.** Claude proposed both, because a painting could only be corrected by adding to it, and the owner said to build all of it. Claude first built the handle as a tool of its own, on the grounds that all handles scratch alike. The owner asked for something realistic and coherent, and real painters do not own a brush without bristles: they turn around the one they are holding. So Handle is a hold, like Corner and Edge. The brush keeps its paint, and a big one scratches wider. The rag never gets dirty: washing a rag is not what anybody came to learn.
 
 From version 1.0.0 on, [CHANGELOG.md](../CHANGELOG.md) tells the story.

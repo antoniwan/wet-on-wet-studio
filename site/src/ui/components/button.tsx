@@ -36,12 +36,12 @@ export function ButtonLink({kind, icon, children, ...rest}: Look & AnchorHTMLAtt
 
 interface IconButtonProps extends Switch, ButtonHTMLAttributes<HTMLButtonElement> {
   icon: IconName;
-  /** What the button does, for screen readers and as a tooltip. */
+  /** What the button does, for screen readers and as the label beside the button (ui/hover-label.ts). `aria-description` and `aria-keyshortcuts` add to it. */
   label: string;
 }
 export function IconButton({icon, label, on, ...rest}: IconButtonProps) {
   return (
-    <button title={label} aria-pressed={on} {...rest} className="icon-button" aria-label={label}>
+    <button aria-pressed={on} {...rest} className="icon-button" aria-label={label}>
       <Icon name={icon} filled={on} />
     </button>
   );

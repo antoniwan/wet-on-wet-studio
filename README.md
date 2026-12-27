@@ -23,6 +23,7 @@ It is free, there is no account, and your paintings stay in your own browser.
 - **Charcoal, and canvases in brown and grey**, for people who like a plan before they ignore it. It smudges. Dry it, and it stops.
 - **Impasto medium**, for strokes that stand up and expect to be noticed.
 - **A natural sponge**, for leaves and foam. It has done no washing-up.
+- **A rag and the wrong end of a brush**, for taking paint off again: wiped lights, scratched grass, second thoughts.
 - **Varnish**, matte, satin or gloss, for the moment you decide it is finished. You may be wrong. There is Undo.
 - **A soft blender**, for clouds, mist and any edge that takes itself too seriously.
 - **Free painting**, for when you want to ignore the teacher.
