@@ -12,7 +12,7 @@ It is meant for a MacBook touchpad, a mouse on Windows 11, and a finger on an iP
 
 **It works, it is public, and it has a version number.** What a visitor finds today:
 
-- **Paint:** ten tools in four groups, eighteen paints and liquid white, on a canvas of 2400 x 1800 pixels, in five sizes. A painting can start with a charcoal drawing, on white, black, brown or grey. Paint can be dried and painted over, also with transparent glazes. Impasto medium makes strokes stand up. Undo and redo.
+- **Paint:** fourteen tools in six groups, eighteen paints and liquid white, on a canvas of 2400 x 1800 pixels, in five sizes. A painting can start with a charcoal drawing, on white, black, brown or grey. Paint can be dried and painted over, also with transparent glazes. Impasto medium makes strokes stand up. Undo and redo.
 - **Palette:** in 3D or flat, with up to 13 paints that the visitor chooses, and it says what each mix is made of.
 - **Lessons:** Mountain lake (10 steps), Evening glow (6), Winter cabin (10), Forest waterfall (11) and Ocean wave (10), with demos, guides, finished-step pictures, remedies and a print page. Free painting besides.
 - **Paintings:** as many as the browser will hold, with names, folders, sorting and picture download. The palette, the brushes and the last undo steps survive a reload.
@@ -32,6 +32,7 @@ How it got here, and why it is the way it is: [docs/DECISIONS.md](docs/DECISIONS
 - **Fresh from the tube:** Ultramarine Blue, Burnt Sienna, Burnt Umber, Quinacridone Magenta and Cerulean Blue, and a choice of which paints are set out, in version 3.6.0. Their colours were tuned by numbers and by eye, not measured from tubes.
 - **Drawing first:** brown and grey canvases, and charcoal that smudges until it is dried. The strength of the charcoal, how easily it smudges and the two tones were chosen by eye on scripted strokes. Nothing new is stored, so older versions open these paintings.
 - **Newest of all:** impasto medium, for thick strokes. It is new in version 3.5.0, and its strength was tuned by eye on scripted strokes. It takes no memory on the canvas and does not change how paintings are saved.
+- **Next in the jar:** a bristle flat, an angled brush and a rigger, and one number key per group of tools instead of one per tool. Their marks were tuned by eye on scripted strokes.
 - **Planned, rules not decided:** two modes with the same paint behaviour and different consequences, for example no undo.
 - **Not started:** everything under "Known weak spots".
 
