@@ -146,7 +146,7 @@ Welcome backstage. The jokes thin out here, because the numbers bite. The code i
 ### Surfaces and sizes
 
 - 50 px is one inch. The canvas is 24 x 18 inches, 1200 x 900 px. Tools, lessons, the pointer and sizes all use px.
-- A `Surface` holds `density` pixels per px in each direction: 2 for the canvas (`CANVAS.density`), so 2400 x 1800 pixels, and 1 for the palette. `width` and `height` are px, `columns` and `rows` are pixels. `mark` takes px. `redraw`, `dirty` and `span` use pixels. The same stroke lays the same amount of paint at every density.
+- A `Surface` holds `density` pixels per px in each direction: 2 for the canvas (`CANVAS.density`), so 2400 x 1800 pixels, and 1 for the palette. `width` and `height` are px, `columns` and `rows` are pixels. `mark` takes px. `redraw`, `dirty` and `span` use pixels. `Brush.touch` marks only the box its bristles reached: every pixel in it is lit again on the next frame and kept in the undo step, so a generous box is a slow brush. The same stroke lays the same amount of paint at every density.
 - `Surface.render` lights the canvas from the top left (`light.ts`, from tables, because it runs for every pixel drawn). It uses the height of the paint averaged over 3 x 3 pixels, plus the woven cloth. The palette has its own light.
 - `Surface.grab` is 7 on the palette, so brushes load faster there than on the canvas.
 

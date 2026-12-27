@@ -52,6 +52,7 @@ const MAX_LOAD = 1.2,
   STICK_PATCHES = 0.24, // how much that differs from place to place
   RUBBED_IN = 0.45, // how much of a thin film a clean brush gets into the hollows of the cloth
   STICK_END = 0.75, // share of half its length where the end of a stick begins, for the drawing of its tip
+  SPARE = 14, // px marked as changed around a contact on the palette, whose picture also depends on paint nearby
   THINS = 0.9; // how thin liquid white and clear medium make paint, by their share of the mix
 
 /** On its edge, a tool touches with this share of its depth. */
@@ -451,7 +452,11 @@ export class Brush {
       DM = this.#dragMedium;
     let thinnerLifted = 0,
       allLifted = 0,
-      allHeld = 0;
+      allHeld = 0,
+      left = Infinity, // the bristles that touched, px
+      top = Infinity,
+      right = -Infinity,
+      bottom = -Infinity;
     const tapDeposit = sponge ? SPONGE_DEPOSIT * (0.7 + 0.3 * press) : (knife ? 0.62 : TAP_DEPOSIT / TAP_CONTACTS) * press,
       blend = knife ? 0.12 : inTap ? 0.16 : 0.85 - thin * 0.45;
 
@@ -485,6 +490,10 @@ export class Brush {
         firstRow = Math.max(0, Math.ceil(py - far)),
         lastRow = Math.min(h - 1, Math.floor(py + far));
       if (firstRow > lastRow || px + far < 0 || px - far > w - 1) continue;
+      left = Math.min(left, atX - rim);
+      top = Math.min(top, atY - rim);
+      right = Math.max(right, atX + rim);
+      bottom = Math.max(bottom, atY + rim);
 
       const load = this.load[i],
         b = i * 3,
@@ -666,7 +675,7 @@ export class Brush {
     }
     // liquid white and clear medium picked up on the palette thin the paint; on the canvas `thin` stays as it was loaded
     if (SP && allLifted) this.thin = (thin * allHeld + THINS * thinnerLifted) / (allHeld + allLifted);
-    const reach = T.width / 2 + T.depth / 2 + 14;
-    surface.mark(x - reach, y - reach, x + reach, y + reach);
+    const spare = SP ? SPARE : 1;
+    if (left < right) surface.mark(left - spare, top - spare, right + spare, bottom + spare);
   }
 }
