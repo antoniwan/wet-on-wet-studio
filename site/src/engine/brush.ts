@@ -18,6 +18,12 @@ const MAX_LOAD = 1.2,
   TAP_DEPOSIT = 0.8, // thickness that a full bristle lays in a tap
   TAP_SHORTEST = 0.35, // the shortest and longest mark of a bristle in a tap, as shares of the whole tap
   TAP_LONGEST = 1.45,
+  SPONGE_CELLS = [13, 5.5, 2.8], // px across the raised parts and pores of the sponge: large, small and fine
+  SPONGE_PORES = 0.42, // share of the sponge's height range that never touches
+  SPONGE_ROUND = 0.16, // how much its middle stands out from its rim
+  SPONGE_TILT = 0.35, // how unevenly the hand presses the sponge, as pressure
+  SPONGE_DEPOSIT = 0.5, // thickness that a full sponge lays in a tap. Pressure changes mostly how many parts touch
+  SPONGE_SOFT = 0.3, // it gives way, so it gets into the cloth better than a brush
   LIQUID_THINS = 0.9; // how thin liquid white makes paint, by its share of the mix
 
 /** On its edge, a tool touches with this share of its depth. */
@@ -133,6 +139,10 @@ export class Brush {
   #placeBristles() {
     const T = this.tool,
       n = T.bristles;
+    if (T.shape === 'sponge') {
+      this.#placeSponge();
+      return;
+    }
     for (let i = 0; i < n; i++) {
       let u = 2 * random() - 1,
         v = 2 * random() - 1;
@@ -151,6 +161,27 @@ export class Brush {
       this.reach[i] = T.shape === 'knife' ? 0 : random() * 0.62 * (T.shape === 'fan' ? 0.7 : 1);
       this.uneven[i] = 0.45 + 1.1 * random();
       this.late[i] = random() - 0.5;
+    }
+  }
+
+  /** Points on the raised parts of an uneven oval. The higher a part, the less pressure it needs. */
+  #placeSponge() {
+    const T = this.tool,
+      [large, small, fine] = SPONGE_CELLS.map(cell => noise(T.width, T.depth, cell)),
+      rim = noise(T.width, T.depth, 18);
+    for (let i = 0; i < T.bristles;) {
+      const u = 2 * random() - 1,
+        v = 2 * random() - 1,
+        at = Math.floor(((v + 1) / 2) * T.depth) * T.width + Math.floor(((u + 1) / 2) * T.width),
+        far = u * u + v * v,
+        low = 1 - (0.25 * large[at] + 0.45 * small[at] + 0.3 * fine[at]) + SPONGE_ROUND * (far - 0.4);
+      if (far > 0.35 + 0.75 * rim[at] || low > 1 - SPONGE_PORES) continue;
+      this.u[i] = (u * T.width) / 2;
+      this.v[i] = (v * T.depth) / 2;
+      this.reach[i] = Math.max(0, (low - 0.25) / (1 - SPONGE_PORES - 0.25)) * 0.95;
+      this.uneven[i] = 0.6 + 0.8 * random();
+      this.late[i] = random() - 0.5;
+      i++;
     }
   }
 
@@ -239,9 +270,15 @@ export class Brush {
     this.dragging.fill(0);
   }
 
-  /** A tap without movement: every bristle that lands makes a short mark, which gets thinner to its end. */
-  dab(surface: Surface, x: number, y: number, angle: number, press: number, part: ToolPart) {
+  /** A tap without movement: every bristle that lands makes a short mark, which gets thinner to its end.
+      @param angle null lets the tool decide: a sponge is turned before every tap, other tools stay level */
+  dab(surface: Surface, x: number, y: number, angle: number | null, press: number, part: ToolPart) {
     const T = this.tool;
+    if (T.shape === 'sponge') {
+      this.#dabSponge(surface, x, y, angle ?? random() * 2 * Math.PI, press, part);
+      return;
+    }
+    angle ??= 0;
     for (let i = 0; i < T.bristles; i++) {
       this.#hit[i] = random() < T.dabHits * (0.55 + press * 0.7) ? 1 : 0;
       this.#splayX[i] = (random() - 0.5) * 5;
@@ -258,6 +295,20 @@ export class Brush {
     }
   }
 
+  /** One press of the sponge, a little harder on one side, so that no two marks are the same. */
+  #dabSponge(surface: Surface, x: number, y: number, angle: number, press: number, part: ToolPart) {
+    const {width, depth, bristles} = this.tool,
+      tiltX = ((random() - 0.5) * 2 * SPONGE_TILT) / (width / 2),
+      tiltY = ((random() - 0.5) * 2 * SPONGE_TILT) / (depth / 2);
+    for (let i = 0; i < bristles; i++) {
+      this.#hit[i] = this.reach[i] <= press + SLACK + tiltX * this.u[i] + tiltY * this.v[i] ? 1 : 0;
+      this.#splayX[i] = (random() - 0.5) * 2;
+      this.#splayY[i] = (random() - 0.5) * 2;
+      this.#tapLength[i] = 0.6 + 0.8 * random(); // here the size of the mark
+    }
+    this.touch(surface, x, y, angle, press, part, {tap: 0});
+  }
+
   /** Does this bristle reach the surface? */
   touches(i: number, press: number, part: ToolPart) {
     return this.reach[i] <= press + SLACK && (part !== 'corner' || this.u[i] >= (this.tool.width / 2) * CORNER_FROM);
@@ -267,11 +318,12 @@ export class Brush {
   touch(surface: Surface, x: number, y: number, angle: number, press: number, part: ToolPart, {tap, share = 1, move}: ContactOptions = {}) {
     const T = this.tool,
       knife = T.shape === 'knife',
+      sponge = T.shape === 'sponge',
       cos = Math.cos(angle),
       sin = Math.sin(angle),
       half = T.width / 2,
       inTap = tap != null,
-      tapShare = knife ? 1 : 4 / TAP_CONTACTS; // the rates for a tap below are for one of four contacts
+      tapShare = knife || sponge ? 1 : 4 / TAP_CONTACTS; // the rates for a tap below are for one of four contacts
     const {columns: w, rows: h, colour: A, thick: H, tooth, breaks, density} = surface,
       pixel = 1 / (density * density), // of a px that one pixel of the surface covers
       centre = (density - 1) / 2;
@@ -283,11 +335,11 @@ export class Brush {
     let liquidLifted = 0,
       allLifted = 0,
       allHeld = 0;
-    const tapDeposit = (knife ? 0.62 : TAP_DEPOSIT / TAP_CONTACTS) * press,
+    const tapDeposit = sponge ? SPONGE_DEPOSIT * (0.7 + 0.3 * press) : (knife ? 0.62 : TAP_DEPOSIT / TAP_CONTACTS) * press,
       blend = knife ? 0.12 : inTap ? 0.16 : 0.85 - thin * 0.45;
 
     for (let i = 0; i < T.bristles; i++) {
-      if (this.reach[i] > press + SLACK) continue;
+      if (this.reach[i] > press + SLACK && !(sponge && inTap)) continue;
       let u = this.u[i],
         v = this.v[i];
       if (part === 'corner') {
@@ -299,7 +351,8 @@ export class Brush {
         if (!this.#hit[i]) continue;
         const along = tap / this.#tapLength[i];
         if (along > 1) continue;
-        if (!knife) rim *= 1.15 - 0.75 * along;
+        if (sponge) rim *= this.#tapLength[i];
+        else if (!knife) rim *= 1.15 - 0.75 * along;
       }
       const atX = x + cos * u - sin * v + (inTap ? this.#splayX[i] : move ? move[0] * this.late[i] : 0),
         atY = y + sin * u + cos * v + (inTap ? this.#splayY[i] : move ? move[1] * this.late[i] : 0),
@@ -319,7 +372,7 @@ export class Brush {
       // never more than all of it: a knife on the palette would otherwise leave less than no paint, and wrong colours
       const pickup = Math.min(
         1,
-        (inTap ? 0.02 * tapShare : share * this.#pickupRate) *
+        (inTap ? (sponge ? T.pickup : 0.02 * tapShare) : share * this.#pickupRate) *
           (surface.grab || 1) *
           (1 - Math.min(1, load * (knife ? 1.4 : 0.95))) *
           (0.4 + press),
@@ -342,7 +395,7 @@ export class Brush {
 
       const load0 = load > 0.004 ? deposit * load : 0,
         gaps = load > 0.03 ? (0.2 + press * 0.8 - this.#edge[i] * 0.45) / 0.55 : Infinity, // where a knife leaves gaps
-        dry = press * 0.8 + thin * 0.5, // cloth higher than this stays bare while it is dry
+        dry = press * 0.8 + thin * 0.5 + (sponge ? SPONGE_SOFT : 0), // cloth higher than this stays bare while it is dry
         firm = knife ? 0 : 1.1 * (1 - thin),
         [b0, b1, b2] = [B[b], B[b + 1], B[b + 2]],
         [d0, d1, d2] = [D[b], D[b + 1], D[b + 2]];

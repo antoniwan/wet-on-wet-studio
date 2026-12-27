@@ -2,6 +2,19 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
+## 2.0.0 (2026-12-27)
+
+New:
+
+- Dry the paint, a button beside Redo. All paint on the canvas dries. New paint goes on top and does not mix with it, and no tool moves it. Undo makes it wet again
+- Natural sponge, key 9, for leaves, foam and clouds. Each tap leaves a mark of separate points, turned differently every time. A clean sponge lifts wet paint
+- Dry paint is saved with the painting, and Undo still works after a reload
+
+Saved paintings:
+
+- Every older painting opens as before, with all its paint wet
+- A painting with dry paint cannot be opened by versions before 2.0.0
+
 ## 1.4.0 (2026-12-27)
 
 Changed:

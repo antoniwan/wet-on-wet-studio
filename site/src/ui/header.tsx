@@ -35,6 +35,14 @@ export function Header({zen, onZen, onUnsaved, onPaintings, onNew, onSave, onHel
       <>
         <IconButton id="undo" icon="undo" label="Undo" disabled={!painting.canUndo || player.playing} onClick={() => studio.undo()} />
         <IconButton id="redo" icon="redo" label="Redo" disabled={!painting.canRedo || player.playing} onClick={() => studio.redo()} />
+        <IconButton
+          id="dry"
+          icon="dry"
+          label="Dry the paint"
+          title="Dry the paint: new paint does not mix with dry paint"
+          disabled={player.playing}
+          onClick={() => studio.dryCanvas()}
+        />
       </>
     ),
     zenButton = (

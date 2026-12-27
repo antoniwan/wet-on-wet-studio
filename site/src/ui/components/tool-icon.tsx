@@ -1,6 +1,6 @@
 import type {ReactNode} from 'react';
 import type {ToolId} from '../../data/tools.ts';
-import {BLADE, GROOVE, STEEL, WOOD, type Shades} from '../tool-colours.ts';
+import {BLADE, GROOVE, SPONGE, STEEL, WOOD, type Shades} from '../tool-colours.ts';
 
 /* Drawings of the tools for the row of brushes, seen from the front with the tip down. The hairs are lines in four
    tones over one filled shape. Their places are chosen once, when the page loads. */
@@ -147,6 +147,30 @@ function Knife({id, half, neck, top}: {id: ToolId; half: number; neck: number; t
   );
 }
 
+/** A natural sponge has no handle. Its outline and its pores are uneven. */
+function Sponge() {
+  const random = sequence(29),
+    outline =
+      'M9 62C3 52 7 42 14 37C16 27 27 22 36 25C45 19 58 24 60 34C68 39 70 51 65 60C66 71 56 80 45 78C36 83 24 81 19 76C12 75 7 69 9 62Z',
+    holes = Array.from({length: 46}, () => {
+      const turn = random() * 2 * Math.PI,
+        far = Math.sqrt(random()) * 0.88;
+      return {x: 37 + Math.cos(turn) * far * 28, y: 52 + Math.sin(turn) * far * 26, r: 0.8 + random() ** 2 * 3.2, tilt: random() * 180};
+    });
+  return (
+    <>
+      <path d={outline} fill={SPONGE.body} />
+      {holes.map(({x, y, r, tilt}, i) => (
+        <g key={i} transform={`translate(${n(x)} ${n(y)}) rotate(${n(tilt)})`}>
+          <ellipse cx="-0.5" cy="-0.6" rx={n(r + 0.9)} ry={n(r * 0.75 + 0.9)} fill={SPONGE.light} />
+          <ellipse rx={n(r)} ry={n(r * 0.75)} fill={SPONGE.pore} />
+        </g>
+      ))}
+      <path d={outline} fill="none" stroke={SPONGE.pore} strokeOpacity="0.5" />
+    </>
+  );
+}
+
 const HAIRS = {
   two: makeHairs({hair: WHITE, top: 40, neck: 30, belly: 31, tip: 32, end: flat, count: 120, seed: 11}),
   one: makeHairs({hair: WHITE, top: 41, neck: 16, belly: 16.5, tip: 17, end: flat, count: 64, seed: 23}),
@@ -201,6 +225,7 @@ const DRAWINGS: Record<ToolId, ReactNode> = {
   ),
   k10: <Knife id="k10" half={25} neck={5} top={36} />,
   k5: <Knife id="k5" half={13} neck={3.5} top={42} />,
+  sponge: <Sponge />,
 };
 
 const stops = (shades: Shades) => shades.map(([at, colour]) => <stop key={at} offset={at} stopColor={colour} />);

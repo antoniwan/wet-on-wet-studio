@@ -1,12 +1,16 @@
 import {DATABASE} from '../data/storage.ts';
 import {CANVAS, type Size} from '../data/canvas.ts';
 import {finished, openDatabase, result, STORES} from './database.ts';
+import type {DryPaint} from '../engine/index.ts';
 import type {Pixels} from '../studio/painting.ts';
-import {pack, toStore, unpack, type StoredPixels} from './packing.ts';
+import {pack, packDry, toStore, unpack, type StoredDry, type StoredPixels} from './packing.ts';
 
 const {records, pixels: paint, pictures} = DATABASE.stores;
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8); // randomUUID needs https
+
+/** Where the dry paint of a painting is, in the same store as its wet paint. */
+const dryKey = (id: string) => `${id}.dry`;
 
 /** Everything about a painting except the paint. A folder is just a name, so an empty one disappears by itself. */
 export interface PaintingRecord {
@@ -33,6 +37,7 @@ export const sizeOf = ({width = CANVAS.width, height = CANVAS.height}: PaintingR
 export class Library {
   #db: IDBDatabase | null = null;
   #records = new Map<string, PaintingRecord>();
+  #dry: {id: string; paint: DryPaint | null} | null = null; // the dry paint that is stored for the painting saved or read last
 
   async open(onBlocked: () => void) {
     this.#db = await openDatabase(onBlocked);
@@ -78,10 +83,15 @@ export class Library {
         if (saved.id !== id) this.#records.set(id, there);
       }
       paintings.put(saved);
-      tx.objectStore(paint).put(toStore(pixels), saved.id);
+      const store = tx.objectStore(paint),
+        {dry} = pixels;
+      store.put(toStore(pixels), saved.id);
+      if (!dry) store.delete(dryKey(saved.id));
+      else if (!there || this.#dry?.id !== saved.id || this.#dry.paint !== dry) store.put(dry satisfies StoredDry, dryKey(saved.id));
       tx.objectStore(pictures).put(picture, saved.id);
     };
     await finished(tx);
+    this.#dry = {id: saved.id, paint: pixels.dry};
     this.#records.set(saved.id, saved);
     return saved;
   }
@@ -106,6 +116,7 @@ export class Library {
   async remove(id: string) {
     const tx = this.#write();
     for (const store of STORES) tx.objectStore(store).delete(id);
+    tx.objectStore(paint).delete(dryKey(id));
     await finished(tx);
     this.#records.delete(id);
   }
@@ -118,8 +129,10 @@ export class Library {
 
   /** The paint of a painting, or null if it is missing or damaged. */
   async pixels(record: PaintingRecord) {
-    const stored = await this.#read<StoredPixels>(paint, record.id);
-    return stored ? unpack(stored, sizeOf(record)) : null;
+    const [stored, dry] = await this.#readPaint(record.id),
+      pixels = stored ? await unpack(stored, sizeOf(record), dry) : null;
+    if (pixels) this.#dry = {id: record.id, paint: pixels.dry};
+    return pixels;
   }
   picture(id: string) {
     return this.#read<string>(pictures, id);
@@ -128,17 +141,25 @@ export class Library {
   /** Packs a painting that was put away, unless it has been painted on again meanwhile. */
   async compact(id: string) {
     const updated = this.get(id)?.updated,
-      pixels = await this.#read<StoredPixels>(paint, id),
-      packed = pixels && !pixels.packed && (await pack(pixels));
-    if (!packed) return;
+      [pixels, dry] = await this.#readPaint(id),
+      packed = pixels && (await pack(pixels)),
+      packedDry = dry && (await packDry(dry));
+    if (!packed && !packedDry) return;
     const tx = this.#write(),
       current: IDBRequest<PaintingRecord | undefined> = tx.objectStore(records).get(id);
     current.onsuccess = () => {
-      if (current.result && current.result.updated === updated) tx.objectStore(paint).put(packed, id);
+      if (current.result?.updated !== updated) return;
+      if (packed) tx.objectStore(paint).put(packed, id);
+      if (packedDry) tx.objectStore(paint).put(packedDry, dryKey(id));
     };
     await finished(tx);
   }
 
+  /** Both in one transaction, so that they belong together. */
+  #readPaint(id: string) {
+    const store = this.#open.transaction(paint).objectStore(paint);
+    return Promise.all([result<StoredPixels | undefined>(store.get(id)), result<StoredDry | undefined>(store.get(dryKey(id)))]);
+  }
   #read<T>(store: string, id: string) {
     return result<T | undefined>(this.#open.transaction(store).objectStore(store).get(id));
   }

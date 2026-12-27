@@ -1,5 +1,5 @@
 import {CANVAS, type Size} from '../data/canvas.ts';
-import {enlarge, fromAbsorbance} from '../engine/index.ts';
+import {enlarge, fromAbsorbance, type DryPaint} from '../engine/index.ts';
 import type {Pixels, UndoStep} from '../studio/painting.ts';
 import type {PaletteState} from '../studio/palette.ts';
 
@@ -29,8 +29,18 @@ export interface PackedPixels extends Format {
   colour: ArrayBuffer;
   thick: ArrayBuffer;
 }
-/** What the database holds. */
-export type StoredPixels = Loose | PackedPixels;
+type Wet = Loose | PackedPixels;
+/** What the database holds. If there is dry paint, the wet paint is one level down, where versions before 2.0.0 do not look:
+    they say that they cannot read the painting, instead of opening it without its dry paint and saving it like that.
+    `packed` is always true here, because those versions pack whatever has none, and would write over the paint. */
+export type StoredPixels = Wet | {packed: true; onDry: Wet};
+
+/** Dry paint is stored beside the wet paint, because it changes seldom. */
+export interface StoredDry {
+  packed?: boolean;
+  colour: Uint16Array | ArrayBuffer;
+  height: Uint16Array | ArrayBuffer;
+}
 
 function steps(values: Float32Array, perUnit: number) {
   const out = new Uint16Array(values.length);
@@ -46,42 +56,58 @@ function plain(values: Uint16Array | Uint8Array, perUnit: number) {
   return out;
 }
 
-export const toStore = ({colour, thick}: Pixels): Loose => ({
-  colour: steps(colour, COLOUR_STEPS),
-  thick: steps(thick, THICK_STEPS),
-  format: FORMAT,
-  density: CANVAS.density,
-});
+export function toStore({colour, thick, dry}: Pixels): StoredPixels {
+  const wet: Loose = {colour: steps(colour, COLOUR_STEPS), thick: steps(thick, THICK_STEPS), format: FORMAT, density: CANVAS.density};
+  return dry ? {packed: true, onDry: wet} : wet;
+}
 
 const canPack = typeof CompressionStream !== 'undefined';
 const pipe = async (data: BlobPart, stream: CompressionStream | DecompressionStream) =>
   new Response(new Blob([data]).stream().pipeThrough(stream)).arrayBuffer();
-const close = (data: Loose['colour']) => pipe(data as Uint16Array<ArrayBuffer>, new CompressionStream('gzip')); // the studio never shares its memory
+const close = (data: Loose['colour'] | ArrayBuffer) => pipe(data as Uint16Array<ArrayBuffer>, new CompressionStream('gzip')); // the studio never shares its memory
 const open = (data: ArrayBuffer) => pipe(data, new DecompressionStream('gzip'));
 
-export async function pack({colour, thick, format, density}: Loose): Promise<PackedPixels | null> {
-  if (!canPack) return null;
-  return {packed: true, colour: await close(colour), thick: await close(thick), format, density};
+/** Null if there is nothing to pack, or if the browser cannot. */
+export async function pack(stored: StoredPixels): Promise<StoredPixels | null> {
+  const wet = 'onDry' in stored ? stored.onDry : stored;
+  if (!canPack || wet.packed) return null;
+  const {colour, thick, format, density} = wet,
+    packed: PackedPixels = {packed: true, colour: await close(colour), thick: await close(thick), format, density};
+  return wet === stored ? packed : {packed: true, onDry: packed};
+}
+export async function packDry({packed, colour, height}: StoredDry): Promise<StoredDry | null> {
+  return !canPack || packed ? null : {packed: true, colour: await close(colour), height: await close(height)};
 }
 
-/** The paint as the canvas needs it, or null if it does not have the size of the painting. */
-export async function unpack(stored: StoredPixels, size: Size): Promise<Pixels | null> {
+/** The paint as the canvas needs it, or null if a part is missing or does not have the size of the painting. */
+export async function unpack(stored: StoredPixels, size: Size, storedDry?: StoredDry): Promise<Pixels | null> {
+  if (!('onDry' in stored)) return unpackWet(stored, size, null);
+  const dry = storedDry && (await unpackDry(storedDry)),
+    pixels = size.width * size.height * CANVAS.density ** 2;
+  return dry && dry.height.length === pixels && dry.colour.length === pixels * 3 ? unpackWet(stored.onDry, size, dry) : null;
+}
+
+async function unpackDry({colour, height}: StoredDry): Promise<DryPaint> {
+  const read = async (data: Uint16Array | ArrayBuffer) => (data instanceof ArrayBuffer ? new Uint16Array(await open(data)) : data);
+  return {colour: await read(colour), height: await read(height)};
+}
+
+async function unpackWet(stored: Wet, size: Size, dry: DryPaint | null): Promise<Pixels | null> {
   const {format, density = 1} = stored,
     Values = stored.density ? Uint16Array : Float32Array,
     read = async (data: ArrayBuffer | Float32Array | Uint16Array) => (data instanceof ArrayBuffer ? new Values(await open(data)) : data),
     [colour, thick] = [await read(stored.colour), await read(stored.thick)];
   if (thick?.length !== size.width * size.height * density ** 2 || colour?.length !== thick.length * 3) return null;
-  let pixels: Pixels = {
+  const pixels = {
     colour: colour instanceof Uint16Array ? plain(colour, COLOUR_STEPS) : format ? colour : colour.map(fromAbsorbance),
     thick: thick instanceof Uint16Array ? plain(thick, THICK_STEPS) : thick,
   };
-  if (density !== CANVAS.density) pixels = enlarge(pixels, size.width * density, CANVAS.density / density);
-  return pixels;
+  return {...(density === CANVAS.density ? pixels : enlarge(pixels, size.width * density, CANVAS.density / density)), dry};
 }
 
 /** An undo step without the brush, stored like a painting but at the size of the stroke. */
-type StepPixels = Omit<UndoStep, 'held' | 'key'>;
-export type StoredStep = Omit<StepPixels, keyof Pixels> & {colour: Uint16Array; thick: Uint16Array};
+type StepPixels = Omit<UndoStep, 'held' | 'key' | 'dry'>;
+export type StoredStep = Omit<StepPixels, 'colour' | 'thick'> & {colour: Uint16Array; thick: Uint16Array};
 
 export const stepPixels = ({x0, y0, w, h, ground, colour, thick}: StepPixels): StoredStep => ({
   ...{x0, y0, w, h, ground},

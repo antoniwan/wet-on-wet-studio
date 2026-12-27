@@ -27,6 +27,7 @@ PIXELS = """() => { const c = document.getElementById('cv'), w = c.width, d = c.
 FRAME = "() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => ok())))"   # the end of a stroke is drawn on the next frame, which can be late in a tab behind another
 RECORDS = """() => new Promise((ok, no) => { const r = indexedDB.open('wow-studio'); r.onerror = no; r.onsuccess = () => {
   const q = r.result.transaction('paintings').objectStore('paintings').getAll(); q.onsuccess = () => { r.result.close(); ok(q.result) } } })"""
+PAINT_KEYS = RECORDS.replace("'paintings'", "'pixels'").replace('getAll', 'getAllKeys')   # sorted by the database
 
 
 class Pixels(list):
@@ -213,6 +214,40 @@ def check_painting(b, url):
     host = "window.claude = {use: async n => n === 'downloads' ? {save: async f => { window.saved = [f.filename, f.data.type, f.data.size] }} : null}"
     p = Page(b, url, before=lambda p: p.context.add_init_script(host))
     p.click('#save'); p.page.wait_for_function('window.saved'); assert p.js('saved[1] === "image/png" && saved[2] > 10000'), 'the host did not receive a picture'
+    p.close()
+
+
+def check_drying(b, url):
+    """Dry paint stays as it is under new strokes. Undo makes it wet again. All of this also after a reload."""
+    p = Page(b, url); m = p.page.mouse; p.dip('one', 'red'); p.stroke(); wet = p.pixels()
+    r = p.page.locator('#cv').bounding_box()
+    def wipe(): p.click('[data-t="two"]'); p.click('#wash'); m.move(r['x'] + 300, r['y'] + 120); m.down(); m.move(r['x'] + 300, r['y'] + 330, steps=10); m.up()
+    far = lambda a, b: max(abs(x - y) / 400 for x, y in zip(a, b))   # mean levels of 255 in a block
+    p.click('#dry'); dry = p.pixels(); assert 'dry' in p.page.inner_text('#say') and far(dry, wet) < 3, 'drying changed the picture'
+    wipe(); assert p.pixels() == dry, 'a clean brush moved dry paint'
+    p.click('#dry'); assert 'no wet paint' in p.page.inner_text('#say')
+    p.click('[data-t="sponge"]'); p.click('[data-c="pblue"]'); m.click(r['x'] + 300, r['y'] + 220); over = p.pixels(); assert over != dry, 'the sponge did not paint'
+    p.page.screenshot(path=OUT / 'drying.png')
+    p.wait(SETTLE + 1500); p.go(); assert p.pixels() == over, 'the painting looks different after a reload'
+    p.click('#undo'); assert p.pixels() == dry, 'undo after a reload did not take the sponge mark back'
+    wipe(); assert p.pixels() == dry, 'the paint was not dry after a reload'
+    [p.click('#undo') for _ in range(3)]; assert p.pixels() == wet, 'undo after a reload did not bring the wet paint back'
+    p.click('#redo'); assert p.pixels() == dry, 'redo after a reload did not dry it'
+    p.wait(SETTLE + 1500); p.go(); p.click('#undo'); assert p.pixels() == wet, 'the wet paint was lost in a second reload'
+    p.click('#redo'); p.wait(SETTLE)
+    one = p.js(RECORDS)[0]['id']; p.new_canvas('black'); p.dip('one', 'white'); p.stroke(); second = p.pixels(); p.click('#dry'); p.wait(SETTLE + 1500)   # the first is packed now
+    assert p.js(PAINT_KEYS) == sorted(k for r in p.js(RECORDS) for k in (r['id'], r['id'] + '.dry')), 'dry paint is not stored once for each painting'
+    two = next(r['id'] for r in p.js(RECORDS) if r['id'] != one); show = lambda id: (p.click('#open'), p.click(f'[data-act="open"][data-id="{id}"]'), p.wait(1500))
+    show(one); assert p.pixels() == dry, 'switching changed a painting with dry paint'
+    wipe(); assert p.pixels() == dry, 'the paint was not dry after switching'
+    show(two); assert far(p.pixels(), second) < 3, 'switching back changed the second painting'
+    p.click('#open'); p.click(f'[data-act="edit"][data-id="{one}"]'); p.click('#delete'); p.click('#ddelete [value="delete"]'); p.wait(700)
+    assert p.js(PAINT_KEYS) == [two, two + '.dry'], 'deleting a painting left its dry paint'
+    p.click('#gclose')
+    p.new_canvas('white'); p.dip('one', 'red'); p.stroke(); wet = p.pixels(); p.click('#dry'); dry = p.pixels(); wipe()   # the clean stroke is a step of its own
+    p.click('#undo'); p.click('#undo'); assert p.pixels() == wet, 'undo did not bring the wet paint back'
+    p.click('#redo'); assert p.pixels() == dry, 'redo did not dry it'
+    p.click('#undo'); wipe(); assert p.pixels() != wet, 'the paint is not wet after undo'
     p.close()
 
 
@@ -803,7 +838,7 @@ def run_checks(source):
     check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
         lessons = [pool.submit(paint_lesson, source, i) for i in range(len(list((ROOT / 'site/src/lessons/demos').glob('*.ts'))))]
-        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_feedback), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
+        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_drying, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_feedback), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
         grids = {}
         for f in lessons: grid, times = f.result(); grids |= grid; print('\n'.join(times))
         if '--accept' in sys.argv: GOLDEN.write_text(json.dumps(grids, separators=(',', ':')) + '\n'); print('recorded a new reference')

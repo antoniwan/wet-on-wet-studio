@@ -32,7 +32,7 @@ import {FOLDERS_FROM, SORT_FROM} from '../site/src/data/paintings.ts';
 import {arrange, plan} from '../site/src/saves/arrange.ts';
 import type {PaintingRecord} from '../site/src/saves/library.ts';
 import {keysOf} from '../site/src/typed.ts';
-import {pack, toStore, unpack} from '../site/src/saves/packing.ts';
+import {pack, packDry, toStore, unpack} from '../site/src/saves/packing.ts';
 
 const is = (got: unknown, want: unknown, what: string) => {
   if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: got ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
@@ -115,6 +115,55 @@ export const tests = {
       k.to(900, 150, 0.5);
       ok(Math.abs(blue() / before - 1) < 0.05, `${id}: ${blue() / before} of the blue is left`);
     }
+  },
+  'dry paint looks the same, and nothing moves it or mixes with it'() {
+    const s = new Surface(document.createElement('canvas'), 300, 200, '#ffffff', 0.05, 2),
+      look = () => {
+        s.render();
+        return s.ctx.getImageData(0, 0, s.columns, s.rows).data;
+      },
+      apart = (a: Uint8ClampedArray, b: Uint8ClampedArray) => a.reduce((most, v, i) => Math.max(most, Math.abs(v - b[i])), 0);
+    s.coat({liquid: 1}, 0.2);
+    const blue = new Brush('one');
+    blue.fill({pblue: 1, white: 2});
+    const across = (b: Brush, y: number) => {
+      const k = new Stroke(s, b);
+      k.to(40, y, 0.7);
+      k.to(260, y, 0.7);
+    };
+    across(blue, 100);
+    const wet = look();
+    s.dryOut();
+    const dry = look();
+    ok(!s.wet && apart(wet, dry) <= 12, `drying changed the picture by ${apart(wet, dry)}`);
+    for (const id of ['two', 'k10', 'sponge'] as const) {
+      const b = new Brush(id);
+      across(b, 100);
+      b.dab(s, 150, 100, null, 0.8, 'full');
+      ok(b.clean, `${id} took up dry paint`);
+    }
+    is(apart(dry, look()), 0, 'clean tools changed dry paint');
+    const yellow = new Brush('one');
+    yellow.fill({cad: 1});
+    across(yellow, 100);
+    const [r, g, b] = yellow.averageColour()!.map((v, k) => v - ABSORPTION.cad[k]);
+    ok(Math.abs(r) + Math.abs(g) + Math.abs(b) < 1e-3, 'yellow took up dry blue');
+    s.clear();
+    ok(!s.dry, 'a cleared canvas has dry paint');
+  },
+  'no two taps of the sponge are the same, and pressure fills them'() {
+    const tap = (b: Brush, press: number) => {
+      const s = new Surface(document.createElement('canvas'), 160, 160, '#ffffff', 0);
+      b.fill({red: 1});
+      b.dab(s, 80, 80, null, press, 'full');
+      return s.thick.map(t => (t > 0 ? 1 : 0));
+    };
+    const b = new Brush('sponge'),
+      [one, two, light] = [tap(b, 0.6), tap(b, 0.6), tap(b, 0.2)],
+      area = (a: Float32Array) => a.reduce((sum, v) => sum + v, 0),
+      both = one.reduce((sum, v, i) => sum + v * two[i], 0);
+    ok(both < 0.9 * area(one), `${both} of ${area(one)} px are in both marks`);
+    ok(area(light) < 0.5 * area(one), `${area(light)} px with light pressure, ${area(one)} with more`);
   },
   'white lightens'() {
     ok(rgb(mix({red: 1, white: 3}))[1] > rgb(ABSORPTION.red)[1], 'white did not lighten red');
@@ -404,6 +453,7 @@ export const tests = {
       from = {
         colour: Float32Array.from({length: pixels * 3}, () => Math.random() * 13.4),
         thick: Float32Array.from({length: pixels}, () => Math.random() * 2.3),
+        dry: null,
       };
     const packed = await pack(toStore(from));
     ok(packed, 'this browser cannot pack');
@@ -416,6 +466,35 @@ export const tests = {
         'values changed',
       );
       is(await unpack(stored, {width: 9, height: 5}), null, 'paint of the wrong size');
+    }
+  },
+  async 'dry paint comes back exactly, and a painting without its dry paint is not opened'() {
+    const size = {width: 10, height: 5},
+      pixels = size.width * size.height * canvas.CANVAS.density ** 2,
+      dry = {
+        colour: Uint16Array.from({length: pixels * 3}, () => Math.random() * 65535),
+        height: Uint16Array.from({length: pixels}, () => Math.random() * 65535),
+      },
+      stored = toStore({colour: new Float32Array(pixels * 3).fill(2), thick: new Float32Array(pixels).fill(0.5), dry}),
+      [packed, packedDry] = [await pack(stored), await packDry(dry)];
+    ok(packed && packedDry, 'this browser cannot pack');
+    is(await pack(packed), null, 'packed twice');
+    is(await packDry(packedDry), null, 'dry paint packed twice');
+    for (const [wet, layer] of [
+      [stored, dry],
+      [packed, packedDry],
+    ] as const) {
+      const back = await unpack(wet, size, layer);
+      ok(back?.dry, 'it was not read');
+      ok(back.dry.colour.every((v, i) => v === dry.colour[i]) && back.dry.height.every((v, i) => v === dry.height[i]), 'dry paint changed');
+      ok(
+        back.thick.every(t => Math.abs(t - 0.5) < 1e-4),
+        'wet paint changed',
+      );
+      is(await unpack(wet, size), null, 'opened without its dry paint');
+      is(await unpack(wet, size, {colour: dry.colour, height: dry.height.subarray(1)}), null, 'dry paint of the wrong size');
+      // what versions before 2.0.0 look at: they refuse paint without `thick`, and pack paint without `packed`
+      ok(!('thick' in wet) && wet.packed, 'an older version would open it, or write over it');
     }
   },
 };

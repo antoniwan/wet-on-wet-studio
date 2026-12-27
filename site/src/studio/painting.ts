@@ -1,15 +1,16 @@
 import {CANVAS, STARTS, type Size, type StartKey} from '../data/canvas.ts';
-import {Surface} from '../engine/index.ts';
+import {Surface, type DryPaint} from '../engine/index.ts';
 import {Observable} from '../observable.ts';
 import type {Held} from './hand.ts';
 
 const UNDO_BYTES = 220e6,
   UNDO_MIN = 3; // drop old steps past this much memory, but always keep a few
 
-/** The wet paint of a whole canvas. */
+/** The paint of a canvas or a part of it: the wet paint, and the dry paint under the whole canvas. */
 export interface Pixels {
   colour: Float32Array;
   thick: Float32Array;
+  dry: DryPaint | null;
 }
 interface Area {
   x0: number;
@@ -23,6 +24,9 @@ export interface UndoStep extends Area, Pixels {
   ground: string;
   held: Held | null;
 }
+
+/** Without dry paint, because steps share it. */
+const bytesOf = ({w, h}: UndoStep) => w * h * 16;
 
 const newKey = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 
@@ -41,7 +45,12 @@ export class Painting extends Observable {
   constructor(element: HTMLCanvasElement) {
     super();
     this.surface = new Surface(element, CANVAS.width, CANVAS.height, CANVAS.ground, CANVAS.weave, CANVAS.density);
-    this.settled = {colour: new Float32Array(this.surface.colour), thick: new Float32Array(this.surface.thick), ground: this.ground};
+    this.settled = {
+      colour: new Float32Array(this.surface.colour),
+      thick: new Float32Array(this.surface.thick),
+      ground: this.ground,
+      dry: null,
+    };
   }
 
   /** Lessons are drawn for one size only. */
@@ -59,6 +68,16 @@ export class Painting extends Observable {
   /** Is there paint that has not been committed or cancelled yet? */
   get unsettled() {
     return this.surface.span != null;
+  }
+
+  /** Dries all paint, as one undo step. False if none is wet. */
+  dryOut() {
+    const S = this.surface;
+    if (!S.wet) return false;
+    S.dryOut();
+    S.span = [0, 0, S.columns, S.rows];
+    this.commit();
+    return true;
   }
 
   /** The canvas as a data URL. Not toBlob: it can stall here. */
@@ -98,9 +117,10 @@ export class Painting extends Observable {
   }
 
   /** Replaces everything with saved pixels, also with an empty history. */
-  load({colour, thick, ground, touched, width, height}: Pixels & Size & {ground: string; touched: boolean}) {
+  load({colour, thick, dry, ground, touched, width, height}: Pixels & Size & {ground: string; touched: boolean}) {
     this.surface.resize(width, height);
     this.#setGround(ground);
+    this.surface.dry = dry;
     this.surface.colour.set(colour);
     this.surface.thick.set(thick);
     this.#settleAll(touched);
@@ -123,7 +143,7 @@ export class Painting extends Observable {
     const S = this.surface,
       box = S.span;
     S.span = null;
-    if (!box && this.settled.ground === this.ground) return;
+    if (!box && this.settled.ground === this.ground && this.settled.dry === S.dry) return;
     const [x0, y0, x1, y1] = box || [0, 0, 1, 1],
       w = x1 - x0,
       h = y1 - y0;
@@ -136,6 +156,7 @@ export class Painting extends Observable {
       colour: new Float32Array(w * h * 3),
       thick: new Float32Array(w * h),
       ground: this.settled.ground,
+      dry: this.settled.dry,
       held,
     };
     this.#eachRow(step, (from, to, at) => {
@@ -144,12 +165,13 @@ export class Painting extends Observable {
       this.#settleRow(from, to);
     });
     this.settled.ground = this.ground;
+    this.settled.dry = S.dry;
     this.#undo.push(step);
     this.#redo.length = 0;
-    let bytes = this.#undo.reduce((sum, s) => sum + s.w * s.h * 16, 0);
+    let bytes = this.#undo.reduce((sum, s) => sum + bytesOf(s), 0);
     while (this.#undo.length > UNDO_MIN && bytes > UNDO_BYTES) {
       const s = this.#undo.shift()!;
-      bytes -= s.w * s.h * 16;
+      bytes -= bytesOf(s);
     }
     this.touched = true;
     this.notify();
@@ -164,6 +186,7 @@ export class Painting extends Observable {
       S.colour.set(this.settled.colour.subarray(from * 3, to * 3), from * 3);
       S.thick.set(this.settled.thick.subarray(from, to), from);
     });
+    S.dry = this.settled.dry;
     S.redraw([x0, y0, x1, y1]);
     S.span = null;
   }
@@ -194,6 +217,9 @@ export class Painting extends Observable {
     if (step.ground !== ground) this.#setGround(step.ground);
     this.settled.ground = step.ground;
     step.ground = ground;
+    S.dry = step.dry;
+    step.dry = this.settled.dry;
+    this.settled.dry = S.dry;
     step.key = newKey();
     S.redraw([x0, y0, x0 + w, y0 + h]);
     S.span = null;
@@ -222,6 +248,7 @@ export class Painting extends Observable {
     this.settled.colour.set(colour);
     this.settled.thick.set(thick);
     this.settled.ground = this.ground;
+    this.settled.dry = this.surface.dry;
     this.surface.span = null;
     this.#undo.length = this.#redo.length = 0;
     this.touched = touched;

@@ -138,7 +138,7 @@ export class Keeper extends Observable implements PaintingKeeper {
     if (!this.ready) return false;
     this.#dirty = false;
     const {painting} = this,
-      {colour, thick, ground} = painting.settled,
+      {colour, thick, dry, ground} = painting.settled,
       {width, height} = painting.surface;
     const seen = this.#seen;
     let record: PaintingRecord = {
@@ -152,7 +152,7 @@ export class Keeper extends Observable implements PaintingKeeper {
       blank: !painting.touched,
     };
     const {id} = record,
-      write = () => this.library.save(record, {colour, thick}, this.#picture(), seen);
+      write = () => this.library.save(record, {colour, thick, dry}, this.#picture(), seen);
     this.#writing = true;
     try {
       record = await write().catch(async e => {
