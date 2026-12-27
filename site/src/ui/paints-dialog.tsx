@@ -102,7 +102,7 @@ export function PaintsDialog({onClose}: {onClose: () => void}) {
             <div className="chosen">
               <Strip paints={chosen} />
               <span id="chosen" aria-live="polite">
-                {chosen.length} of {MOST_PAINTS} chosen
+                {chosen.length} of {MOST_PAINTS} chosen{full && view === 'paints' && '. Clear one to choose another.'}
               </span>
             </div>
             <Button type="button" disabled={!chosen.length} onClick={() => setName('')}>
@@ -182,10 +182,7 @@ export function PaintsDialog({onClose}: {onClose: () => void}) {
         </>
       ) : (
         <>
-          <p>
-            Each swatch shows the paint alone and mixed with white.
-            {full && ` ${MOST_PAINTS} paints are chosen. Clear one to choose another.`}
-          </p>
+          <p>Each swatch shows the paint alone and mixed with white.</p>
           {SHELVES.map(shelf => (
             <fieldset key={shelf.name} className="options rows paints">
               <legend>{shelf.name}</legend>

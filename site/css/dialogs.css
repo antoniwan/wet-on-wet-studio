@@ -621,6 +621,13 @@ input.folder:focus {
   opacity: 0.5;
   cursor: default;
 }
+/* a swatch keeps its colour, also when no more paints can be chosen */
+.options.paints label:has(input:disabled) {
+  opacity: 1;
+}
+.options.paints label:has(input:disabled) > span {
+  opacity: 0.6;
+}
 .swatch {
   display: flex;
   width: 44px;
