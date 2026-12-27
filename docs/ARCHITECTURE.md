@@ -95,7 +95,7 @@ The pantry. `site/src/data/` holds values and their types only: no functions, no
 |---|---|
 | `canvas.ts` | Scale and sizes of the canvas, and the surfaces to begin with, with the words of the start screen |
 | `paints.ts` | Names and colours of the paints and of liquid white |
-| `palette.ts` | Size of the palette and the places of the piles |
+| `palette.ts` | Size of the palette, the order of the paints on it, how many fit, and which are set out at first |
 | `tools.ts` | Physical values and name of each tool, and `TOOL_GROUPS`, the groups and order in which every list shows them |
 | `hold.ts` | Parts of a tool, and the limits and steps of pressure and angle |
 | `keys.ts` | Keyboard shortcuts and their Help text |
@@ -105,7 +105,7 @@ The pantry. `site/src/data/` holds values and their types only: no functions, no
 | `version.ts` | The version, read from `package.json`, and the address of the changelog |
 | `lessons/` | Texts, kits, holds and guides of each lesson, free painting, and the list of supplies |
 
-- Order matters. `PAINTS` sets the order in which mixes are recorded, and the order inside a mix sets the order in which it is added up. Changing either can change the paint slightly. The order inside `TOOLS` does not matter: `TOOL_GROUPS` sets the order everywhere, from wide to narrow in each group, and `GROUP_KEYS` gives each group a number key by its place. `Hand.groups` is what the row and the keys use: the same groups, with all tools or only some. An empty group is not drawn, and the keys of the others stay.
+- Order matters. `PARTS` in `engine/colour.ts` sets the order in which mixes are recorded, and the order inside a mix sets the order in which it is added up. Changing either can change the paint slightly. The order inside `TOOLS` does not matter: `TOOL_GROUPS` sets the order everywhere, from wide to narrow in each group, and `GROUP_KEYS` gives each group a number key by its place. `Hand.groups` is what the row and the keys use: the same groups, with all tools or only some. An empty group is not drawn, and the keys of the others stay.
 - A step's `actions` are its instructions in order, and `check` says what the canvas should look like before the next step. They must name what the demo does and a learner cannot guess: where to paint, how many rows, when to reload or wash the brush. The guides must cover the area that the demo paints.
 - A demo is code, so it is in `lessons/demos/`. `lessons/index.ts` joins it to its step by the step's `id`.
 - A number that only one calculation uses stays beside that calculation, for example how fast a shadow falls in `relief.ts`.
@@ -147,7 +147,7 @@ IndexedDB `wow-session`, version 1, is written by `Session` (`saves/session.ts`)
 | Store | Key | Value |
 |---|---|---|
 | `state` | `now` | The tool, settings and paint of each brush, the lesson and step, the keys of the undo steps in order, and the painting they belong to |
-| `state` | `palette` | Colour, thickness and shares of the palette, about 8 MB |
+| `state` | `palette` | Colour, thickness and shares of the palette, about 10 MB, and `paints`, the list of paints that were set out (missing before 3.6.0) |
 | `steps` | key of the step | One undo step: its rectangle of paint, the brush before and after, and the key of the dry paint under it |
 | `steps` | key of the dry paint | Dry paint that a step needs and that is not on the canvas now, once for all steps that share it |
 
@@ -155,7 +155,7 @@ IndexedDB `wow-session`, version 1, is written by `Session` (`saves/session.ts`)
 - Undo steps are used again only if the open painting is the stored one, with the same `updated` time. A step gets a new `key` when it is undone or redone, because it then holds the other side of the change.
 - With two tabs, the one used last decides what the next visit starts with.
 
-localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself), `wow-palette3d` (palette in 3D), `wow-current` (open painting), `wow-panels` (which panels are open), `wow-view` (sorting and grouping).
+localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself), `wow-palette3d` (palette in 3D), `wow-paints` (paints set out), `wow-current` (open painting), `wow-panels` (which panels are open), `wow-view` (sorting and grouping).
 
 - `saves/packing.ts` stores each value in two bytes, in steps too small to see, with `format: 'absorption'` and the `density`. Older paintings hold plain numbers at one pixel per px, and the oldest have no `format` and hold absorbance. They are converted when opened: `enlarge.ts` doubles them, so they look the same but not sharper. Versions of the site from before `density` cannot open the new paintings, so do not roll back past it.
 - Dry paint has its own key because it changes seldom: `Library` writes 35 MB when you dry the canvas, and not again after every stroke. The wet and the dry paint are always written and read in one transaction. If the dry paint is missing, the painting is not opened, because it would look wrong and then be saved like that.
@@ -164,6 +164,8 @@ localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself)
 - Since 3.1.0 the brushes in `wow-session` are stored as `holding`, and `hand` from older versions is still read. The older versions showed an empty page when the stored brush was a tool they had never met. Now they find nothing, shrug, and start with clean brushes and no undo steps. From 3.1.0 on, a strange tool is skipped.
 - A version before 3.2.0 shows a varnished painting without varnish, and leaves the varnish in the record when it paints on it. So varnish on a painting with wet paint is ignored when it is opened.
 - Brushes and the palette in `wow-session` that were stored before clear medium existed are widened when read. Such a palette gets a pile of medium, in place of whatever was mixed at that spot. Impasto medium arrives the same way. An older version cannot read the longer mixes and starts with clean brushes, a new palette and no undo steps. The paintings themselves are safe.
+- `wow-paints` decides which paints are set out. If the stored palette has others, for example because a second tab changed them, its mixes are kept and the piles are replaced.
+- A version before 3.6.0 cannot read brushes and palettes stored with the five newer paints. It starts with clean brushes, a new palette and no undo steps. Paintings are not affected.
 - Version 1 held one painting in store `s`, key `cv`. The upgrade in `database.ts` moves it in as the first painting, in one transaction.
 - `Keeper` saves 0.9 s after the last change, when the page is hidden, and before switching. If a save fails, it shows a message and does not switch. If a painting cannot be opened, the one on the canvas stays open.
 - While `Keeper.busy` is true, paintings are being switched, and `Studio` ignores undo, demos and changes of lesson or step.
@@ -204,7 +206,7 @@ Nobody builds on this code, but people keep paintings made with it. So the numbe
 ## How to
 
 - **Add a lesson:** write its texts in a file like `data/lessons/dusk.ts` and list it in `data/lessons/index.ts`. Write its demos in a file like `lessons/demos/dusk.ts`, with the same step ids, and list them in `lessons/index.ts`. `lessons/demo.ts` has building blocks that several demos use, such as `band`, `crossSky`, `crosses`, `taper`, `halves`, `evergreen` and `bush`. Add a picture in `site/public/images/`, then run `tests/check.py --accept` once the images look right. That also writes the pictures of the finished steps to `site/public/images/steps/`. `data/lessons/common.ts` describes the fields of a step. `print.html` prints any lesson from the same data.
-- **Add a paint:** add it at the end of `PAINTS` in `data/paints.ts`, and give it a place in `rows` in `data/palette.ts`. Both rows are full, so also change `first` and `apart` there and the width of the names in `css/bench.css`. Piles must be more than 80 px apart, because a tap reaches 40 px.
+- **Add a paint:** add it at the end of `PAINTS` in `data/paints.ts`, give it a place in `rows` in `data/palette.ts`, which is its place on the palette and in the Paints dialog, and add its key at the end of `PARTS` in `engine/colour.ts`. Piles must be more than 80 px apart, because a tap reaches 40 px, so 7 in a row is the most.
 - **Add a component:** write it in `ui/`, or in `ui/components/` if more than one part of the page uses it. Give it what it needs as props, or let it watch state with `useStudio()` and `useWatch()`. Its styles go in `site/css/`, with the colours from `tokens.css`.
 - **Add a canvas size:** add it to `SIZES` in `data/canvas.ts`. Removing one does not affect saved paintings, because each keeps its own width and height.
 - **Change stored data:** raise `version` in `data/storage.ts` and add a block to `upgrade` in `saves/database.ts`. Never drop a store before its data has moved. This is a new major version. Add a check like `check_upgrade`.
@@ -231,6 +233,7 @@ The inspector. `tests/check.py` builds the site and then runs everything in Chro
 - painting, undo, demos and downloads; loading and mixing on the palette, pressure and angle; saving, switching, deleting and folders; one painting in two tabs; the upgrade from version 1; touch; the layout at four phone and tablet sizes and five computer sizes; closed panels and zen mode at the same sizes; the start screen, and paintings of every canvas size
 - failed, slow and blocked storage, and paintings deleted in another tab; room for the mix beside Wash at six window sizes
 - trying a stroke again after undo, undo during a stroke, palette restore, changing lessons, mixing a step's colour, pausing a demo, keyboard focus, a failed save, and the print page
+- choosing paints: the limit, closing without a change, restoring, a reload, and the paints of a lesson
 - the palette in 3D at five window sizes: names, taps on piles, strokes, reset, changing to the flat view and back, and a lost graphics processor. It runs on slow software drawing, so it says nothing about speed. All other checks run without 3D
 - the palette, the brushes and undo after a reload, also with full or blocked storage; painting the previous steps with and without the learner's paint; zoom with two fingers and the wheel; pen, palm and eraser, with simulated events
 - the feedback dialog: the address it opens, the text it keeps, and its messages. GitHub itself is not contacted

@@ -519,3 +519,31 @@ input.folder:focus {
     flex-wrap: wrap;
   }
 }
+/* ui/paints-dialog.tsx: a list of paints with a swatch */
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.options.paints {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.options.paints label {
+  gap: 10px;
+  min-height: 48px;
+}
+.options label:has(input:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+.swatch {
+  display: flex;
+  width: 44px;
+  height: 30px;
+  border: 1px solid var(--paint-edge);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.swatch i {
+  flex: 1;
+}

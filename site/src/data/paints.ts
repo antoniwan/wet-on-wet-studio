@@ -1,4 +1,4 @@
-/* The paints. Their order is the order in which mixes are recorded and paints are printed. */
+/* The paints. Their order is the order in which paints are printed. PALETTE.rows has the order on the palette. */
 export interface Paint {
   name: string;
   hex: string;
@@ -18,6 +18,11 @@ export const PAINTS = {
   ochre: {name: 'Yellow Ochre', hex: '#b9832e'},
   sap: {name: 'Sap Green', hex: '#2d3d0e'},
   pgreen: {name: 'Phthalo Green', hex: '#063a30'},
+  ultra: {name: 'Ultramarine Blue', hex: '#161f70'},
+  bsienna: {name: 'Burnt Sienna', hex: '#7a341e'},
+  umber: {name: 'Burnt Umber', hex: '#3e2a1b'},
+  magenta: {name: 'Quinacridone Magenta', hex: '#7f0f42'},
+  cerulean: {name: 'Cerulean Blue', hex: '#2069a2'},
 } satisfies Record<string, Paint>;
 export type PaintKey = keyof typeof PAINTS;
 

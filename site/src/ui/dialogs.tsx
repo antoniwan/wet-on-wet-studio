@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {SHORTCUTS} from '../data/keys.ts';
 import {CLEAR_MEDIUM, IMPASTO_MEDIUM, PAINTS} from '../data/paints.ts';
+import {MOST_PAINTS} from '../data/palette.ts';
 import type {DemoLesson} from '../lessons/demo.ts';
 import {CHANGES, VERSION} from '../data/version.ts';
 import {TOOLS} from '../data/tools.ts';
@@ -42,6 +43,13 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
             Drag the brush across the palette. The height of the paint is its amount: it gets lower as you take paint from it. A pile that
             runs low is filled up. With Corner selected, a tap takes a small amount, for strong paints. After Reset palette, Restore palette
             brings the old mixes back until you use the palette again.
+          </dd>
+        </div>
+        <div>
+          <dt>Paints</dt>
+          <dd>
+            The Paints button below the palette lists all paints. Choose up to {MOST_PAINTS} to set out. With fewer paints, the piles stand
+            further apart. Lesson steps load their mixes also when a paint is not set out.
           </dd>
         </div>
         <div>

@@ -1,4 +1,6 @@
 import type {Group, Sort} from './paintings.ts';
+import type {PaintKey} from './paints.ts';
+import {PALETTE} from './palette.ts';
 
 /* Names under which everything is kept in the browser. Paintings are already saved under them: to change one, move the
    saved data too (see "Storage" in docs/ARCHITECTURE.md). site/privacy.html describes them to visitors. */
@@ -36,6 +38,8 @@ export interface Settings {
   mix: boolean;
   /** show the palette in 3D, where the browser can */
   palette3d: boolean;
+  /** the paints set out on the palette */
+  paints: PaintKey[];
   /** id of the open painting */
   current: string | null;
   /** which panels beside the canvas are open, on wide screens */
@@ -51,6 +55,7 @@ export const SETTINGS: Settings = {
   press: 50,
   mix: false,
   palette3d: true,
+  paints: PALETTE.standard,
   current: null,
   panels: {lesson: true, brush: true},
   view: {},
