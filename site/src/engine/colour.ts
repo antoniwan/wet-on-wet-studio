@@ -52,10 +52,17 @@ export const DEPTH = Float32Array.from({length: DEPTH_SIZE + 1}, (_, i) => -Math
 export const cssColour = (a: RgbLike) => 'rgb(' + [0, 1, 2].map(i => Math.round(255 * toSrgb(reflection(a[i])))).join(',') + ')';
 
 /** Every paint that a mix can hold, in a fixed order, and paint lifted from the canvas, whose own mix is not recorded. A mix
-    is stored as one share per entry. Add new entries at the end: see currentParts. */
+    is stored as one share per entry, so the places are fixed: add new entries at the end, whatever the order of PAINTS. See
+    currentParts. */
 export const CANVAS_KEY = 'canvas';
 export type PartKey = MixKey | typeof CANVAS_KEY;
-export const PARTS: PartKey[] = [...keysOf(PAINTS), LIQUID, CANVAS_KEY, MEDIUM];
+export const PARTS: PartKey[] = [
+  ...(['white', 'pblue', 'prus', 'black', 'vandyke', 'sienna', 'crimson', 'red', 'indian', 'cad', 'ochre', 'sap', 'pgreen'] as const),
+  LIQUID,
+  CANVAS_KEY,
+  MEDIUM, // since version 3.0.0
+  ...(['ultra', 'bsienna', 'umber', 'magenta', 'cerulean'] as const), // since version 3.4.0
+];
 export const CANVAS_PART = PARTS.indexOf(CANVAS_KEY);
 export const LIQUID_PART = PARTS.indexOf(LIQUID);
 export const MEDIUM_PART = PARTS.indexOf(MEDIUM);

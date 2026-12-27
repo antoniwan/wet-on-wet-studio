@@ -1,4 +1,6 @@
 import {CANVAS, type Size} from '../data/canvas.ts';
+import type {PaintKey} from '../data/paints.ts';
+import {PALETTE} from '../data/palette.ts';
 import {VARNISHES, type VarnishId} from '../data/varnish.ts';
 import {currentParts, enlarge, fromAbsorbance, type DryPaint} from '../engine/index.ts';
 import type {Pixels, UndoStep} from '../studio/painting.ts';
@@ -151,19 +153,22 @@ export interface StoredPalette {
   colour: Uint16Array;
   thick: Uint16Array;
   parts: Uint8Array;
+  paints?: readonly PaintKey[]; // missing before version 3.4.0
 }
 function shares(parts: Float32Array) {
   const out = new Uint8Array(parts.length); // a loop, because Uint8Array.from is ten times slower
   for (let i = 0; i < parts.length; i++) out[i] = parts[i] * PART_STEPS + 0.5;
   return out;
 }
-export const packPalette = ({colour, thick, parts}: PaletteState): StoredPalette => ({
+export const packPalette = ({colour, thick, parts, paints}: PaletteState): StoredPalette => ({
   colour: steps(colour, COLOUR_STEPS),
   thick: steps(thick, PILE_STEPS),
   parts: shares(parts),
+  paints,
 });
-export const unpackPalette = ({colour, thick, parts}: StoredPalette): PaletteState => ({
+export const unpackPalette = ({colour, thick, parts, paints = PALETTE.standard}: StoredPalette): PaletteState => ({
   colour: plain(colour, COLOUR_STEPS),
   thick: plain(thick, PILE_STEPS),
   parts: currentParts(plain(parts, PART_STEPS), thick.length),
+  paints,
 });

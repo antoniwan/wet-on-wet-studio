@@ -312,6 +312,25 @@ def check_saves(b, url):
     p.close()
 
 
+def check_paints(b, url):
+    """The paints on the palette are chosen in a dialog, also for a lesson, and are there again after a reload."""
+    p = Page(b, url); set_out = lambda: (p.click('#dpaints [value="set"]'), p.wait(300)); out = lambda: p.js("[...document.querySelectorAll('#names button')].map(e => e.dataset.c)"); standard = out(); assert len(standard) == 15 and 'ultra' not in standard, standard
+    p.dip('one', 'red'); p.click('#paints'); assert p.page.is_disabled('#dpaints [name="ultra"]') and '13 of 13' in p.page.inner_text('#dpaints legend'), 'more paints can be chosen than there is room for'
+    for c in ('prus', 'sienna'): p.page.uncheck(f'#dpaints [name="{c}"]')
+    for c in ('ultra', 'bsienna'): p.page.check(f'#dpaints [name="{c}"]')
+    p.page.screenshot(path=OUT / 'paints-dialog.png'); p.click('#dpaints .icon-button'); assert out() == standard, 'closing the dialog changed the palette'
+    p.click('#paints'); p.click('#dpaints .presets button:first-child'); [p.page.uncheck(f'#dpaints [name="{c}"]') for c in ('prus', 'sienna')]; [p.page.check(f'#dpaints [name="{c}"]') for c in ('ultra', 'bsienna')]; set_out()
+    chosen = out(); assert len(chosen) == 15 and {'ultra', 'bsienna'} < set(chosen) and 'prus' not in chosen, chosen
+    p.click('#scrape'); assert out() == standard, 'the previous paints did not come back'
+    p.click('#paints'); p.page.uncheck('#dpaints [name="prus"]'); p.page.check('#dpaints [name="ultra"]'); set_out()
+    p.click('#wash'); p.click('[data-c="ultra"]'); p.wait(100); assert p.page.get_attribute('#mix', 'title') == 'Ultramarine Blue 100%'; p.stroke(); p.wait(100)
+    p.click('#paints'); [p.page.uncheck(f'#dpaints [name="{c}"]') for c in out() if c not in ('liquid', 'medium', 'white', 'red')]; p.page.check('#dpaints [name="magenta"]'); set_out(); few = out(); assert few == ['white', 'red', 'magenta', 'liquid', 'medium'], few
+    p.wait(SETTLE); p.go(); assert out() == few, 'the choice was not kept'; p.click('#wash'); p.click('[data-c="magenta"]'); p.wait(100); assert p.page.get_attribute('#mix', 'title') == 'Quinacridone Magenta 100%', 'the piles were not kept'
+    # a lesson says which paint is missing, and can set out its own
+    p.click('[data-l="lake"]'); p.click('#next'); p.click('#own'); p.page.mouse.move(5, 5); p.wait(100); assert 'Phthalo Blue' in p.page.inner_text('#reading'), p.page.inner_text('#reading')
+    p.click('#paints'); p.click('#dpaints .presets button:last-child'); set_out(); p.wait(100); assert 'pblue' in out() and 'Not set out' not in p.page.inner_text('#reading'); p.close()
+
+
 def check_two_tabs(b, url):
     """One painting open in two tabs: strokes from both are kept."""
     p = Page(b, url); p.dip('one', 'red'); p.stroke(); p.wait(SETTLE); start = p.js(RECORDS)[0]['id']
@@ -877,7 +896,7 @@ def run_checks(source):
     check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
         lessons = [pool.submit(paint_lesson, source, i) for i in range(len(list((ROOT / 'site/src/lessons/demos').glob('*.ts'))))]
-        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_drying, check_varnish, check_glaze, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_feedback), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
+        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_drying, check_varnish, check_glaze, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_feedback), pool.submit(group, check_recovery, check_mix_room, check_paints), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
         grids = {}
         for f in lessons: grid, times = f.result(); grids |= grid; print('\n'.join(times))
         if '--accept' in sys.argv: GOLDEN.write_text(json.dumps(grids, separators=(',', ':')) + '\n'); print('recorded a new reference')

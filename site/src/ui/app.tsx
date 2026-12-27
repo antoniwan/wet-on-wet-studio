@@ -12,6 +12,7 @@ import type {Feedback} from './feedback-issue.ts';
 import {Gallery} from './gallery.tsx';
 import {Header} from './header.tsx';
 import {LessonPanel} from './lesson-panel.tsx';
+import {PaintsDialog} from './paints-dialog.tsx';
 import {PalettePanel} from './palette-panel.tsx';
 import {ratioOf} from './numbers.ts';
 import {pictureOf, savePicture, type Picture} from './save-picture.ts';
@@ -26,7 +27,7 @@ import {Views} from './views.tsx';
     the canvas: the palette, unless the brush settings or the lesson are open. css/layout.css decides which screens are
     compact. */
 export type View = 'palette' | 'brush' | 'lesson';
-type Open = 'help' | 'feedback' | 'new' | 'unsaved' | 'paintings';
+type Open = 'help' | 'feedback' | 'new' | 'unsaved' | 'paintings' | 'paints';
 
 /** The whole page. It holds only what belongs to the interface: which view, which panels and dialog are open, zen mode, and
     whether colours show as greys. */
@@ -110,7 +111,7 @@ export function App({app}: {app: StudioApp}) {
             onToggle={togglePanel('brush')}
           />
           <BrushSettings onPalette={showPalette} />
-          <PalettePanel values={values} onValues={toggleValues} />
+          <PalettePanel values={values} onValues={toggleValues} onPaints={() => setOpen('paints')} />
         </div>
         <LessonPanel closed={closed('lesson')} onToggle={togglePanel('lesson')} resultShown={result.shown} onResult={result.show} />
         <Views view={view} onView={setView} />
@@ -118,6 +119,7 @@ export function App({app}: {app: StudioApp}) {
       {open === 'help' && <HelpDialog onClose={answer => setOpen(answer === 'feedback' ? 'feedback' : null)} />}
       {open === 'feedback' && <FeedbackDialog feedback={feedback} onChange={setFeedback} onClose={close('feedback')} />}
       {open === 'new' && <StartScreen onBegin={begin} onPaintings={openPaintings} onClose={close('new')} />}
+      {open === 'paints' && <PaintsDialog onClose={close('paints')} />}
       {open === 'unsaved' && <NotSavedDialog reason={keeper.unsaved} onRetry={retry} onPicture={save} onClose={close('unsaved')} />}
       {open === 'paintings' && <Gallery onNew={() => setOpen('new')} onClose={close('paintings')} />}
       {picture && (

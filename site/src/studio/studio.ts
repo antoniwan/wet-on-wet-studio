@@ -2,7 +2,9 @@ import type {ToolPart} from '../data/hold.ts';
 import type {VarnishId} from '../data/varnish.ts';
 import type {Brush} from '../engine/index.ts';
 import {CANVAS, LESSON_START, STARTS, type Size, type StartKey} from '../data/canvas.ts';
+import {LIQUID, MEDIUM, type Mix, type PaintKey} from '../data/paints.ts';
 import {demoOps, type Op} from '../lessons/demo.ts';
+import {keysOf} from '../typed.ts';
 import {Course} from './course.ts';
 import {DIP, Hand, SMALL_DIP, type Held} from './hand.ts';
 import {Painting} from './painting.ts';
@@ -42,6 +44,9 @@ interface StudioParts {
   say: Say;
 }
 
+const paintsOf = (mixes: Mix[]) =>
+  [...new Set(mixes.flatMap(mix => keysOf(mix)))].filter((key): key is PaintKey => key !== LIQUID && key !== MEDIUM);
+
 /* Everything the painter can do, in one place. The page calls these; nothing in here knows about buttons.
    `say` shows a short message. `keeper` is attached by create-studio.ts, because saving needs the studio to exist first. */
 export class Studio<K extends PaintingKeeper = PaintingKeeper> {
@@ -56,7 +61,7 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
   constructor({canvas, palette, settings, say}: StudioParts) {
     this.say = say;
     this.painting = new Painting(canvas);
-    this.palette = new Palette(palette);
+    this.palette = new Palette(palette, settings);
     this.painting.start(LESSON_START);
     this.hand = new Hand(settings);
     this.course = new Course(settings);
@@ -128,6 +133,21 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
       paint = this.palette.take(x, y, DIP * (this.hand.part === 'corner' ? SMALL_DIP : 1), brush.room);
     if (paint) this.hand.load(paint);
     return paint != null;
+  }
+
+  /** The paints of a step's mix that are not on the palette, while the learner mixes it. */
+  get missingPaints() {
+    const {target} = this.hand;
+    return target ? paintsOf([target]).filter(key => !this.palette.paints.includes(key)) : [];
+  }
+  /** The paints that the open lesson uses, or null in free painting. */
+  get lessonPaints() {
+    const {lesson} = this.course;
+    return lesson ? paintsOf(lesson.steps.flatMap(s => s.kits.map(k => k.mix ?? {}))) : null;
+  }
+  setOutPaints(paints: readonly PaintKey[]) {
+    this.palette.setOut(paints);
+    this.say('The paints are set out. Restore palette brings the previous ones back.');
   }
 
   /** What is painting now: the demo's brush while one plays, otherwise the brush in hand. */
