@@ -65,6 +65,16 @@ Thick paint stands up, so it needs something to stand up *in*. A light shines fr
 
 The light only changes the picture, never the paint. And flat paint keeps exactly its own colour: a studio that lies about colour is just a very slow way to be disappointed.
 
+## Charcoal
+
+A drawing under the painting, for those who want to know where the mountain goes before it goes there.
+
+- **It likes dry cloth.** It catches on the raised threads and skips the hollows. Press harder and it gets into those too. On wet paint thicker than its own film it leaves nothing but disappointment.
+- **It smudges.** A clean brush spreads it, on purpose or not.
+- **It gets into your paint.** Charcoal is loose dust, and white paint on top of it turns grey. Dry the canvas first and the drawing stays where it was put. The button is a fixative as well.
+
+The canvas itself can be brown or grey. On white, every colour looks dark. On a middle value, light looks light and dark looks dark, which saves a surprising amount of repainting.
+
 ## Glazes
 
 Clear medium is oil with nothing to say. Paint mixed into it stops hiding things and starts tinting them.
@@ -160,6 +170,8 @@ Welcome backstage. The jokes thin out here, because the numbers bite. The code i
 - `data/tools.ts` holds the physical values of each tool. Tune these before changing the calculations in `brush.ts`.
 - Dragging conserves paint. A bristle starts a stroke with a copy of the paint under it, and what it still drags at the end of the stroke is dropped. A new layer hides some of what it covers, so *laying* paint does not conserve the colour below.
 - The bristles of a brush do not all touch at the same moment (`late`), or contacts would show as notches along the edge. The paint of a knife covers less at the rim of its mark (`KNIFE_RIM`), so its edge is smooth.
+- Charcoal has no bristles: `#rub` works out one mark for the tip or the side. The film is ordinary wet paint of the colour and greatest thickness in `CHARCOAL` (`data/tools.ts`), so undo, drying and saving needed nothing new. A brush of it is always full, and washing or loading it does nothing. Its points in `Brush.u` and `Brush.v` are only for the drawings.
+- A clean brush that drags a film no thicker than charcoal also spreads it over bare cloth (`rubs` in `touch`). All other paint is dragged only where there is paint already.
 - A bristle's mark is placed between pixels, not on the nearest one, so slanted strokes have no steps.
 - The sponge has raised parts instead of bristles, placed on three sizes of noise (`#placeSponge`). A higher part needs less pressure. A tap is one contact, turned and tilted at random (`#dabSponge`), unless the angle is set by hand.
 - The hairs of the soft blender bend aside at random at every contact (`sway` in `data/tools.ts`, up to 8 px each way), and carry paint only about 3 px. Together this spreads paint a little in all directions, where a stiff brush draws it out along the stroke. A tap with it is nine contacts in one place, without separate marks.

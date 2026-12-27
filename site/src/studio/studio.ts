@@ -1,6 +1,7 @@
 import type {ToolPart} from '../data/hold.ts';
 import type {VarnishId} from '../data/varnish.ts';
-import type {Brush} from '../engine/index.ts';
+import {CHARCOAL} from '../data/tools.ts';
+import {isStick, type Brush} from '../engine/index.ts';
 import {CANVAS, LESSON_START, STARTS, type Size, type StartKey} from '../data/canvas.ts';
 import {LIQUID, MEDIUM, type Mix, type PaintKey} from '../data/paints.ts';
 import {demoOps, type Op} from '../lessons/demo.ts';
@@ -92,6 +93,12 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
   get strokeAdvice() {
     const {brush, kit, tool} = this.hand;
     if (this.painting.surface.varnish) return 'New paint removes the varnish. Undo brings it back.';
+    if (isStick(tool)) {
+      const {most} = CHARCOAL;
+      return this.painting.surface.thick.some(v => v > most * 1.05)
+        ? `${brush.tool.name} leaves no mark on wet paint. Dry the paint first.`
+        : '';
+    }
     if (brush.clean && (!kit || kit.mix)) return 'The brush is clean. It moves wet paint but adds none.';
     if (tool === 'liner' && brush.level() > 0.1 && brush.thin < 0.3)
       return 'This paint is too thick for the liner. Add liquid white or clear medium from the palette to thin it.';
@@ -122,13 +129,22 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
   }
 
   wash() {
+    if (isStick(this.hand.tool)) return;
     this.hand.wash();
     this.say('Brush washed and dried');
   }
 
+  /** Can the tool in hand be used on the palette? If not, says so. */
+  canMix() {
+    const {tool, brush} = this.hand;
+    if (!isStick(tool)) return true;
+    this.say(`${brush.tool.name} takes no paint. Select a brush to use the palette.`);
+    return false;
+  }
+
   /** Loads the brush from the palette. False where there is no paint. */
   takePaint(x: number, y: number) {
-    if (this.player.playing) return true;
+    if (this.player.playing || !this.canMix()) return true;
     const {brush} = this.hand,
       paint = this.palette.take(x, y, DIP * (this.hand.part === 'corner' ? SMALL_DIP : 1), brush.room);
     if (paint) this.hand.load(paint);

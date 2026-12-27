@@ -61,7 +61,7 @@ export const PARTS: PartKey[] = [
   LIQUID,
   CANVAS_KEY,
   MEDIUM, // since version 3.0.0
-  ...(['ultra', 'bsienna', 'umber', 'magenta', 'cerulean'] as const), // since version 3.4.0
+  ...(['ultra', 'bsienna', 'umber', 'magenta', 'cerulean'] as const), // since version 3.5.0
 ];
 export const CANVAS_PART = PARTS.indexOf(CANVAS_KEY);
 export const LIQUID_PART = PARTS.indexOf(LIQUID);

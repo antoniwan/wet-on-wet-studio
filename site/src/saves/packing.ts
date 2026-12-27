@@ -153,7 +153,7 @@ export interface StoredPalette {
   colour: Uint16Array;
   thick: Uint16Array;
   parts: Uint8Array;
-  paints?: readonly PaintKey[]; // missing before version 3.4.0
+  paints?: readonly PaintKey[]; // missing before version 3.5.0
 }
 function shares(parts: Float32Array) {
   const out = new Uint8Array(parts.length); // a loop, because Uint8Array.from is ten times slower

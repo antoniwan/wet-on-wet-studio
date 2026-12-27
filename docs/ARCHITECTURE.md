@@ -105,7 +105,7 @@ The pantry. `site/src/data/` holds values and their types only: no functions, no
 | `version.ts` | The version, read from `package.json`, and the address of the changelog |
 | `lessons/` | Texts, kits, holds and guides of each lesson, free painting, and the list of supplies |
 
-- Order matters. `PARTS` in `engine/colour.ts` sets the order in which mixes are recorded, and the order inside a mix sets the order in which it is added up. Changing either can change the paint slightly. The order inside `TOOLS` does not matter: `TOOL_GROUPS` sets the order everywhere, from wide to narrow in each group, and `TOOL_KEYS` (1 to 9, then 0) follows it.
+- Order matters. `PARTS` in `engine/colour.ts` sets the order in which mixes are recorded, and the order inside a mix sets the order in which it is added up. Changing either can change the paint slightly. The order inside `TOOLS` does not matter: `TOOL_GROUPS` sets the order everywhere, from wide to narrow in each group, and `GROUP_KEYS` gives each group a number key by its place.
 - A step's `actions` are its instructions in order, and `check` says what the canvas should look like before the next step. They must name what the demo does and a learner cannot guess: where to paint, how many rows, when to reload or wash the brush. The guides must cover the area that the demo paints.
 - A demo is code, so it is in `lessons/demos/`. `lessons/index.ts` joins it to its step by the step's `id`.
 - A number that only one calculation uses stays beside that calculation, for example how fast a shadow falls in `relief.ts`.
@@ -147,7 +147,7 @@ IndexedDB `wow-session`, version 1, is written by `Session` (`saves/session.ts`)
 | Store | Key | Value |
 |---|---|---|
 | `state` | `now` | The tool, settings and paint of each brush, the lesson and step, the keys of the undo steps in order, and the painting they belong to |
-| `state` | `palette` | Colour, thickness and shares of the palette, about 10 MB, and `paints`, the list of paints that were set out (missing before 3.4.0) |
+| `state` | `palette` | Colour, thickness and shares of the palette, about 10 MB, and `paints`, the list of paints that were set out (missing before 3.5.0) |
 | `steps` | key of the step | One undo step: its rectangle of paint, the brush before and after, and the key of the dry paint under it |
 | `steps` | key of the dry paint | Dry paint that a step needs and that is not on the canvas now, once for all steps that share it |
 
@@ -165,7 +165,7 @@ localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself)
 - A version before 3.2.0 shows a varnished painting without varnish, and leaves the varnish in the record when it paints on it. So varnish on a painting with wet paint is ignored when it is opened.
 - Brushes and the palette in `wow-session` that were stored before clear medium existed are widened when read. Such a palette gets a pile of medium, in place of whatever was mixed at that spot.
 - `wow-paints` decides which paints are set out. If the stored palette has others, for example because a second tab changed them, its mixes are kept and the piles are replaced.
-- A version before 3.4.0 cannot read brushes and palettes stored with the five newer paints. It starts with clean brushes, a new palette and no undo steps. Paintings are not affected.
+- A version before 3.5.0 cannot read brushes and palettes stored with the five newer paints. It starts with clean brushes, a new palette and no undo steps. Paintings are not affected.
 - Version 1 held one painting in store `s`, key `cv`. The upgrade in `database.ts` moves it in as the first painting, in one transaction.
 - `Keeper` saves 0.9 s after the last change, when the page is hidden, and before switching. If a save fails, it shows a message and does not switch. If a painting cannot be opened, the one on the canvas stays open.
 - While `Keeper.busy` is true, paintings are being switched, and `Studio` ignores undo, demos and changes of lesson or step.

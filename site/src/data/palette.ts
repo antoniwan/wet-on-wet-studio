@@ -15,7 +15,7 @@ export const PALETTE = {
   ] as PaintKey[][],
   /** The third row. These are always set out. The rest of the space is for mixing. */
   mediums: [MEDIUM] as MixKey[],
-  /** The paints set out until the visitor chooses. Palettes stored before version 3.4.0 have these too. */
+  /** The paints set out until the visitor chooses. Palettes stored before version 3.5.0 have these too. */
   standard: [
     'white',
     'cad',

@@ -97,6 +97,22 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
           </dd>
         </div>
         <div>
+          <dt>Drawing</dt>
+          <dd>
+            {TOOLS.charcoal.name} needs no paint. Use it on a dry canvas: the tip draws lines, and the side covers a wide area. More
+            pressure makes it darker. A clean brush smudges it. Fresh charcoal mixes with the paint that you put on it, so press Dry the
+            paint first to fix the drawing. You can also draw with paint: mix a dark colour with {CLEAR_MEDIUM.name.toLowerCase()} to thin
+            it, and use the {TOOLS.liner.name} or the {TOOLS.fil.name}.
+          </dd>
+        </div>
+        <div>
+          <dt>Toned canvas</dt>
+          <dd>
+            In New canvas, free painting can begin on brown or grey instead of white. On this medium value you can judge light and dark
+            colours from the first stroke. The canvas is dry. To blend paint on it, brush on {CLEAR_MEDIUM.name.toLowerCase()} first.
+          </dd>
+        </div>
+        <div>
           <dt>Drying</dt>
           <dd>
             Dry the paint (the button beside Redo) dries all paint on the canvas. New paint then goes on top and does not mix with it, and

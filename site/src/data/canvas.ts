@@ -2,7 +2,9 @@
 import type {Mix} from './paints.ts';
 
 const WHITE = '#f4f2ec',
-  BLACK = '#141317';
+  BLACK = '#141317',
+  BROWN = '#a67c57', // the toned canvases have a middle value
+  GREY = '#918f8a';
 
 /** The canvas that the lessons are drawn for. Paintings saved without a size have this one, so it must not change. */
 export const CANVAS = {
@@ -37,7 +39,7 @@ export interface Start {
   note: string;
   says: string;
 }
-export type StartKey = 'white' | 'black' | 'clear' | 'dry';
+export type StartKey = 'white' | 'black' | 'clear' | 'dry' | 'brown' | 'grey';
 
 /** By key: the colour of the canvas, the wet layer on it, and the words of the start screen. */
 export const STARTS: Record<StartKey, Start> = {
@@ -72,6 +74,22 @@ export const STARTS: Record<StartKey, Start> = {
     label: 'Dry white canvas',
     note: 'Paint does not blend until the canvas is wet.',
     says: 'Dry canvas',
+  },
+  brown: {
+    ground: BROWN,
+    coat: null,
+    thickness: 0,
+    label: 'Dry brown canvas',
+    note: 'Toned canvas, medium value. Light and dark paint both show.',
+    says: 'Dry brown canvas',
+  },
+  grey: {
+    ground: GREY,
+    coat: null,
+    thickness: 0,
+    label: 'Dry grey canvas',
+    note: 'Toned canvas, medium value. Neutral, for judging colours.',
+    says: 'Dry grey canvas',
   },
 };
 /** How every lesson, and the first canvas of a visit, begins. */
