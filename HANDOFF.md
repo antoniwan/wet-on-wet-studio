@@ -12,7 +12,7 @@ It is meant for a MacBook touchpad, a mouse on Windows 11, and a finger on an iP
 
 **It works, it is public, and it has a version number.** What a visitor finds today:
 
-- **Paint:** ten tools in four groups, thirteen paints and liquid white, on a canvas of 2400 x 1800 pixels, in five sizes. A painting can start with a charcoal drawing, on white, black, brown or grey. Paint can be dried and painted over, also with transparent glazes. Undo and redo.
+- **Paint:** ten tools in four groups, thirteen paints and liquid white, on a canvas of 2400 x 1800 pixels, in five sizes. A painting can start with a charcoal drawing, on white, black, brown or grey. Paint can be dried and painted over, also with transparent glazes. Impasto medium makes strokes stand up. Undo and redo.
 - **Palette:** in 3D or flat, and it says what each mix is made of.
 - **Lessons:** Mountain lake (10 steps), Evening glow (6), Winter cabin (10), Forest waterfall (11) and Ocean wave (10), with demos, guides, finished-step pictures, remedies and a print page. Free painting besides.
 - **Paintings:** as many as the browser will hold, with names, folders, sorting and picture download. The palette, the brushes and the last undo steps survive a reload.
@@ -30,6 +30,7 @@ How it got here, and why it is the way it is: [docs/DECISIONS.md](docs/DECISIONS
 - **Newest out of the rack:** the soft blender, in version 3.1.0. Its softness was tuned by eye on scripted strokes, so the owner's hand has the last word.
 - **And varnish**, matte, satin or gloss, in version 3.2.0, inside Save picture. Its strength was tuned by eye too. That was the last part of the owner's plan of 2026-12-27.
 - **Drawing first:** brown and grey canvases, and charcoal that smudges until it is dried. The strength of the charcoal, how easily it smudges and the two tones were chosen by eye on scripted strokes. Nothing new is stored, so older versions open these paintings.
+- **Newest of all:** impasto medium, for thick strokes. It is new in version 3.5.0, and its strength was tuned by eye on scripted strokes. It takes no memory on the canvas and does not change how paintings are saved.
 - **Planned, rules not decided:** two modes with the same paint behaviour and different consequences, for example no undo.
 - **Not started:** everything under "Known weak spots".
 
