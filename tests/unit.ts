@@ -561,7 +561,10 @@ export const tests = {
     const hand = new Hand({get: () => 0, set() {}} as never);
     hand.pick('fil');
     hand.pick('two');
-    hand.groups = TOOL_GROUPS.map(({name, tools}, i) => ({name, tools: i === 3 ? [] : tools.filter(id => id !== 'fil' && id !== 'round')}));
+    hand.groups = TOOL_GROUPS.map(({name, tools}, i) => ({
+      name,
+      tools: i === 3 ? [] : tools.filter(id => !['fil', 'round', 'rag'].includes(id)),
+    }));
     const press = (group: number, back = false) => (hand.pickFrom(group, back), hand.tool);
     is([press(1), press(1), press(1, true), press(1, true)], ['fan', 'bflat', 'fan', 'angled'], 'tools of the second group');
     is(

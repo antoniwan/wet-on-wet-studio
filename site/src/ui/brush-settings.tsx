@@ -141,6 +141,8 @@ export function BrushSettings({onPalette}: {onPalette: () => void}) {
             <button
               key={part}
               data-p={part}
+              aria-description={part === 'handle' ? 'Turn the brush around and scratch lines into wet paint' : undefined}
+              aria-keyshortcuts={part === 'handle' ? 'H' : undefined}
               aria-pressed={part === hand.part}
               className={parts.includes(part) ? 'asked' : ''}
               disabled={!canHold(hand.tool, part)}
