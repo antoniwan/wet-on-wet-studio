@@ -20,13 +20,28 @@ The media query for compact screens is in `css/layout.css`, `css/bench.css` and 
 
 Paintings and New canvas come first, and a line separates them from the buttons for the current canvas (`check_header` in `tests/check.py`). The Paintings button is always there, because it is the way back from a lesson.
 
-**Charcoal** has two parts, Tip and Side, in place of Full, Corner and Edge. Picking it up selects the tip, and the next brush starts with Full. Wash is off, and the palette politely declines it with a message.
+**Charcoal** has two parts, Tip and Side, in place of Full, Corner, Edge and Handle. Picking it up selects the tip, and the next brush starts with Full. Wash is off, and the palette politely declines it with a message.
+
+**Handle** is a fourth part beside Full, Corner and Edge, and only brushes have it. The side view turns the brush around, and the contact view shows one point. The load and the mounds stay as they are, because the paint is at the other end. Another brush, or a lesson step, starts with Full. The eraser of a pen still wipes with the bristles.
+
+**The rag** holds no paint, so Wash is off and the palette says why.
 
 **Dry the paint** is beside Redo, because it acts on the whole canvas and is an undo step. It dries everything at once. If nothing is wet, it says so.
 
 **Varnish** is in Save picture, below the picture, because it is the last thing that happens to a painting. Each choice is an undo step and shows at once.
 
 Where there is little room the style sheet hides the words of a button and leaves its icon. Screen readers still read the words.
+
+## Where does this colour go?
+
+Point at a colour of a lesson step and the canvas answers. It paints nothing, however tempting.
+
+- **What shows:** the area in the colour of the paint, a darker canvas around it (white paint on a white canvas is otherwise a rumour), and the outline of the tool, which repeats the demo's strokes. A clean brush gets stripes. The guides step aside meanwhile.
+- **When:** while a mouse or pen points at the button, or while the button has the keyboard focus. A finger cannot point without pressing, so a tap loads the paint and shows the area for 3 seconds. Starting a stroke ends it.
+- **Where it comes from:** the demo. `strokesWith` in `lessons/demo.ts` picks the strokes made with that kit, and `ui/kit-preview.ts` turns them into an area and a moving outline. A new lesson gets all this for nothing. A step without a demo, such as the signature, keeps its guide and shows no area.
+- **Less motion:** if the system asks for reduced motion, the area shows and the outline stays away.
+
+`ui/footprint.ts` has the outline of every tool, for this, for the demo and for the pointer.
 
 ## Clearing the table
 
@@ -58,8 +73,28 @@ The brush on the screen is not a picture of a brush. It is the brush.
 - `ui/brush-summary.tsx` and `ui/brush-settings.tsx` show `studio.inUse`: the brush in hand, or the demo's brush while a demo plays.
 - `ui/brush-drawing.ts` draws it from the bristles' own data, so colour, load and contact are what the engine uses.
 - `ui/mix-view.tsx` shows amounts as mounds and effect as a band.
-- `ui/components/tool-icon.tsx` draws the row of tools as SVG. The row has four groups with a line between them, in the order of `TOOL_GROUPS` in `data/tools.ts`. Those drawings *are* pictures: they are fixed and do not show paint. Both take the colours of wood and steel from `ui/tool-colours.ts`.
+- `ui/components/tool-icon.tsx` draws the row of tools as SVG. The groups of `TOOL_GROUPS` in `data/tools.ts` stand in that order with a line between them. There are two lines of tools, each with room for eight in up to four groups, and a group is never split. On phones up to 780 px high, the Brush tab hides the brush summary (`#hand`) to make room for the second line, so Wash and Reload are on the other two tabs. Those drawings *are* pictures: they are fixed and do not show paint. Both take the colours of wood and steel from `ui/tool-colours.ts`.
 - While a step's colour is being mixed on a wide screen, the target takes the place of the "Effect on colour" band, because the brush area is at most 300 px high.
+
+## Choosing the paints
+
+**Paints**, below the palette, opens `ui/paints-dialog.tsx`: every paint with a swatch, alone and with white, because half of them are nearly black alone.
+
+- Up to 13 can be chosen. Then the others cannot be ticked until one is cleared, and the text above the list says so.
+- "Standard paints" and "Paints of this lesson" tick a whole set. Nothing on the palette changes before "Set out", and Restore palette takes it back until the palette is used.
+- A lesson step loads its mix whatever is on the palette. With "Mix it yourself" on, the line below the palette names a paint of the step that is not set out.
+
+The row of buttons below the palette is as wide as the space for the palette, not as wide as the palette, or a small phone would have no room for the words.
+
+## Labels
+
+Put the pointer on an icon or a tool and its name appears at once. No waiting, no butler. `ui/hover-label.ts` does it, for the whole page, with one element and no list of controls.
+
+- **A new button gets its label by itself.** The label says what a screen reader gets: `aria-label` (the `label` of an `IconButton`) is the name, `aria-description` says what it does, and `aria-keyshortcuts` shows the key. Words already readable on the button are not repeated. Words that the style sheet hides are shown.
+- **Do not use `title` on a control.** The browser would add its own label, late and on top of ours. `check_labels` in `tests/check.py` fails if it finds one, or an icon or tool without a label.
+- The browser does the rest: the Popover API puts the label above everything, also above dialogs, and CSS anchor positioning (`#label` in `css/base.css`) puts it below the control, or above it where there is no room.
+- It opens for a mouse, a touchpad, a pen that hovers, and the keyboard focus. It closes when you press, type or leave. A finger never opens it.
+- Browsers without anchor positioning (before Chrome 129, Safari 26 or Firefox 147) get a normal `title` instead, with the browser's usual wait.
 
 ## Dialogs
 

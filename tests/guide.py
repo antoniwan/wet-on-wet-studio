@@ -21,7 +21,13 @@ POINTER = """() => { const e = document.createElement('div'); e.id = 'filming'; 
   window.showKey = text => { key.textContent = text; key.style.display = text ? '' : 'none' } }"""
 
 
-class Film(Page):
+class Visitor(Page):
+    def set_pressure(self, percent):   # with the keys, 5% each
+        now = self.js('() => parseInt(document.getElementById("pressure").textContent.match(/\\d+/)[0])')
+        for _ in range(abs(percent - now) // 5): self.page.keyboard.press('ArrowUp' if percent > now else 'ArrowDown')
+
+
+class Film(Visitor):
     """A visitor who is filmed. The clock of the page stands still between two frames, so the speed of this computer does not show."""
     def __init__(self, b, url, name, clip=None, start='white', size='standard'):
         super().__init__(b, url, before=self.prepare, viewport=WINDOW, device_scale_factor=SHARP)
@@ -62,7 +68,7 @@ class Film(Page):
     def take(self, paint, times=1, pause=.3):
         """Taps a pile on the palette."""
         r = self.page.locator(f'[data-c="{paint}"]').bounding_box(); before = float(self.page.get_attribute('#hand', 'data-load'))
-        for _ in range(times): self.tap(r['x'] + r['width'] / 2, r['y'] + (r['height'] / 2 if paint == 'medium' else -8), pause)   # the name of clear medium is beside its pile
+        for _ in range(times): self.tap(r['x'] + r['width'] / 2, r['y'] + (r['height'] / 2 if paint in ('medium', 'impasto') else -8), pause)   # the names of the mediums are beside their piles
         self.js(FRAME) if not self.out else None; assert float(self.page.get_attribute('#hand', 'data-load')) > before or before > .9, f'{self.name}: no {paint} on the brush'
     def key(self, key, name=None, seconds=.7):
         self.js('t => { document.activeElement.blur(); showKey(t) }', name or f'Key {key.upper()}'); self.page.keyboard.press(key); self.hold(seconds); self.js('() => showKey("")')
@@ -89,10 +95,20 @@ class Film(Page):
         """Ends the video and keeps a still of it, for before it plays."""
         self.hold(1.2); self.out.stdin.close(); assert self.out.wait() == 0, self.name
         (MEDIA / f'{self.name}.jpg').write_bytes(poster or self.last); self.close(); print(f'{self.name}.mp4, {self.shots} shots', flush=True)
-    def set_pressure(self, percent):   # with the keys, 5% each
-        now = self.js('() => parseInt(document.getElementById("pressure").textContent.match(/\\d+/)[0])')
-        for _ in range(abs(percent - now) // 5): self.page.keyboard.press('ArrowUp' if percent > now else 'ArrowDown')
+    def swell(self, points, light, firm, seconds):
+        """A stroke that gets firmer, as with a pen: the pressure is changed with the keys on the way."""
+        self.set_pressure(light); self.glide(*self.place(*points[0])); self.page.mouse.down(); n = round(seconds * FPS); places = [self.place(*q) for q in points]
+        for i in range(1, n + 1):
+            k = i / n * (len(places) - 1); a = min(int(k), len(places) - 2); t = k - a; p, q = places[a], places[a + 1]; self.page.mouse.move(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)
+            self.set_pressure(round((light + (firm - light) * min(1, i / n * 1.6)) / 5) * 5); self.frame()
+        self.at = places[-1]; self.page.mouse.up(); self.frame(2)
+    def wave(self, y, x1, x0=90): return [(x0 + (x1 - x0) * i / 40, y + 26 * math.sin(i / 40 * 5)) for i in range(41)]
     def zigzag(self, y, x0=90, x1=1110, high=55, n=20): return [(x0 + (x1 - x0) * i / n, y + (high if i % 2 else -high)) for i in range(n + 1)]
+
+
+def more(film, percent, name='Up arrow: more pressure'):
+    film.js('t => showKey(t)', name); film.hold(.3); film.set_pressure(percent); film.hold(.5); film.js('() => showKey("")')
+def less(film, percent): more(film, percent, 'Down arrow: less pressure')
 
 
 # Scenes: videos. A place on the canvas is in px of a 1200 x 900 canvas, on the palette in shares of it.
@@ -145,6 +161,24 @@ def taps(b, url):
     for x, y in ((760, 520), (820, 460), (890, 440), (950, 480), (1000, 540), (830, 560), (900, 530), (940, 590), (870, 620), (790, 620)): f.mark(x, y, .1)
     f.cut()
 
+def shapes(b, url):
+    """The bristle flat, the angled brush and the rigger, with little and then with more pressure."""
+    f = Film(b, url, 'shapes', start='dry'); f.click('[data-t="bflat"]'); f.set_pressure(40); f.take('sienna', 3); f.roll(); f.hold(.4)
+    f.draw([(90, 90), (560, 90)], 1); more(f, 85); f.key('r', 'Key R: Reload', .3); f.draw([(90, 190), (560, 190)], 1)
+    f.press('[data-t="angled"]'); f.take('crimson', 3, .1)
+    for x in (130, 260, 390, 520): f.swell([(x, 330), (x + 30, 390), (x + 20, 460), (x - 30, 520)], 10, 95, .8)
+    f.press('[data-t="rigger"]'); f.take('liquid', 1, .1); f.take('black', 3, .1); less(f, 25); f.draw(f.wave(620, 560), 1.5); more(f, 90); f.draw(f.wave(740, 560), 1.5); f.cut()
+
+def scratch(b, url):
+    """The handle of a brush and the rag take wet paint off, down to a dry layer."""
+    f = Film(b, url, 'scratch', start='dry'); f.click('[data-t="two"]'); f.set_pressure(85); f.take('cad', 3)
+    for y in range(60, 900, 80): f.draw([(40, y), (1160, y)]); f.click('#reload')
+    f.click('#dry'); f.click('#wash'); f.take('sap', 3); f.take('black', 1)
+    for y in range(400, 900, 75): f.draw([(40, y), (1160, y)]); f.click('#reload')
+    f.click('[data-t="fil"]'); f.set_pressure(60); f.roll(); f.hold(.5); f.press('[data-p="handle"]')
+    for i in range(14): x = 90 + i * 32; lean = (-34, 12, 40, -12, 26)[i % 5]; f.draw([(x, 800 - i % 3 * 20), (x + lean * .3, 690), (x + lean, 520 + i * 37 % 90)], .22)
+    f.press('[data-t="rag"]'); more(f, 85); f.draw([(680, 520), (1080, 520), (1080, 580), (680, 580)], 1.6); f.hold(.4); f.press('[data-p="corner"]'); f.draw([(700, 740), (1060, 740)], 1); f.hold(.3); f.cut()
+
 def dry(b, url):
     """White on wet blue turns blue. On dry blue it stays white."""
     f = Film(b, url, 'dry'); f.click('[data-t="two"]'); f.take('pblue', 3)
@@ -183,7 +217,7 @@ def charcoal(b, url):
 
 # Scenes: pictures
 
-class Still(Page):
+class Still(Visitor):
     """A visitor whose screen is photographed."""
     def __init__(self, b, url, wide=1280, high=800, **options):
         super().__init__(b, url, before=lambda p: p.page.add_init_script(ALLOW_SLOW), viewport={'width': wide, 'height': high}, device_scale_factor=2, **options); self.click('[data-l="lake"]')   # closes the list of lessons
@@ -227,6 +261,24 @@ def palette(b, url):
     stir((.42, .76), (.74, .76), (.42, .82), (.74, .86)); p.click('#wash'); p.click('[data-c="pblue"]'); stir((.45, .84), (.7, .77), (.5, .79), (.7, .84)); m.move(*at(.6, .8)); p.wait(500)
     p.shoot('palette', '#palbox', 10); p.click('#next'); p.click('#own'); p.click('#wash'); p.click('[data-c="pblue"]'); p.click('[data-c="white"]'); m.move(5, 795); p.wait(4500); p.shoot('match', '#hand', 12); p.close()
 
+def paints(b, url):
+    """The window that chooses the paints."""
+    p = Still(b, url); p.click('#paints'); p.page.wait_for_selector('#dpaints[open]'); p.js('() => document.activeElement.blur()'); p.wait(400); p.shoot('paints', '#dpaints'); p.close()
+
+def impasto(b, url):
+    """The same strokes without and with impasto medium, under gloss varnish."""
+    p = Still(b, url); p.new_canvas('dry'); r = p.page.locator('#cv').bounding_box(); m = p.page.mouse; at = lambda x, y: (r['x'] + x / 1200 * r['width'], r['y'] + y / 900 * r['height'])
+    for y, thick in ((200, False), (420, True)):
+        for x, tool, paint in ((120, 'bflat', 'red'), (520, 'k5', 'white')):
+            p.click(f'[data-t="{tool}"]'); p.click('#wash'); [p.click(f'[data-c="{c}"]') for c in ([paint, 'impasto'] * 2 if thick else [paint] * 3)]; p.set_pressure(65)
+            for dy in (0, 70): m.move(*at(x, y + dy)); m.down(); [m.move(*at(x + i * 9, y + dy + 14 * math.sin(i / 5)), steps=2) for i in range(1, 38)]; m.up(); p.click('#reload')
+    p.click('#save'); p.page.wait_for_selector('#dshot[open]'); p.click('[data-v="gloss"]'); p.wait(500); p.page.keyboard.press('Escape'); p.wait(4500); p.js(FRAME)
+    (x0, y0), (x1, y1) = at(60, 130), at(920, 560); p.page.screenshot(path=MEDIA / 'impasto.jpg', type='jpeg', quality=88, clip={'x': x0, 'y': y0, 'width': x1 - x0, 'height': y1 - y0}); print('impasto.jpg', flush=True); p.close()
+
+def area(b, url):
+    """The pointer is on a colour of a step, and the canvas shows where it goes."""
+    p = Still(b, url); p.paint_to(5); p.page.hover('[data-k="0"]'); p.wait(900); p.page.screenshot(path=MEDIA / 'area.jpg', type='jpeg', quality=84); print('area.jpg', flush=True); p.close()
+
 def phone(b, url):
     """The three views on a phone."""
     p = Still(b, url, 390, 700, has_touch=True, is_mobile=True); p.paint_to(6); p.js("() => document.getElementById('pLesson').scrollTop = 0"); p.shoot('phone-lesson')
@@ -241,7 +293,7 @@ def paintings(b, url):
         p.paint_to(step); p.wait(1500)
     p.click('#open'); p.wait(1000); p.shoot('paintings'); p.close()
 
-SCENES = [studio, paintings, load, mix, blend, phone, demo, pressure, taps, dry, glaze, palette, keys, charcoal]
+SCENES = [studio, paintings, paints, impasto, area, shapes, scratch, load, mix, blend, phone, demo, pressure, taps, dry, glaze, palette, keys, charcoal]
 
 
 def main():

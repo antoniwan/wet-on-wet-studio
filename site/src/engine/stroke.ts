@@ -1,8 +1,21 @@
 import type {ToolPart} from '../data/hold.ts';
+import {HANDLE} from '../data/tools.ts';
 import type {Brush} from './brush.ts';
 import type {Surface} from './surface.ts';
 
-const BEND_MOST = 6; // most contacts that one is split into where the brush turns
+const BEND_MOST = 6, // most contacts that one is split into where the brush turns
+  BODY_SPLIT = 2; // contacts made out of one with body paint, whose furrows would show every contact as a notch
+
+/** The angle of a brush that turns with the hand, moving in the direction dx, dy. It turns gradually from `before`, and
+    never more than a half turn: a flat brush has two equal sides. */
+export function followAngle(before: number | null, dx: number, dy: number) {
+  const a = Math.atan2(dy, dx) + Math.PI / 2;
+  if (before == null) return a;
+  let e = a - before;
+  e = Math.atan2(Math.sin(e), Math.cos(e));
+  if (Math.abs(e) > Math.PI / 2) e -= Math.sign(e) * Math.PI;
+  return before + e * 0.25;
+}
 
 /* One stroke in progress: turns pointer positions into evenly spaced contacts. */
 export class Stroke {
@@ -11,6 +24,7 @@ export class Stroke {
   readonly part: ToolPart;
   readonly fixedAngle: number | null;
   angle: number | null = null; // where a following brush has turned to
+  readonly #spacing: number; // px between contacts
   rest = 0; // px since the last contact
   x: number | null = null; // null until the stroke has a start
   y = 0;
@@ -23,30 +37,25 @@ export class Stroke {
     this.brush = brush;
     this.fixedAngle = angle;
     this.part = part;
+    this.#spacing = part === 'handle' ? HANDLE.spacing : brush.tool.spacing;
     brush.dragging.fill(0);
   }
 
   #angleFor(dx: number, dy: number) {
     if (this.fixedAngle != null) return this.fixedAngle;
-    if (!this.brush.tool.follow) return 0;
-    let a = Math.atan2(dy, dx) + Math.PI / 2;
-    if (this.angle != null) {
-      // turn gradually, and never more than a half turn: a flat brush has two equal sides
-      let e = a - this.angle;
-      e = Math.atan2(Math.sin(e), Math.cos(e));
-      if (Math.abs(e) > Math.PI / 2) e -= Math.sign(e) * Math.PI;
-      a = this.angle + e * 0.25;
-    }
-    return (this.angle = a);
+    if (!this.brush.tool.follow || this.part === 'handle') return 0;
+    return (this.angle = followAngle(this.angle, dx, dy));
   }
 
-  /** One contact, or several where the brush turns: its outer bristles then travel further than its centre. */
+  /** One contact, or several: with body paint, and where the brush turns, because its outer bristles then travel further
+      than its centre. */
   #contact(x: number, y: number, vx: number, vy: number, press: number) {
-    const {spacing, width} = this.brush.tool,
+    const spacing = this.#spacing,
       before = this.angle,
       angle = this.#angleFor(vx, vy),
       turn = this.fixedAngle == null && before != null && this.angle != null ? angle - before : 0,
-      count = Math.min(BEND_MOST, Math.max(1, Math.round(1 + (Math.abs(turn) * width) / 2 / spacing)));
+      least = !this.surface.parts && this.brush.hasBody && this.part !== 'handle' ? BODY_SPLIT : 1,
+      count = Math.min(BEND_MOST, Math.max(least, Math.round(1 + (Math.abs(turn) * this.brush.tool.width) / 2 / spacing)));
     for (let i = count - 1; i >= 0; i--) {
       const back = (i / count) * spacing;
       this.brush.touch(this.surface, x - vx * back, y - vy * back, angle - (turn * i) / count, press, this.part, {
@@ -73,7 +82,7 @@ export class Stroke {
     }
     const middle = corner.map((v, k) => (v + next[k]) / 2),
       length = Math.hypot(corner[0] - from[0], corner[1] - from[1]) + Math.hypot(middle[0] - corner[0], middle[1] - corner[1]),
-      steps = Math.max(1, Math.ceil(length / this.brush.tool.spacing));
+      steps = Math.max(1, Math.ceil(length / this.#spacing));
     for (let i = 1; i <= steps; i++) {
       const t = i / steps,
         [px, py, pp] = corner.map((v, k) => (1 - t) ** 2 * from[k] + 2 * t * (1 - t) * v + t * t * middle[k]);
@@ -99,7 +108,7 @@ export class Stroke {
       dy = y - this.y,
       d = Math.hypot(dx, dy);
     if (d < 0.01) return;
-    const spacing = this.brush.tool.spacing;
+    const spacing = this.#spacing;
     let s = spacing - this.rest;
     while (s <= d) {
       const f = s / d;

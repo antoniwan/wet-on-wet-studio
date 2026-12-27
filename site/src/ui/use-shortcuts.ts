@@ -27,6 +27,7 @@ export function useShortcuts(studio: Studio, {toggleValues, toggleZen, leaveZen}
       wash: () => studio.wash(),
       reload: () => hand.reload(),
       corner: () => hand.hold(hand.part === 'corner' ? 'full' : 'corner'),
+      handle: () => hand.hold(hand.part === 'handle' ? 'full' : 'handle'),
       turnBack: () => turn(-ANGLE.keyStep),
       turnOn: () => turn(ANGLE.keyStep),
       values: toggleValues,
@@ -55,7 +56,7 @@ export function useShortcuts(studio: Studio, {toggleValues, toggleZen, leaveZen}
         else studio.undo();
       } else if (player.playing && action !== 'zen') return;
       else if (action) actions[action]();
-      else if (group >= 0) {
+      else if (hand.groups[group]?.tools.length) {
         hand.pickFrom(group, e.shiftKey);
         studio.say(TOOLS[hand.tool].name);
       }

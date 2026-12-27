@@ -3,7 +3,8 @@ import {TOOL_GROUPS} from './tools.ts';
 /* The keyboard shortcuts, in the order that Help lists them. `keys` gives the action of each key (KeyboardEvent.key in
    lower case); ui/use-shortcuts.ts carries the actions out. Undo and redo use
    Ctrl or Cmd, so they are handled there too. */
-export type Action = 'wash' | 'reload' | 'pressMore' | 'pressLess' | 'turnBack' | 'turnOn' | 'values' | 'escape' | 'corner' | 'zen';
+export type Action =
+  'wash' | 'reload' | 'pressMore' | 'pressLess' | 'turnBack' | 'turnOn' | 'values' | 'escape' | 'corner' | 'handle' | 'zen';
 export interface Shortcut {
   keys?: Record<string, Action>;
   help: string;
@@ -24,5 +25,6 @@ export const SHORTCUTS: Shortcut[] = [
   {keys: {z: 'zen'}, help: 'Z turns zen mode on or off'},
   {keys: {escape: 'escape'}, help: 'Esc stops a demo or leaves zen mode'},
   {keys: {c: 'corner'}, help: 'C switches between full and corner, or tip and side of charcoal'},
+  {keys: {h: 'handle'}, help: 'H turns a brush around to scratch with its handle, and back'},
   {help: 'Ctrl+Z (Cmd+Z on a Mac) undoes'},
 ];

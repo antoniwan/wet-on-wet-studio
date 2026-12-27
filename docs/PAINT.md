@@ -84,6 +84,15 @@ Clear medium is oil with nothing to say. Paint mixed into it stops hiding things
 - **Two glazes are stronger than one**, if the first is dry.
 - About four parts of medium to one of paint is a good start. Strong paints such as Phthalo Blue want nine.
 
+## Impasto
+
+Impasto medium has the opposite temperament: a stiff paste with no colour and excellent posture. Mix it into paint and the strokes stand up, keep the furrows of the brush, and are hard to smooth over.
+
+- **Up to equal parts, the colour stays the same.** You get more paint, not paler paint.
+- **Beyond that it turns transparent**, because there is hardly any pigment left to do the hiding. Alone, it is clear.
+- **It sits on wet paint** where firm paint would skate off. A white highlight stays white, more or less.
+- **Gloss varnish loves it.** Ridges are where the glints live.
+
 ## Varnish
 
 The painting is finished. (It is. Put the brush down.) Varnish gives it one surface:
@@ -120,6 +129,7 @@ Welcome backstage. The jokes thin out here, because the numbers bite. The code i
 | `colour.ts` | Absorption, mixing, and what a mix is made of |
 | `surface.ts` | Something flat with wet paint on it, and its picture |
 | `brush.ts` | The bristles, and what one contact does |
+| `scratch.ts` | What the end of a brush's handle does to wet paint |
 | `stroke.ts` | Turns the path of a hand into evenly spaced contacts |
 | `light.ts` | How a slope is lit |
 | `relief.ts`, `board.ts`, `board-shaders.ts` | The palette, flat and in 3D |
@@ -131,7 +141,7 @@ Welcome backstage. The jokes thin out here, because the numbers bite. The code i
 - Absorption is the square root of K/S from the Kubelka-Munk theory, `(1 - R) / sqrt(2R)` for a linear reflectance R. Mixing is an average of it weighted by thickness.
 - The square root was chosen by comparing powers of K/S with spectral.js 3.0.0 on 14 pairs of paints: the mean difference in hue path is 1.4 (OKLab x 100), against 2.6 for the absorbance used before. That reference is a calculation too, not a measurement of these paints. Averaging K/S itself would make dark paints far too strong.
 - To draw, `DEPTH` turns absorption into absorbance, the light is added, and `LUT` gives the screen value.
-- What a mix is made of is stored as one share per paint (`PARTS` in `colour.ts`: 13 paints, liquid white, one entry for paint lifted from the canvas, and clear medium). Shares are averaged with the same weights as the colour, so they agree with it. Every bristle has them. A surface has them only after `recordParts()`, which the palette calls and the canvas does not, because of the memory. They never change the paint itself.
+- What a mix is made of is stored as one share per paint (`PARTS` in `colour.ts`: the 18 paints, liquid white, one entry for paint lifted from the canvas, clear medium and impasto medium). Shares are averaged with the same weights as the colour, so they agree with it. Every bristle has them. A surface has them only after `recordParts()`, which the palette calls and the canvas does not, because of the memory. They never change the paint itself.
 - `describeMix` turns shares into amount and effect. Effect is a paint's share of the absorption of the mix: this is how the studio shows colour strength.
 
 ### Surfaces and sizes
@@ -156,7 +166,17 @@ Welcome backstage. The jokes thin out here, because the numbers bite. The code i
 - What shows is `under x (1 - cover x (1 - medium)) + colour x cover`. Without medium this is ordinary hiding. With only medium it is `under`. `flat` and `render` both use it, so drying a glaze does not change it.
 - A bristle needs no extra number: its share is in `Brush.parts`. Paint lifted from the canvas counts as canvas paint, except for the medium in it.
 - On the palette and in the drawings of the tools nothing shows through, so it is drawn in its own colour (`GEL`, `inBulk`). That is only for show.
-- New entries of `PARTS` go at the end. `currentParts` widens brushes and palettes stored with fewer.
+- New entries of `PARTS` go at the end, whatever their place in `PAINTS`, or a stored brush would wake up holding another colour. `currentParts` widens brushes and palettes stored with fewer.
+
+### Impasto medium
+
+- `impasto` is a mix key with absorption 0, averaged in like a paint, so mixing needs no rule. Whoever shows a mix (`inBulk`) or lays it on the canvas (`Brush.touch`) takes the medium out again, with `pasteScale` and `pasteClear` in `colour.ts`. Up to a share of 0.5 the paint hides as usual. Above that it becomes transparent, and only then uses `Surface.medium`.
+- **The canvas does not record it.** What stays is thickness, and thickness was there already. So the canvas needs no memory for it, paintings are saved as before, and paint lifted from a thick stroke counts as ordinary canvas paint.
+- `body` in `Brush.touch` goes from 0 to 1 at a share of 0.5. The `BODY_` numbers at the top of `brush.ts` say what it does: the brush holds and lays more, it grips wet paint better, less of the paint below shows in it, and it is dragged less. They were chosen by eye.
+- `BODY_THICK` is 4 because saved thickness ends at 4.09 (`THICK_STEPS` in `saves/packing.ts`). Thicker paint would come back flatter after a reload.
+- `Brush.furrow` gives neighbouring bristles about the same amount to lay, so a stroke has furrows and not noise. It uses its own numbers (`apart`), so it does not change other strokes.
+- `Stroke` makes two contacts out of one with body paint (`BODY_SPLIT`), or every contact would show as a notch. So these strokes take about twice as long to calculate.
+- On the palette it only mixes. The paint gets its body on the canvas.
 
 ### Varnish
 
@@ -174,7 +194,11 @@ Welcome backstage. The jokes thin out here, because the numbers bite. The code i
 - A clean brush that drags a film no thicker than charcoal also spreads it over bare cloth (`rubs` in `touch`). All other paint is dragged only where there is paint already.
 - A bristle's mark is placed between pixels, not on the nearest one, so slanted strokes have no steps.
 - The sponge has raised parts instead of bristles, placed on three sizes of noise (`#placeSponge`). A higher part needs less pressure. A tap is one contact, turned and tilted at random (`#dabSponge`), unless the angle is set by hand.
+- A tool with `deposit` 0 holds no paint (`isCloth`): the rag. What the rag lifts is gone, so it never fills up. Its points are placed on folds (`#placeCloth`), and a tap is one contact, as with the sponge. If nothing under it was wet, it marks nothing, so there is no undo step and varnish stays.
+- With the part `handle`, a brush's bristles stay out of it: `scratch` pushes the paint under a disc to the sides and ahead, never behind, where it would fill the groove again. No paint is lost, except above the greatest thickness of a ridge. Its width comes from `HANDLE` in `data/tools.ts` and the width of the brush, and `Stroke` puts these contacts 1 px apart.
 - The hairs of the soft blender bend aside at random at every contact (`sway` in `data/tools.ts`, up to 8 px each way), and carry paint only about 3 px. Together this spreads paint a little in all directions, where a stiff brush draws it out along the stroke. A tap with it is nine contacts in one place, without separate marks.
+- `tip` in `data/tools.ts` sets the order in which bristles touch. On a slanted tip the reach of a bristle grows from the long corner to the short one, and on a pointed tip from the middle to the rim (`TIP_REACH`), so pressure sets the width of the mark. Any other tip is uneven at random.
+- `clumps` places the bristles of the fan and the bristle flat in bunches. On the bristle flat they are few and lay much paint, so the bunches leave ridges.
 - A tap without movement calls `Brush.dab`: every bristle that lands makes a short mark, used for trees and bushes. The marks differ in length and get thinner to their end. A tap is several contacts, and `ContactOptions.tap` tells `touch` how far it has come.
 
 ### Strokes
@@ -200,10 +224,11 @@ All randomness comes from `engine/random.ts`, and it is not random at all: the s
 ### Loading from the palette
 
 - A tap takes one load (`DIP` in `studio/hand.ts`, 0.32) from the pile or mix under it, and the paint gets lower. The paint removed is 15% of what the brush gains, so that a pile lasts for several loads. A pile below 35% is filled up first. A tap where there is no paint makes a brush mark.
+- `Palette.piles` says where each pile stands. It follows from the paints set out (`Palette.setOut`): two rows of 5 to 7, liquid white first in the second. A new choice clears those two rows and leaves the mixes in front of them. `restore()` undoes it, like a reset.
 - With Corner selected, a tap takes an eighth of a load (`SMALL_DIP`), for the bossy paints.
 - A stroke moves paint as it does on the canvas. Liquid white picked up on the palette thins the paint on the brush.
 - Recording the mix makes a contact on the palette about three times slower than on the canvas (1.7 ms against 0.5 ms for the 2-inch brush, measured in headless Chrome on Linux).
-- `reset()` keeps the old paint, about 26 MB, until the palette is used again. The button then reads "Restore palette".
+- `reset()` keeps the old paint, about 35 MB, until the palette is used again. The button then reads "Restore palette".
 
 ### The pictures on this page
 

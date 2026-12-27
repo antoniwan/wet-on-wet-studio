@@ -4,6 +4,7 @@ import {Session} from './saves/session.ts';
 import {settings} from './saves/settings.ts';
 import {Board} from './engine/index.ts';
 import {Studio} from './studio/studio.ts';
+import {HoverLabel} from './ui/hover-label.ts';
 import {PointerPainter} from './ui/pointer.ts';
 import {Stage} from './ui/stage.ts';
 import {Toast} from './ui/toast.ts';
@@ -57,6 +58,7 @@ export function createStudio() {
     onCancel: () => painting.cancel(),
     zoom: stage.zoom,
     onStart: () => {
+      stage.preview.hide();
       if (studio.strokeAdvice) say(studio.strokeAdvice);
     },
   });
@@ -66,6 +68,8 @@ export function createStudio() {
       onEnd: () => studio.endMixing(),
       onTap: (x, y) => studio.takePaint(x, y),
     });
+
+  new HoverLabel();
 
   addEventListener('visibilitychange', () => {
     if (document.hidden) studio.keeper.save().then(() => session.save());

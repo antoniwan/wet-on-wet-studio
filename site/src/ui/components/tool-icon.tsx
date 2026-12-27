@@ -1,6 +1,6 @@
 import type {ReactNode} from 'react';
 import type {ToolId} from '../../data/tools.ts';
-import {BLADE, COAL, GROOVE, SPONGE, STEEL, WOOD, type Shades} from '../tool-colours.ts';
+import {BLADE, CLOTH, COAL, GROOVE, SPONGE, STEEL, WOOD, type Shades} from '../tool-colours.ts';
 
 /* Drawings of the tools for the row of brushes, seen from the front with the tip down. The hairs are lines in four
    tones over one filled shape. Their places are chosen once, when the page loads. */
@@ -16,6 +16,7 @@ interface Hair {
 const WHITE: Hair = {fill: '#d9c8a4', tones: ['#8f7a55', '#b8a27a', '#efe3c6', '#fffaf0']},
   HOG: Hair = {fill: '#c9a56c', tones: ['#7d5a30', '#a57c45', '#e6c991', '#f7e6bd']},
   SOFT: Hair = {fill: '#cfc6bb', tones: ['#6f655b', '#a1968a', '#ece5db', '#ffffff']},
+  GOLD: Hair = {fill: '#d98f3d', tones: ['#8f4f14', '#b96d22', '#f0b768', '#ffe0ab']},
   BROWN: Hair = {fill: '#8d5a30', tones: ['#4a2a14', '#6b4020', '#b57a45', '#dba569']};
 
 const n = (value: number) => +value.toFixed(1);
@@ -172,6 +173,22 @@ function Sponge() {
   );
 }
 
+/** A cotton rag, bunched together, with a loose corner. */
+function Rag() {
+  const outline =
+    'M12 77C5 69 12 60 10 50C9 42 17 40 19 33C23 24 31 29 36 26C43 20 50 27 54 32C62 34 60 43 64 49C69 56 62 62 66 70C67 79 57 77 50 80C42 83 36 77 29 80C22 83 17 81 12 77Z';
+  return (
+    <>
+      <path d={outline} fill={CLOTH.body} />
+      <path d="M36 26C43 20 50 27 54 32C62 34 60 43 64 49C54 50 47 43 36 26Z" fill={CLOTH.light} />
+      <g fill="none" stroke={CLOTH.fold} strokeWidth="1.6" strokeLinecap="round">
+        <path d="M36 27C30 40 18 48 21 72M36 27C36 42 30 56 34 76M36 27C46 42 44 58 49 77M36 27C46 44 55 50 64 49M19 34C22 40 19 46 14 55" />
+      </g>
+      <path d={outline} fill="none" stroke={CLOTH.fold} strokeWidth="1.4" />
+    </>
+  );
+}
+
 /** A broken stick of charcoal, worn at a slant where it draws. */
 function Stick() {
   return (
@@ -188,8 +205,11 @@ const HAIRS = {
   one: makeHairs({hair: WHITE, top: 41, neck: 16, belly: 16.5, tip: 17, end: flat, count: 64, seed: 23}),
   round: makeHairs({hair: WHITE, top: 42, neck: 14, belly: 22, tip: 19, end: dome(81, 15), count: 84, seed: 37}),
   fan: makeHairs({hair: HOG, top: 50, neck: 7, belly: 15, tip: 34, end: q => 81 - q * q * 17, count: 62, seed: 5, line: 1.3, rough: 1.8}),
+  bflat: makeHairs({hair: HOG, top: 42, neck: 14, belly: 14.5, tip: 15, end: flat, count: 34, seed: 83, line: 1.7, rough: 1.8}),
+  angled: makeHairs({hair: GOLD, top: 48, neck: 11.5, belly: 12, tip: 12.5, end: q => 73 + q * 8, count: 46, seed: 61, rough: 0.5}),
   fil: makeHairs({hair: BROWN, top: 46, neck: 9, belly: 13.5, tip: 10, end: dome(80, 11), count: 44, seed: 71}),
   blend: makeHairs({hair: SOFT, top: 40, neck: 17, belly: 30, tip: 27, end: dome(81, 17), count: 130, seed: 53, line: 0.9, rough: 0.8}),
+  rigger: makeHairs({hair: BROWN, top: 26, neck: 4.2, belly: 4.6, tip: 0.8, end: () => 83, count: 18, seed: 47, line: 0.9, rough: 0.5}),
   liner: makeHairs({hair: BROWN, top: 42, neck: 3.2, belly: 3.8, tip: 0.6, end: () => 82, count: 14, seed: 9, line: 0.9, rough: 0.5}),
 };
 
@@ -222,11 +242,32 @@ const DRAWINGS: Record<ToolId, ReactNode> = {
       <Ferrule id="fan" widths={[5, 8]} from={26} to={51} grooves={[31, 34]} />
     </>
   ),
+  bflat: (
+    <>
+      <Handle id="bflat" d={roundHandle(4, 6.5, 27)} />
+      <Hairs id="bflat" shape={HAIRS.bflat} />
+      <Ferrule id="bflat" widths={[8, 15]} from={23} to={43} grooves={[28, 31]} />
+    </>
+  ),
+  angled: (
+    <>
+      <Handle id="angled" d={roundHandle(3.5, 6, 28)} />
+      <Hairs id="angled" shape={HAIRS.angled} />
+      <Ferrule id="angled" widths={[7, 12]} from={24} to={49} grooves={[29, 32]} />
+    </>
+  ),
   fil: (
     <>
       <Handle id="fil" d={roundHandle(4, 6, 26)} />
       <Hairs id="fil" shape={HAIRS.fil} />
       <Ferrule id="fil" widths={[6, 10]} from={22} to={47} grooves={[27, 30]} />
+    </>
+  ),
+  rigger: (
+    <>
+      <Handle id="rigger" d={roundHandle(3, 3.5, 12)} />
+      <Hairs id="rigger" shape={HAIRS.rigger} />
+      <Ferrule id="rigger" widths={[3.8, 4.8]} from={9} to={27} grooves={[13, 16]} />
     </>
   ),
   liner: (
@@ -239,6 +280,7 @@ const DRAWINGS: Record<ToolId, ReactNode> = {
   k10: <Knife id="k10" half={25} neck={5} top={36} />,
   k5: <Knife id="k5" half={13} neck={3.5} top={42} />,
   sponge: <Sponge />,
+  rag: <Rag />,
   charcoal: <Stick />,
   blend: (
     <>

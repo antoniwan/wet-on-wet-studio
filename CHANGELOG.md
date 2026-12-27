@@ -2,13 +2,79 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
+## 3.11.0 (2026-12-27)
+
+New:
+
+- User guide: every tool, technique and button, with pictures and twelve short videos
+- Questions and problems: what to do when paint turns grey, a key selects another tool, Handle leaves no line, a painting is missing, and about 60 other cases
+- Help links to both. They open in a new tab, so your painting stays open
+
+## 3.10.0 (2026-12-27)
+
+New:
+
+- Point at a colour in a lesson step to see on the canvas where it goes. The area is shown in the colour of the paint, or with stripes for a clean brush, and an outline of the tool repeats the strokes of the demo. Nothing is painted. With a finger, tap the colour: it is loaded, and its area shows for three seconds. With a keyboard, the area shows while the colour has the focus
+- "Lesson colours" in Help explains it
+
+## 3.9.0 (2026-12-27)
+
+New:
+
+- Cotton rag, beside the sponge. It wipes wet paint off, down to the canvas or the dry paint, to correct a mistake or to make light areas in a dark layer. Light pressure leaves some paint. Corner wipes a small area, and a tap lifts one uneven patch
+- Handle, beside Full, Corner and Edge, turns a brush around to scratch lines into wet paint with the end of its handle, for example for grass, twigs and hair. The canvas or the dry paint shows in the line, and the paint lies beside it. A larger brush and more pressure make a wider line. The brush keeps its paint. The H key does the same
+- "Cotton rag" and "Scratching" in Help explain them
+
+Changed:
+
+- The key 5 now selects the sponge and the rag
+
+## 3.8.0 (2026-12-27)
+
+New:
+
+- Every icon and tool shows a label as soon as the pointer is on it: its name, what it does and its key. The keyboard focus shows it too. A tap with a finger does not
+- Guides, Finished step, Wash, Reload, Mix it yourself and Reset palette now say what they do in their label
+
+## 3.7.0 (2026-12-27)
+
+New:
+
+- No. 10 bristle flat, a stiff brush. The marks of its bristles stay visible in the paint
+- 5/8-inch angled brush, with bristles that are longer at one corner. A light touch paints a narrow line, and more pressure makes the mark wider, for petals, leaves and sharp edges
+- No. 4 rigger, a thin brush with long hairs, for branches and other long lines. It holds enough paint for a line across the canvas, and pressure sets the width of the line
+- Help explains the three brushes
+
+Changed:
+
+- The new brushes are in the groups of the number keys: 2 also selects the bristle flat and the angled brush, and 3 the rigger
+
+## 3.6.0 (2026-12-27)
+
+New:
+
+- Five paints: Ultramarine Blue, Burnt Sienna, Burnt Umber, Quinacridone Magenta and Cerulean Blue
+- Paints, a button below the palette, to choose which paints are set out, up to 13 of the 18. With fewer paints, the piles stand further apart. The palette starts with the same 13 paints as before, so choose the new ones there
+- In a lesson, Paints can set out the paints of that lesson. With "Mix it yourself" on, the line below the palette says which paint of the step is not set out
+
+Changed:
+
+- On phones, the text below the flat palette has more room
+
+Saved paintings:
+
+- Every older painting opens as before, and the paint on the palette and the brushes is kept
+
 ## 3.5.0 (2026-12-27)
 
 New:
 
-- User guide: every tool, technique and button, with pictures and ten short videos
-- Questions and problems: what to do when paint turns grey, a key selects another tool, a glaze covers the painting, a painting is missing, and about 50 other cases
-- Help links to both. They open in a new tab, so your painting stays open
+- Impasto medium, a new pile on the palette beside the clear medium. It thickens paint, so that strokes stand up and show the marks of the brush or knife. Up to equal parts of medium and paint, the colour stays the same. More medium than paint makes it transparent
+- "Impasto" in Help explains how to use it
+
+Saved paintings:
+
+- Every older painting opens as before. A palette kept from an earlier visit gets the new pile, in place of the paint at that spot
 
 ## 3.4.0 (2026-12-27)
 
@@ -21,7 +87,7 @@ New:
 Changed:
 
 - A number key now selects a group of tools: the tool of the group that you used last, and with the same key again the next one. Shift with the key goes back
-- On a phone, the tools are in two rows
+- The tools are in two rows. On most phones, the Brush tab shows the brush settings without the summary of the brush. Wash and Reload are in the Lesson and Palette tabs
 
 Saved paintings:
 

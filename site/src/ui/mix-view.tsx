@@ -1,6 +1,6 @@
 import type {CSSProperties} from 'react';
 import type {Mix} from '../data/paints.ts';
-import {cssColour, describeMix, mix, type Brush, type MixPart, type PartKey} from '../engine/index.ts';
+import {cssColour, describeMix, laidColour, mix, type Brush, type MixPart, type PartKey} from '../engine/index.ts';
 import {differenceInWords, OTHER, partName, share} from './mix-words.ts';
 
 const WIDE = 50, // width of one mound in the drawing
@@ -20,7 +20,8 @@ function together(list: MixPart[]): Shown {
 /** The colour to mix, touching the colour on the brush. */
 export function CompareView({brush, target}: {brush: Brush; target: Mix}) {
   const wanted = mix(target),
-    colour = brush.averageColour();
+    held = brush.averageColour(),
+    colour = held && laidColour(held, brush.averageParts());
   return (
     <div className="compare">
       <span style={{background: cssColour(wanted)}} />

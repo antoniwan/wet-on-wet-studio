@@ -1,6 +1,8 @@
 import {useState} from 'react';
+import {TOOL_PARTS} from '../data/hold.ts';
 import {SHORTCUTS} from '../data/keys.ts';
-import {CLEAR_MEDIUM, PAINTS} from '../data/paints.ts';
+import {CLEAR_MEDIUM, IMPASTO_MEDIUM, PAINTS} from '../data/paints.ts';
+import {MOST_PAINTS} from '../data/palette.ts';
 import type {DemoLesson} from '../lessons/demo.ts';
 import {CHANGES, VERSION} from '../data/version.ts';
 import {TOOLS} from '../data/tools.ts';
@@ -51,6 +53,13 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
           </dd>
         </div>
         <div>
+          <dt>Paints</dt>
+          <dd>
+            The Paints button below the palette lists all paints. Choose up to {MOST_PAINTS} to set out. With fewer paints, the piles stand
+            further apart. Lesson steps load their mixes also when a paint is not set out.
+          </dd>
+        </div>
+        <div>
           <dt>Mix it yourself</dt>
           <dd>
             When this is on, a lesson step does not load the brush. You wash it and mix the colour. The target colour is shown next to the
@@ -88,10 +97,47 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
           </dd>
         </div>
         <div>
+          <dt>{TOOLS.rag.name}</dt>
+          <dd>
+            Wipes wet paint off, down to the canvas or the dry paint. Use it to correct a mistake, or to make light areas in a dark layer.
+            Light pressure leaves some paint. Select Corner for small areas. A tap lifts one uneven patch. It always has a clean side, so
+            you do not wash it.
+          </dd>
+        </div>
+        <div>
+          <dt>Scratching</dt>
+          <dd>
+            Select {TOOL_PARTS.handle} to turn the brush in your hand around and scratch lines into wet paint with the end of its handle,
+            for example for grass, twigs and hair. The canvas or the dry paint shows in the line, and the paint lies beside it. A larger
+            brush and more pressure make a wider line. The brush keeps its paint: select {TOOL_PARTS.full} to paint again.
+          </dd>
+        </div>
+        <div>
           <dt>{TOOLS.blend.name}</dt>
           <dd>
             Use it clean, with short strokes and light pressure, to soften the edges of wet paint. It moves paint a short way in every
             direction. Wash it when it has taken up paint. It does not change dry paint.
+          </dd>
+        </div>
+        <div>
+          <dt>{TOOLS.bflat.name}</dt>
+          <dd>
+            Its bristles are stiff and stand in bunches, so the marks of the bristles stay visible in the paint. Use firm paint and few
+            strokes.
+          </dd>
+        </div>
+        <div>
+          <dt>{TOOLS.angled.name}</dt>
+          <dd>
+            The bristles are longer at one corner. A light touch paints a narrow line with that corner, and more pressure makes the mark
+            wider. Change the pressure during a stroke with the up and down arrows or a pen, for example for petals and leaves.
+          </dd>
+        </div>
+        <div>
+          <dt>{TOOLS.rigger.name}</dt>
+          <dd>
+            Long hairs that hold much paint, for long lines such as branches and grass. More pressure makes the line wider. Thin the paint
+            with liquid white or clear medium first.
           </dd>
         </div>
         <div>
@@ -126,6 +172,14 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
           </dd>
         </div>
         <div>
+          <dt>Impasto</dt>
+          <dd>
+            {IMPASTO_MEDIUM.name} thickens paint, so that strokes stand up and show the marks of the brush or knife. Mix up to equal parts
+            of the medium and paint: the colour stays the same. More medium than paint makes it transparent. Thick strokes show best with
+            gloss varnish.
+          </dd>
+        </div>
+        <div>
           <dt>Varnish</dt>
           <dd>
             Save picture (the arrow above the canvas) also has varnish for a finished painting: matte, satin or gloss. It changes how much
@@ -144,6 +198,13 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
         <div>
           <dt>Pen</dt>
           <dd>The eraser end of a pen works as a clean brush. Fingers are ignored while you use the pen, and for two seconds after.</dd>
+        </div>
+        <div>
+          <dt>Lesson colours</dt>
+          <dd>
+            Point at a colour in a lesson step, or tap it, to see where it goes on the canvas. Stripes are for a clean brush. The outline
+            shows how the tool moves. Nothing is painted.
+          </dd>
         </div>
         <div>
           <dt>Guides</dt>

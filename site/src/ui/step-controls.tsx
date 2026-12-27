@@ -1,3 +1,4 @@
+import {useEffect, useRef} from 'react';
 import type {Kit} from '../data/lessons/common.ts';
 import {LESSON_START} from '../data/canvas.ts';
 import {cssColour, mix} from '../engine/index.ts';
@@ -15,11 +16,32 @@ export interface Place {
   index: number;
 }
 
+/** Loads a kit. While the pointer or the keyboard focus is on it, the canvas shows where its paint goes. A finger cannot
+    point without pressing, so a tap shows it for a moment. */
 export function KitButton({kit, index, onTake}: {kit: Kit; index: number; onTake: () => void}) {
-  const {hand} = useStudio().studio;
+  const {studio, stage} = useStudio(),
+    {hand} = studio,
+    {preview} = stage,
+    tapped = useRef(false); // the last press was with a finger
   useWatch(hand);
+  useEffect(() => () => preview.hide(), [preview]); // the button can go away under the pointer
   return (
-    <button className="kit" data-k={index} aria-pressed={kit === hand.kit} title={`Load: ${toolAndHold(kit)}`} onClick={onTake}>
+    <button
+      className="kit"
+      data-k={index}
+      aria-pressed={kit === hand.kit}
+      aria-description={`Load: ${toolAndHold(kit)}`}
+      onPointerEnter={e => e.pointerType !== 'touch' && preview.show(kit)}
+      onPointerLeave={e => e.pointerType !== 'touch' && preview.hide()}
+      onFocus={e => e.currentTarget.matches(':focus-visible') && preview.show(kit)}
+      onBlur={() => preview.hide()}
+      onPointerDown={e => (tapped.current = e.pointerType === 'touch')}
+      onKeyDown={() => (tapped.current = false)}
+      onClick={() => {
+        onTake();
+        if (tapped.current) preview.showBriefly(kit);
+      }}
+    >
       <span className="sw" style={{background: kit.mix ? cssColour(mix(kit.mix)) : 'var(--no-paint)'}} />
       <span className="words">
         {kit.does}
@@ -43,7 +65,6 @@ export function StepNav({lesson, step, index, onGo}: Place & {onGo: (index: numb
               data-s={i}
               className={i === index ? 'now' : i < index ? 'did' : ''}
               aria-label={`Step ${i + 1}: ${s.title}`}
-              title={s.title}
               onClick={() => onGo(i)}
             />
           ))}
@@ -93,7 +114,15 @@ export function DemoButtons({step, resultShown, onResult}: DemoButtonsProps) {
         </Button>
       )}
       {step.guide.length > 0 && (
-        <IconButton key="guides" data-do="guides" icon="guides" label="Guides" on={course.guides} onClick={() => course.toggleGuides()} />
+        <IconButton
+          key="guides"
+          data-do="guides"
+          icon="guides"
+          label="Guides"
+          aria-description="Show on the canvas where to paint"
+          on={course.guides}
+          onClick={() => course.toggleGuides()}
+        />
       )}
       {step.demo && (
         <IconButton
@@ -101,6 +130,7 @@ export function DemoButtons({step, resultShown, onResult}: DemoButtonsProps) {
           data-do="result"
           icon="finished"
           label="Finished step"
+          aria-description="Show a picture of the canvas after this step"
           on={resultShown}
           onClick={() => onResult(!resultShown)}
         />

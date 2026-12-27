@@ -1,9 +1,11 @@
 import type {ToolPart} from '../data/hold.ts';
 import type {VarnishId} from '../data/varnish.ts';
 import {CHARCOAL} from '../data/tools.ts';
-import {isStick, type Brush} from '../engine/index.ts';
+import {isCloth, isStick, type Brush} from '../engine/index.ts';
 import {CANVAS, LESSON_START, STARTS, type Size, type StartKey} from '../data/canvas.ts';
+import {LIQUID, MEDIUM, type Mix, type PaintKey} from '../data/paints.ts';
 import {demoOps, type Op} from '../lessons/demo.ts';
+import {keysOf} from '../typed.ts';
 import {Course} from './course.ts';
 import {DIP, Hand, SMALL_DIP, type Held} from './hand.ts';
 import {Painting} from './painting.ts';
@@ -43,6 +45,9 @@ interface StudioParts {
   say: Say;
 }
 
+const paintsOf = (mixes: Mix[]) =>
+  [...new Set(mixes.flatMap(mix => keysOf(mix)))].filter((key): key is PaintKey => key !== LIQUID && key !== MEDIUM);
+
 /* Everything the painter can do, in one place. The page calls these; nothing in here knows about buttons.
    `say` shows a short message. `keeper` is attached by create-studio.ts, because saving needs the studio to exist first. */
 export class Studio<K extends PaintingKeeper = PaintingKeeper> {
@@ -57,7 +62,7 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
   constructor({canvas, palette, settings, say}: StudioParts) {
     this.say = say;
     this.painting = new Painting(canvas);
-    this.palette = new Palette(palette);
+    this.palette = new Palette(palette, settings);
     this.painting.start(LESSON_START);
     this.hand = new Hand(settings);
     this.course = new Course(settings);
@@ -86,7 +91,11 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
 
   /** Something worth saying before a stroke with this brush, or nothing. */
   get strokeAdvice() {
-    const {brush, kit, tool} = this.hand;
+    const {brush, kit, tool, part} = this.hand;
+    if (isCloth(tool) || part === 'handle')
+      return this.painting.surface.wet
+        ? ''
+        : `There is no wet paint on the canvas. The ${part === 'handle' ? 'handle' : 'rag'} does not change dry paint.`;
     if (this.painting.surface.varnish) return 'New paint removes the varnish. Undo brings it back.';
     if (isStick(tool)) {
       const {most} = CHARCOAL;
@@ -95,8 +104,8 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
         : '';
     }
     if (brush.clean && (!kit || kit.mix)) return 'The brush is clean. It moves wet paint but adds none.';
-    if (tool === 'liner' && brush.level() > 0.1 && brush.thin < 0.3)
-      return 'This paint is too thick for the liner. Add liquid white or clear medium from the palette to thin it.';
+    if ((tool === 'liner' || tool === 'rigger') && brush.level() > 0.1 && brush.thin < 0.3)
+      return 'This paint is too thick for this brush. Add liquid white or clear medium from the palette to thin it.';
     return '';
   }
   /** After a stroke on the canvas. @param held from Hand.begin */
@@ -124,7 +133,7 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
   }
 
   wash() {
-    if (isStick(this.hand.tool)) return;
+    if (isStick(this.hand.tool) || isCloth(this.hand.tool)) return;
     this.hand.wash();
     this.say('Brush washed and dried');
   }
@@ -140,10 +149,29 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
   /** Loads the brush from the palette. False where there is no paint. */
   takePaint(x: number, y: number) {
     if (this.player.playing || !this.canMix()) return true;
+    if (isCloth(this.hand.tool)) {
+      this.say(`${this.hand.brush.tool.name} holds no paint. Select a brush, a knife or the sponge to load paint.`);
+      return true;
+    }
     const {brush} = this.hand,
       paint = this.palette.take(x, y, DIP * (this.hand.part === 'corner' ? SMALL_DIP : 1), brush.room);
     if (paint) this.hand.load(paint);
     return paint != null;
+  }
+
+  /** The paints of a step's mix that are not on the palette, while the learner mixes it. */
+  get missingPaints() {
+    const {target} = this.hand;
+    return target ? paintsOf([target]).filter(key => !this.palette.paints.includes(key)) : [];
+  }
+  /** The paints that the open lesson uses, or null in free painting. */
+  get lessonPaints() {
+    const {lesson} = this.course;
+    return lesson ? paintsOf(lesson.steps.flatMap(s => s.kits.map(k => k.mix ?? {}))) : null;
+  }
+  setOutPaints(paints: readonly PaintKey[]) {
+    this.palette.setOut(paints);
+    this.say('The paints are set out. Restore palette brings the previous ones back.');
   }
 
   /** What is painting now: the demo's brush while one plays, otherwise the brush in hand. */

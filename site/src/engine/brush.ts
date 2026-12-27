@@ -1,15 +1,32 @@
 import type {ToolPart} from '../data/hold.ts';
 import type {Kit} from '../data/lessons/common.ts';
 import type {Mix} from '../data/paints.ts';
-import {CHARCOAL, TOOLS, type Tool, type ToolId} from '../data/tools.ts';
-import {absorb, CANVAS_PART, currentParts, LIQUID_PART, MEDIUM_PART, mix, PARTS, shares, type Rgb} from './colour.ts';
-import {noise, random} from './random.ts';
+import {CHARCOAL, HANDLE, TOOLS, type Tool, type ToolId} from '../data/tools.ts';
+import {
+  absorb,
+  CANVAS_PART,
+  currentParts,
+  IMPASTO_PART,
+  LIQUID_PART,
+  MEDIUM_PART,
+  mix,
+  PARTS,
+  pasteClear,
+  pasteScale,
+  shares,
+  type Rgb,
+} from './colour.ts';
+import {apart, noise, random} from './random.ts';
+import {scratch} from './scratch.ts';
 import type {Surface} from './surface.ts';
 
 const COUNT = PARTS.length;
 const MAX_LOAD = 1.2,
   MAX_THICK = 2.2,
   CLEAN = 0.015, // average load below which a brush counts as clean
+  CLUMP = 0.91, // width of a clump of bristles, as a share of the distance between two
+  TIP_REACH = 0.75, // pressure at which the last bristles of a slanted or pointed tip touch
+  TIP_UNEVEN = 0.12, // how unevenly such a tip is cut
   SLACK = 0.08, // a bristle touches at this much less pressure than its reach
   CORNER_FROM = 0.3, // share of half the width where the corner of a tool begins
   SOFT_RIM = 0.6, // a bristle's mark fades out this many px beyond its radius
@@ -24,6 +41,20 @@ const MAX_LOAD = 1.2,
   SPONGE_TILT = 0.35, // how unevenly the hand presses the sponge, as pressure
   SPONGE_DEPOSIT = 0.5, // thickness that a full sponge lays in a tap. Pressure changes mostly how many parts touch
   SPONGE_SOFT = 0.3, // it gives way, so it gets into the cloth better than a brush
+  CLOTH_FOLDS = 15, // px across the folds of the rag
+  CLOTH_SOFT = 0.2, // like SPONGE_SOFT, for the rag
+  CLOTH_PATCH = 1.7, // how much larger a fold's mark is in a tap, so that they join
+  CLOTH_CORNER = 3, // in a corner of the rag, a finger presses the cloth: it lifts this many times more
+  /* Impasto medium gives paint body, 0 to 1. With full body: */
+  FULL_BODY = 0.5, // share of the medium that gives it
+  BODY_THICK = 4, // the thickest that it gets, in place of MAX_THICK. Saved paintings hold no more than 4.09
+  BODY_MORE = 3.5, // how much more a brush holds and lays, as a share of the usual amount
+  BODY_GRIPS = 0.85, // it sits on thick wet paint, where firm paint slides off
+  BODY_COVERS = 0.6, // how much less of the paint below shows in it
+  BODY_STAYS = 0.7, // how much less it is dragged and flattened
+  FURROW = 6, // px from one furrow of a stroke to the next
+  FURROW_DEEP = 0.85, // how deep they are, as a share of the paint laid
+  FURROW_SEED = 23,
   STICK_RATE = 0.3, // share of the film that one contact of a stick leaves at full pressure
   STICK_GRAIN = 0.3, // how gradually it fades out in the hollows of the cloth
   STICK_PATCHES = 0.24, // how much that differs from place to place
@@ -38,6 +69,14 @@ export const isKnife = (id: ToolId) => TOOLS[id].shape === 'knife';
 /** A stick of charcoal: it holds no paint and never runs out. */
 export const isStick = (id: ToolId) => TOOLS[id].shape === 'stick';
 const CHAR = absorb(CHARCOAL.hex);
+/** The rag holds no paint. It only takes paint off. */
+export const isCloth = (id: ToolId) => TOOLS[id].shape === 'cloth';
+/** Which parts a tool has. A knife is already an edge, charcoal has a tip and a side, and only brushes have a handle to
+    scratch with. */
+export const canHold = (id: ToolId, part: ToolPart) =>
+  part === 'handle' ? ['flat', 'oval', 'fan'].includes(TOOLS[id].shape) : part !== 'edge' || !(isKnife(id) || isStick(id));
+/** Width of the end of a brush's handle, px. A larger brush has a thicker one. */
+export const handleWidth = ({width}: Tool) => HANDLE.width + HANDLE.grows * width;
 
 const liftedParts = new Float32Array(COUNT), // working space for one bristle, reused to avoid allocation
   metParts = new Float32Array(COUNT);
@@ -81,6 +120,7 @@ export class Brush {
   readonly v: Float32Array; // and along its depth
   readonly reach: Float32Array; // pressure needed before this bristle touches
   readonly uneven: Float32Array; // how much paint this bristle takes
+  readonly furrow: Float32Array; // how much body paint it lays, against the others: this makes the furrows of a stroke
   readonly late: Float32Array; // when it touches, as a share of the way between two contacts
   readonly colour: Float32Array; // paint held
   readonly parts: Float32Array; // what that paint is mixed from, as shares
@@ -126,6 +166,7 @@ export class Brush {
     this.#splayY = new Float32Array(n);
     this.#tapLength = new Float32Array(n);
     this.#placeBristles();
+    this.furrow = this.#furrows();
     if (T.shape === 'stick') {
       this.load.fill(1);
       for (let i = 0; i < n; i++) this.colour.set(CHAR, i * 3);
@@ -157,6 +198,10 @@ export class Brush {
       this.#placeSponge();
       return;
     }
+    if (T.shape === 'cloth') {
+      this.#placeCloth();
+      return;
+    }
     for (let i = 0; i < n; i++) {
       let u = 2 * random() - 1,
         v = 2 * random() - 1;
@@ -169,13 +214,21 @@ export class Brush {
         u = -1 + (2 * (i + 0.5)) / n;
         v = 0;
       }
-      if (T.shape === 'fan') u = Math.max(-1, Math.min(1, Math.round(u * 13) / 13 + (random() - 0.5) * 0.07)); // clumps
+      if (T.clumps) u = Math.max(-1, Math.min(1, Math.round(u * T.clumps) / T.clumps + (random() - 0.5) * (CLUMP / T.clumps)));
       this.u[i] = (u * T.width) / 2;
       this.v[i] = (v * T.depth) / 2 + (T.shape === 'fan' ? 13 * u * u - 6 : 0);
       this.reach[i] = T.shape === 'knife' || T.shape === 'stick' ? 0 : random() * 0.62 * (T.shape === 'fan' ? 0.7 : 1);
+      if (T.tip !== 'even') this.reach[i] = TIP_REACH * (T.tip === 'slanted' ? (1 - u) / 2 : Math.hypot(u, v)) + this.reach[i] * TIP_UNEVEN;
       this.uneven[i] = 0.45 + 1.1 * random();
       this.late[i] = random() - 0.5;
     }
+  }
+
+  /** Neighbours lay about as much, so a stroke of stiff paint shows furrows, wider than a single bristle's mark. */
+  #furrows() {
+    const {width} = this.tool,
+      wave = apart(FURROW_SEED, () => noise(Math.ceil(width) + 1, 1, FURROW));
+    return this.u.map(u => 1 + FURROW_DEEP * Math.max(-1, Math.min(1, (wave[Math.round(u + width / 2)] - 0.5) * 3)));
   }
 
   /** Points on the raised parts of an uneven oval. The higher a part, the less pressure it needs. */
@@ -193,6 +246,26 @@ export class Brush {
       this.u[i] = (u * T.width) / 2;
       this.v[i] = (v * T.depth) / 2;
       this.reach[i] = Math.max(0, (low - 0.25) / (1 - SPONGE_PORES - 0.25)) * 0.95;
+      this.uneven[i] = 0.6 + 0.8 * random();
+      this.late[i] = random() - 0.5;
+      i++;
+    }
+  }
+
+  /** Points on a bunched cloth with an uneven outline. Its folds touch first, and pressure flattens the rest. */
+  #placeCloth() {
+    const T = this.tool,
+      folds = noise(T.width, T.depth, CLOTH_FOLDS),
+      rim = noise(T.width, T.depth, 18);
+    for (let i = 0; i < T.bristles;) {
+      const u = 2 * random() - 1,
+        v = 2 * random() - 1,
+        at = Math.floor(((v + 1) / 2) * T.depth) * T.width + Math.floor(((u + 1) / 2) * T.width),
+        far = u * u + v * v;
+      if (far > 0.6 + 0.5 * rim[at]) continue;
+      this.u[i] = (u * T.width) / 2;
+      this.v[i] = (v * T.depth) / 2;
+      this.reach[i] = Math.min(0.75, Math.max(0, 1 - folds[at] - 0.25 + 0.25 * far));
       this.uneven[i] = 0.6 + 0.8 * random();
       this.late[i] = random() - 0.5;
       i++;
@@ -256,10 +329,20 @@ export class Brush {
     return this.level() < CLEAN;
   }
 
-  /** Does any bristle hold clear medium? */
-  get #glazes() {
-    for (let i = 0, o = MEDIUM_PART; i < this.load.length; i++, o += COUNT) if (this.parts[o] > 0.001 && this.load[i] > 0.001) return true;
+  /** Does any bristle hold impasto medium? */
+  get hasBody() {
+    for (let i = 0, o = IMPASTO_PART; i < this.load.length; i++, o += COUNT) if (this.parts[o] > 0.05 && this.load[i] > 0.03) return true;
     return false;
+  }
+  /** Does any bristle hold paint that lets something show through? */
+  get #glazes() {
+    for (let i = 0, o = 0; i < this.load.length; i++, o += COUNT) if (this.load[i] > 0.001 && this.#clear(o) > 0.001) return true;
+    return false;
+  }
+  /** How transparent the mix is whose shares begin at `o`. */
+  #clear(o: number) {
+    const paste = this.parts[o + IMPASTO_PART];
+    return paste ? this.parts[o + MEDIUM_PART] * pasteScale(paste) + pasteClear(paste) : this.parts[o + MEDIUM_PART];
   }
 
   /** Average colour held, or null when there is next to nothing. */
@@ -293,10 +376,14 @@ export class Brush {
   }
 
   /** A tap without movement: every bristle that lands makes a short mark, which gets thinner to its end.
-      @param angle null lets the tool decide: a sponge is turned before every tap, other tools stay level */
+      @param angle null lets the tool decide: a sponge or rag is turned before every tap, other tools stay level */
   dab(surface: Surface, x: number, y: number, angle: number | null, press: number, part: ToolPart) {
     const T = this.tool;
-    if (T.shape === 'sponge') {
+    if (part === 'handle') {
+      for (let k = 0; k < TAP_CONTACTS; k++) this.touch(surface, x, y, 0, press, part);
+      return;
+    }
+    if (T.shape === 'sponge' || T.shape === 'cloth') {
       this.#dabSponge(surface, x, y, angle ?? random() * 2 * Math.PI, press, part);
       return;
     }
@@ -326,7 +413,7 @@ export class Brush {
     }
   }
 
-  /** One press of the sponge, a little harder on one side, so that no two marks are the same. */
+  /** One press of the sponge or the rag, a little harder on one side, so that no two marks are the same. */
   #dabSponge(surface: Surface, x: number, y: number, angle: number, press: number, part: ToolPart) {
     const {width, depth, bristles} = this.tool,
       tiltX = ((random() - 0.5) * 2 * SPONGE_TILT) / (width / 2),
@@ -389,9 +476,15 @@ export class Brush {
       this.#rub(surface, x, y, angle, press, part, share);
       return;
     }
-    const T = this.tool,
-      knife = T.shape === 'knife',
-      sponge = T.shape === 'sponge',
+    const T = this.tool;
+    if (part === 'handle') {
+      scratch(surface, x, y, handleWidth(T) / 2, press, move);
+      return;
+    }
+    const knife = T.shape === 'knife',
+      cloth = T.shape === 'cloth',
+      sponge = T.shape === 'sponge' || cloth, // both press many points at once
+      holds = T.deposit > 0,
       cos = Math.cos(angle),
       sin = Math.sin(angle),
       half = T.width / 2,
@@ -401,7 +494,7 @@ export class Brush {
       pixel = 1 / (density * density), // of a px that one pixel of the surface covers
       centre = (density - 1) / 2;
     const {thin, colour: B, parts: BP} = this,
-      room = this.#capacity / pixel, // paint that a load of 1 holds, over the pixels of this surface
+      usual = this.#capacity / pixel, // paint that a load of 1 holds, over the pixels of this surface
       D = this.#dragColour,
       DP = this.#dragParts,
       SP = surface.parts,
@@ -409,7 +502,8 @@ export class Brush {
       DM = this.#dragMedium;
     let thinnerLifted = 0,
       allLifted = 0,
-      allHeld = 0;
+      allHeld = 0,
+      wiped = 0;
     const tapDeposit = sponge ? SPONGE_DEPOSIT * (0.7 + 0.3 * press) : (knife ? 0.62 : TAP_DEPOSIT / TAP_CONTACTS) * press,
       blend = knife ? 0.12 : inTap ? 0.16 : 0.85 - thin * 0.45;
 
@@ -426,7 +520,8 @@ export class Brush {
         if (!this.#hit[i]) continue;
         const along = tap / this.#tapLength[i];
         if (along > 1) continue;
-        if (sponge) rim *= this.#tapLength[i];
+        if (cloth) rim *= CLOTH_PATCH * this.#tapLength[i];
+        else if (sponge) rim *= this.#tapLength[i];
         else if (!knife) rim *= 1.15 - 0.75 * along;
       }
       if (T.sway) {
@@ -446,17 +541,29 @@ export class Brush {
 
       const load = this.load[i],
         b = i * 3,
-        dragging = this.dragging[i];
-      const deposit = inTap ? tapDeposit * this.uneven[i] : share * this.#depositRate * (0.5 + press * 0.9);
+        dragging = this.dragging[i],
+        bp = i * COUNT,
+        paste = SP ? 0 : BP[bp + IMPASTO_PART], // on the palette it only mixes
+        body = Math.min(1, paste / FULL_BODY),
+        room = usual * (1 + BODY_MORE * body),
+        stays = 1 - BODY_STAYS * body * Math.min(1, load * 4), // an empty brush drags as always
+        under = blend * (1 - BODY_COVERS * body),
+        most = MAX_THICK + (BODY_THICK - MAX_THICK) * body;
+      const deposit =
+        (inTap ? tapDeposit * this.uneven[i] : share * this.#depositRate * (0.5 + press * 0.9)) *
+        (1 + BODY_MORE * body) *
+        (1 + (this.furrow[i] - 1) * body);
       // never more than all of it: a knife on the palette would otherwise leave less than no paint, and wrong colours
       const pickup = Math.min(
         1,
         (inTap ? (sponge ? T.pickup : 0.02 * tapShare) : share * this.#pickupRate) *
+          (cloth && part === 'corner' ? CLOTH_CORNER : 1) *
           (surface.grab || 1) *
           (1 - Math.min(1, load * (knife ? 1.4 : 0.95))) *
           (0.4 + press),
       );
-      const smear = (inTap ? T.smear * 0.13 * tapShare : share * this.#smearRate * (0.55 + press * 0.7)) * (1 - 0.6 * Math.min(1, load));
+      const smear =
+        (inTap ? T.smear * 0.13 * tapShare : share * this.#smearRate * (0.55 + press * 0.7)) * (1 - 0.6 * Math.min(1, load)) * stays;
       let laid = 0,
         lifted = 0,
         lift0 = 0,
@@ -470,16 +577,17 @@ export class Brush {
         metMedium = 0,
         liftedMedium = 0;
       const dragThick = this.#dragThick[i];
-      const bp = i * COUNT,
-        rubs = !knife && dragging && load < 0.03 && dragThick <= CHARCOAL.most; // a clean brush spreads a thin film over bare cloth: it smudges charcoal
+      const rubs = !knife && dragging && load < 0.03 && dragThick <= CHARCOAL.most; // a clean brush spreads a thin film over bare cloth: it smudges charcoal
       if (SP) liftedParts.fill(0);
       if (SP) metParts.fill(0);
 
       const load0 = load > 0.004 ? deposit * load : 0,
         gaps = load > 0.03 ? (0.2 + press * 0.8 - this.#edge[i] * 0.45) / 0.55 : Infinity, // where a knife leaves gaps
-        dry = press * 0.8 + thin * 0.5 + (sponge ? SPONGE_SOFT : 0), // cloth higher than this stays bare while it is dry
-        firm = knife ? 0 : 1.1 * (1 - thin),
-        [b0, b1, b2] = [B[b], B[b + 1], B[b + 2]],
+        dry = press * 0.8 + thin * 0.5 + (cloth ? CLOTH_SOFT : sponge ? SPONGE_SOFT : 0), // cloth higher than this stays bare while it is dry
+        firm = knife ? 0 : 1.1 * (1 - thin) * (1 - BODY_GRIPS * body),
+        scale = paste ? pasteScale(paste) : 1, // the colour without the medium
+        clearLaid = M ? this.#clear(bp) : 0,
+        [b0, b1, b2] = [B[b] * scale, B[b + 1] * scale, B[b + 2] * scale],
         [d0, d1, d2] = [D[b], D[b + 1], D[b + 2]];
 
       for (let Y = firstRow; Y <= lastRow; Y++) {
@@ -534,12 +642,12 @@ export class Brush {
           // lay down: firm paint grips thick wet paint badly, thinned paint sticks
           if (load0) {
             const more = (load0 * g) / (1 + firm * now);
-            covered = more / (more + now * blend + 1e-6);
+            covered = more / (more + now * under + 1e-6);
             if (knife && g < KNIFE_RIM) covered *= g / KNIFE_RIM;
             a0 += (b0 - a0) * covered;
             a1 += (b1 - a1) * covered;
             a2 += (b2 - a2) * covered;
-            now = now > MAX_THICK ? now : Math.min(MAX_THICK, now + more);
+            now = now > most ? now : Math.min(most, now + more);
             laid += more;
           }
           if (M) {
@@ -547,7 +655,7 @@ export class Brush {
             if (thick > 0.004) metMedium += clear * g * thick;
             if (smeared) clear += (DM[i] - clear) * smeared;
             liftedMedium += clear * q;
-            M[p] = covered ? clear + (BP[bp + MEDIUM_PART] - clear) * covered : clear;
+            M[p] = covered ? clear + (clearLaid - clear) * covered : clear;
           }
           A[j] = a0;
           A[j + 1] = a1;
@@ -592,6 +700,8 @@ export class Brush {
           D[b + 2] += (met2 - D[b + 2]) * gained;
         }
       }
+      wiped += lifted;
+      if (!holds) continue; // the paint is in the cloth, and stays there
       if (lifted > 0) {
         const own = load * room,
           sum = own + lifted;
@@ -612,6 +722,7 @@ export class Brush {
     }
     // liquid white and clear medium picked up on the palette thin the paint; on the canvas `thin` stays as it was loaded
     if (SP && allLifted) this.thin = (thin * allHeld + THINS * thinnerLifted) / (allHeld + allLifted);
+    if (!holds && !wiped) return; // nothing was wet, so nothing changed
     const reach = T.width / 2 + T.depth / 2 + 14;
     surface.mark(x - reach, y - reach, x + reach, y + reach);
   }

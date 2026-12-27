@@ -1,8 +1,8 @@
 import type {ToolPart} from '../data/hold.ts';
 import {TOOLS, type Tool} from '../data/tools.ts';
-import {cssColour, EDGE_DEPTH, inBulk, isKnife, isStick, MEDIUM_PART, PARTS, type Brush} from '../engine/index.ts';
+import {cssColour, EDGE_DEPTH, handleWidth, inBulk, isStick, type Brush} from '../engine/index.ts';
 import type {BrushInUse} from '../studio/studio.ts';
-import {BLADE, COAL, GROOVE, SPONGE, STEEL, WOOD, type Shades} from './tool-colours.ts';
+import {BLADE, CLOTH, COAL, GROOVE, SPONGE, STEEL, WOOD, type Shades} from './tool-colours.ts';
 
 /** A drawing cleared and ready, with its size in CSS px. */
 interface Sheet {
@@ -37,8 +37,7 @@ export function prepare(element: HTMLCanvasElement): Sheet {
   return {g, w, h};
 }
 
-const bristleColour = (brush: Brush, i: number) =>
-  cssColour(inBulk(brush.colour.subarray(i * 3, i * 3 + 3), brush.parts[i * PARTS.length + MEDIUM_PART]));
+const bristleColour = (brush: Brush, i: number) => cssColour(inBulk(brush.colour, brush.parts, i));
 
 const backToFront = new WeakMap<Brush, number[]>(); // the order to draw each brush's bristles in
 function drawOrder(brush: Brush) {
@@ -70,16 +69,16 @@ export function drawBrush({g, w, h}: Sheet, {brush, press, part}: BrushInUse, {l
     g.rotate(CORNER_TILT);
     g.translate(-w / 2 - half * 0.7, -lineAt);
   }
-  (isKnife(brush.id) ? drawKnife : isStick(brush.id) ? drawStick : T.shape === 'sponge' ? drawSponge : drawBristles)(g, {
-    brush,
-    press,
-    part,
-    across,
-    half,
-    w,
-    h,
-    lineAt,
-  });
+  const draw = {
+    knife: drawKnife,
+    stick: drawStick,
+    sponge: drawSponge,
+    cloth: drawCloth,
+    flat: drawBristles,
+    oval: drawBristles,
+    fan: drawBristles,
+  }[T.shape];
+  (part === 'handle' ? drawHandle : draw)(g, {brush, press, part, across, half, w, h, lineAt});
   g.restore();
 }
 
@@ -238,6 +237,65 @@ function drawSponge(g: CanvasRenderingContext2D, {brush, press, part, across, ha
     }
 }
 
+/** The rag, bunched in the hand. Pressure flattens it. */
+function drawCloth(g: CanvasRenderingContext2D, {press, half, w, h, lineAt}: SideView) {
+  const middle = w / 2,
+    high = h * 0.52 * (1 - 0.25 * press),
+    top = lineAt - high,
+    wide = half * (0.94 + 0.12 * press),
+    at = (x: number, y: number) => [middle + x * wide, top + y * high] as const;
+  g.beginPath();
+  g.moveTo(...at(-0.94, 1));
+  g.bezierCurveTo(...at(-1.12, 0.6), ...at(-0.72, 0.4), ...at(-0.6, 0.12));
+  g.bezierCurveTo(...at(-0.45, -0.12), ...at(-0.25, 0.1), ...at(-0.1, 0));
+  g.bezierCurveTo(...at(0.12, -0.16), ...at(0.3, 0.06), ...at(0.52, 0.02));
+  g.bezierCurveTo(...at(0.85, 0.14), ...at(0.76, 0.5), ...at(0.94, 1));
+  g.closePath();
+  g.fillStyle = CLOTH.body;
+  g.fill();
+  g.strokeStyle = CLOTH.fold;
+  g.lineWidth = 1.2;
+  g.stroke();
+  // folds, from the hand down to the canvas
+  for (const [from, bend, to] of [
+    [-0.42, -0.7, -0.66],
+    [-0.2, -0.3, -0.3],
+    [0.06, 0.12, 0.02],
+    [0.28, 0.2, 0.36],
+    [0.5, 0.68, 0.66],
+  ])
+    for (const [colour, aside] of [
+      [CLOTH.fold, 0],
+      [CLOTH.light, 2],
+    ] as const) {
+      g.strokeStyle = colour;
+      g.beginPath();
+      g.moveTo(at(from, 0)[0] + aside, at(0, 0.14)[1]);
+      g.quadraticCurveTo(at(bend, 0)[0] + aside, at(0, 0.5)[1], at(to, 0)[0] + aside, at(0, 0.94)[1]);
+      g.stroke();
+    }
+}
+
+/** The end of the brush's handle, held at an angle. */
+function drawHandle(g: CanvasRenderingContext2D, {brush, press, w, h, lineAt}: SideView) {
+  const thick = Math.min(handleWidth(brush.tool) * 1.25, h * 0.09), // half its width
+    tip = thick * 0.42,
+    long = h * 1.4;
+  g.translate(w * 0.36, lineAt); // it leans to the right, where the scale of the pressure is
+  g.rotate(0.3 + 0.12 * press);
+  g.fillStyle = material(g, -thick, thick, WOOD);
+  g.beginPath();
+  g.moveTo(-tip, -tip);
+  g.quadraticCurveTo(-tip, 0, 0, 0);
+  g.quadraticCurveTo(tip, 0, tip, -tip);
+  g.bezierCurveTo(thick * 0.6, -h * 0.2, thick, -h * 0.3, thick, -h * 0.5);
+  g.lineTo(thick * 0.8, -long);
+  g.lineTo(-thick * 0.8, -long);
+  g.lineTo(-thick, -h * 0.5);
+  g.bezierCurveTo(-thick, -h * 0.3, -thick * 0.6, -h * 0.2, -tip, -tip);
+  g.fill();
+}
+
 /** A stick of charcoal: upright on its tip, or lying on its side. */
 function drawStick(g: CanvasRenderingContext2D, {brush, part, half, w, h, lineAt}: SideView) {
   const middle = w / 2,
@@ -367,6 +425,16 @@ export function drawContact(
   g.arc(radius, 0, 6, 0, 7);
   g.arc(-radius, 0, 3, 0, 7);
   g.fill();
+  if (part === 'handle') {
+    // its end is one round point
+    g.fillStyle = GROOVE;
+    g.beginPath();
+    g.arc(0, 0, Math.max(2, (handleWidth(T) / 2) * k), 0, 7);
+    g.fill();
+    g.restore();
+    return;
+  }
+  const bare = T.shape === 'cloth' ? CLOTH.body : `rgb(${HAIR.join()})`;
   const dot = Math.max(1.3, Math.min(3, T.radius * k * 0.7));
   const spot = (i: number, size: number) => {
     g.beginPath();
@@ -381,7 +449,7 @@ export function drawContact(
   g.fillStyle = PAINT_EDGE;
   for (const i of down) spot(i, dot + EDGE);
   for (const i of down) {
-    g.fillStyle = brush.load[i] > 0.02 ? bristleColour(brush, i) : `rgb(${HAIR.join()})`;
+    g.fillStyle = brush.load[i] > 0.02 ? bristleColour(brush, i) : bare;
     spot(i, dot);
   }
   g.restore();
