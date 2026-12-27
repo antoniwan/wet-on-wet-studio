@@ -1,10 +1,10 @@
 # The brushes, a field guide
 
-Nine tools live in the jar: six brushes, two knives and a sponge that was told it could stay. The brushes and knives have 921 bristles between them, if we agree to call the edge of a knife a row of very stiff ones. (The engine does.)
+Ten tools live in the jar: seven brushes, two knives and a sponge that was told it could stay. The brushes and knives have 1121 bristles between them, if we agree to call the edge of a knife a row of very stiff ones. (The engine does.)
 
 ![Each tool's mark with the whole tool, with a corner and as taps, painted by the studio's engine on dry canvas](images/brushes.jpg)
 
-Every mark above was made by the real paint engine on dry canvas. The sponge arrived after the photograph. Keys `1` to `9` pick the tools in this order.
+Every mark above was made by the real paint engine on dry canvas. The sponge and the soft blender arrived after the photograph. Keys `1` to `9`, and then `0`, pick the tools in this order.
 
 ## The residents
 
@@ -78,6 +78,14 @@ Tap it for leaves, foam and clouds. It turns itself at every tap and lands a lit
 
 **Give it:** taps, over a dry layer if you want them crisp. **Keep it away from:** the washing-up.
 
+### 10. The soft blender
+
+*Has never raised its voice.*
+
+A round, very soft brush, 1.6 inches wide. Clean, it softens edges where they are: its hairs bend aside at every touch, so paint spreads a little in all directions instead of being dragged along the stroke. The 2-inch brush blends a cloud into the sky, and sometimes into the next county. This one leaves it at home.
+
+**Give it:** the bottoms of clouds, mist, far hills, short strokes and a light touch. **Keep it away from:** crisp snow, and paint you forgot to wash out of it. It has the shelf reserved for key `0`.
+
 ## How to hold them
 
 | You choose | What it does |
@@ -86,7 +94,7 @@ Tap it for leaves, foam and clouds. It turns itself at every tap and lands a lit
 | **Corner** | Only one end touches. For clouds, small shapes and tiny amounts of strong paint |
 | **Edge** | A brush turned to its thin side, for trunks. Knives do not have it: they are already an edge |
 | **Pressure** | How many bristles arrive, and how much they leave. A light touch wakes only the longest ones. Under a knife, it leaves gaps |
-| **Angle** | Left alone, flat brushes, the filbert and the knives turn with your hand. The round, the fan and the liner stay level. The sponge turns at every tap |
+| **Angle** | Left alone, flat brushes, the filbert and the knives turn with your hand. The round, the fan, the liner and the soft blender stay level. The sponge turns at every tap |
 
 Lessons show how to hold the tool in blue on the brush drawing, but do not set it for you. Nobody reaches over and sets a real brush, either.
 
@@ -112,8 +120,9 @@ This is what `site/src/data/tools.ts` says, and the file wins if we disagree. Si
 | 7 | No. 10 knife | 100 px | 110 | 420 px | 0.10 | 0.85 | 1.00 | yes |
 | 8 | No. 5 knife | 46 px | 52 | 320 px | 0.10 | 0.85 | 1.00 | yes |
 | 9 | Natural sponge | 92 px | 1000 parts | 1000 px | 0.30 | 0.30 | by pressure | at every tap |
+| 0 | Soft blender | 80 px | 200 | 500 px | 0.55 | 0.02 | 1.00 | no |
 
-*Drag* is the share of colour pulled along in one pass, and *lift* the share of wet paint picked up. Pressure changes the share that lands in a tap.
+*Drag* is the share of colour pulled along in one pass, and *lift* the share of wet paint picked up. Pressure changes the share that lands in a tap. The soft blender has one more value, *sway*: its hairs bend up to 8 px aside.
 
 To retune a tool, change its values there before touching the calculations in `engine/brush.ts`, then look at the lesson pictures. The same brush paints everybody's mountains.
 

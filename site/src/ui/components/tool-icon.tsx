@@ -15,6 +15,7 @@ interface Hair {
 }
 const WHITE: Hair = {fill: '#d9c8a4', tones: ['#8f7a55', '#b8a27a', '#efe3c6', '#fffaf0']},
   HOG: Hair = {fill: '#c9a56c', tones: ['#7d5a30', '#a57c45', '#e6c991', '#f7e6bd']},
+  SOFT: Hair = {fill: '#cfc6bb', tones: ['#6f655b', '#a1968a', '#ece5db', '#ffffff']},
   BROWN: Hair = {fill: '#8d5a30', tones: ['#4a2a14', '#6b4020', '#b57a45', '#dba569']};
 
 const n = (value: number) => +value.toFixed(1);
@@ -177,6 +178,7 @@ const HAIRS = {
   round: makeHairs({hair: WHITE, top: 42, neck: 14, belly: 22, tip: 19, end: dome(81, 15), count: 84, seed: 37}),
   fan: makeHairs({hair: HOG, top: 50, neck: 7, belly: 15, tip: 34, end: q => 81 - q * q * 17, count: 62, seed: 5, line: 1.3, rough: 1.8}),
   fil: makeHairs({hair: BROWN, top: 46, neck: 9, belly: 13.5, tip: 10, end: dome(80, 11), count: 44, seed: 71}),
+  blend: makeHairs({hair: SOFT, top: 40, neck: 17, belly: 30, tip: 27, end: dome(81, 17), count: 130, seed: 53, line: 0.9, rough: 0.8}),
   liner: makeHairs({hair: BROWN, top: 42, neck: 3.2, belly: 3.8, tip: 0.6, end: () => 82, count: 14, seed: 9, line: 0.9, rough: 0.5}),
 };
 
@@ -226,6 +228,13 @@ const DRAWINGS: Record<ToolId, ReactNode> = {
   k10: <Knife id="k10" half={25} neck={5} top={36} />,
   k5: <Knife id="k5" half={13} neck={3.5} top={42} />,
   sponge: <Sponge />,
+  blend: (
+    <>
+      <Handle id="blend" d={roundHandle(5.5, 9, 24)} />
+      <Hairs id="blend" shape={HAIRS.blend} />
+      <Ferrule id="blend" widths={[11, 18]} from={20} to={41} grooves={[25, 36]} />
+    </>
+  ),
 };
 
 const stops = (shades: Shades) => shades.map(([at, colour]) => <stop key={at} offset={at} stopColor={colour} />);

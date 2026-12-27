@@ -1,6 +1,7 @@
 import {memo, useLayoutEffect, useRef} from 'react';
 import {CANVAS} from '../data/canvas.ts';
 import {ANGLE, PRESSURE, TOOL_PARTS} from '../data/hold.ts';
+import {TOOL_KEYS} from '../data/keys.ts';
 import {TOOLS, type Tool, type ToolId} from '../data/tools.ts';
 import {isKnife} from '../engine/index.ts';
 import {keysOf} from '../typed.ts';
@@ -29,7 +30,7 @@ const ToolRow = memo(function ToolRow({tool, onPick}: {tool: ToolId; onPick: (to
         <button
           key={id}
           data-t={id}
-          title={`${TOOLS[id].name} (key ${i + 1}). ${facts(TOOLS[id])}`}
+          title={`${TOOLS[id].name} (key ${TOOL_KEYS[i]}). ${facts(TOOLS[id])}`}
           aria-label={TOOLS[id].name}
           aria-pressed={id === tool}
           onClick={() => onPick(id)}

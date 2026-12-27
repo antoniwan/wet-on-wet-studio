@@ -10,19 +10,21 @@ export interface Tool {
   run: number;
   carry: number;
   spacing: number;
+  sway: number;
   follow: boolean;
   shape: 'flat' | 'oval' | 'fan' | 'knife' | 'sponge';
   dabHits: number;
 }
 
 /* Brushes, knives and the sponge, drawn to scale: a 24 by 18 inch canvas is 1200 by 900, so an inch is 50 px.
-   Tune these before touching the maths in engine/brush.ts. Keys 1 to 9 select them in this order.
+   Tune these before touching the maths in engine/brush.ts. TOOL_KEYS in keys.ts selects them in this order.
      width, depth   size of the bristle block, px        bristles   how many
      radius         size of one bristle's mark, px       spacing    px between contacts
      deposit        thickness laid per pass at full load
      pickup         share of wet paint lifted per pass
      smear          share of colour dragged per pass
      run            px a full load lasts                 carry      px colour is dragged
+     sway           px that soft bristles bend aside at each contact, at random
      shape          flat, oval, fan, knife or sponge: how the bristles are placed. A sponge has raised parts instead
      follow         turns with the hand                  dabHits    share of bristles that land in a tap */
 const ALL = {
@@ -38,6 +40,7 @@ const ALL = {
     run: 950,
     carry: 62,
     spacing: 4,
+    sway: 0,
     follow: true,
     shape: 'flat',
     dabHits: 0.5,
@@ -54,6 +57,7 @@ const ALL = {
     run: 700,
     carry: 50,
     spacing: 3,
+    sway: 0,
     follow: true,
     shape: 'flat',
     dabHits: 0.5,
@@ -70,6 +74,7 @@ const ALL = {
     run: 520,
     carry: 22,
     spacing: 2,
+    sway: 0,
     follow: false,
     shape: 'oval',
     dabHits: 0.34,
@@ -86,6 +91,7 @@ const ALL = {
     run: 520,
     carry: 24,
     spacing: 2,
+    sway: 0,
     follow: false,
     shape: 'fan',
     dabHits: 0.7,
@@ -102,6 +108,7 @@ const ALL = {
     run: 420,
     carry: 20,
     spacing: 2,
+    sway: 0,
     follow: true,
     shape: 'oval',
     dabHits: 0.8,
@@ -118,6 +125,7 @@ const ALL = {
     run: 700,
     carry: 8,
     spacing: 2,
+    sway: 0,
     follow: false,
     shape: 'oval',
     dabHits: 1,
@@ -134,6 +142,7 @@ const ALL = {
     run: 420,
     carry: 14,
     spacing: 2,
+    sway: 0,
     follow: true,
     shape: 'knife',
     dabHits: 1,
@@ -150,6 +159,7 @@ const ALL = {
     run: 320,
     carry: 14,
     spacing: 2,
+    sway: 0,
     follow: true,
     shape: 'knife',
     dabHits: 1,
@@ -166,8 +176,26 @@ const ALL = {
     run: 1000,
     carry: 20,
     spacing: 3,
+    sway: 0,
     follow: false,
     shape: 'sponge',
+    dabHits: 1,
+  },
+  blend: {
+    name: 'Soft blender',
+    width: 80,
+    depth: 56,
+    bristles: 200,
+    radius: 6,
+    deposit: 0.12,
+    pickup: 0.02,
+    smear: 0.55,
+    run: 500,
+    carry: 3,
+    spacing: 3,
+    sway: 8,
+    follow: false,
+    shape: 'oval',
     dabHits: 1,
   },
 } satisfies Record<string, Tool>;

@@ -230,6 +230,7 @@ def check_drying(b, url):
     p.page.screenshot(path=OUT / 'drying.png')
     p.wait(SETTLE + 1500); p.go(); assert p.pixels() == over, 'the painting looks different after a reload'
     p.click('#undo'); assert p.pixels() == dry, 'undo after a reload did not take the sponge mark back'
+    p.page.keyboard.press('0'); assert p.page.get_attribute('[data-t="blend"]', 'aria-pressed') == 'true', 'key 0 did not choose the blender'
     wipe(); assert p.pixels() == dry, 'the paint was not dry after a reload'
     [p.click('#undo') for _ in range(3)]; assert p.pixels() == wet, 'undo after a reload did not bring the wet paint back'
     p.click('#redo'); assert p.pixels() == dry, 'redo after a reload did not dry it'
