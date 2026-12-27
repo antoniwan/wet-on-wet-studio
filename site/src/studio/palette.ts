@@ -1,6 +1,6 @@
 import {PALETTE} from '../data/palette.ts';
-import {MEDIUM, type MixKey} from '../data/paints.ts';
-import {ABSORPTION, MEDIUM_PART, PARTS, ReliefSurface, shares, type Rgb} from '../engine/index.ts';
+import {IMPASTO, MEDIUM, type MixKey} from '../data/paints.ts';
+import {ABSORPTION, PARTS, ReliefSurface, shares, type Rgb} from '../engine/index.ts';
 import type {PaintLoad} from './hand.ts';
 import {pileShape} from './pile-shape.ts';
 
@@ -20,7 +20,7 @@ export interface Pile {
 
 /** Where each pile stands, in the order that they are read. */
 export const PILES: Pile[] = PALETTE.rows.flatMap((row, r) =>
-  row.map((key, i) => ({key, x: first.x + i * apart.x, y: first.y + r * apart.y})),
+  row.flatMap((key, i) => (key ? [{key, x: first.x + i * apart.x, y: first.y + r * apart.y}] : [])),
 );
 
 const REACH = 40, // a tap this close to a pile takes from the pile
@@ -75,15 +75,16 @@ export class Palette {
     this.surface.thick.set(thick);
     this.surface.colour.set(colour);
     this.#parts.set(parts);
-    this.#addMedium();
+    this.#addMissing(MEDIUM); // a palette from before version 3.0.0
+    this.#addMissing(IMPASTO); // and one from before impasto medium
     this.touched = true;
     this.surface.redrawAll();
   }
-  /** Puts out clear medium in the place of the paint there, if it has none: a palette from before version 3.0.0. */
-  #addMedium() {
-    const pile = PILES.find(p => p.key === MEDIUM)!,
+  /** Puts out a medium that the stored palette did not have yet, in the place of the paint there. */
+  #addMissing(key: typeof MEDIUM | typeof IMPASTO) {
+    const pile = PILES.find(p => p.key === key)!,
       found = this.#sum(pile.x, pile.y, REACH);
-    if (found.amount * found.parts[MEDIUM_PART] > LEAST) return;
+    if (found.amount * found.parts[PARTS.indexOf(key)] > LEAST) return;
     this.#each(pile.x, pile.y, REACH, p => (this.surface.thick[p] = 0));
     this.#putOut(pile);
   }

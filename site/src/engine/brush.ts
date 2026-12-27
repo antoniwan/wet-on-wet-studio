@@ -2,8 +2,21 @@ import type {ToolPart} from '../data/hold.ts';
 import type {Kit} from '../data/lessons/common.ts';
 import type {Mix} from '../data/paints.ts';
 import {CHARCOAL, TOOLS, type Tool, type ToolId} from '../data/tools.ts';
-import {absorb, CANVAS_PART, currentParts, LIQUID_PART, MEDIUM_PART, mix, PARTS, shares, type Rgb} from './colour.ts';
-import {noise, random} from './random.ts';
+import {
+  absorb,
+  CANVAS_PART,
+  currentParts,
+  IMPASTO_PART,
+  LIQUID_PART,
+  MEDIUM_PART,
+  mix,
+  PARTS,
+  pasteClear,
+  pasteScale,
+  shares,
+  type Rgb,
+} from './colour.ts';
+import {apart, noise, random} from './random.ts';
 import type {Surface} from './surface.ts';
 
 const COUNT = PARTS.length;
@@ -27,6 +40,16 @@ const MAX_LOAD = 1.2,
   SPONGE_TILT = 0.35, // how unevenly the hand presses the sponge, as pressure
   SPONGE_DEPOSIT = 0.5, // thickness that a full sponge lays in a tap. Pressure changes mostly how many parts touch
   SPONGE_SOFT = 0.3, // it gives way, so it gets into the cloth better than a brush
+  /* Impasto medium gives paint body, 0 to 1. With full body: */
+  FULL_BODY = 0.5, // share of the medium that gives it
+  BODY_THICK = 4, // the thickest that it gets, in place of MAX_THICK. Saved paintings hold no more than 4.09
+  BODY_MORE = 3.5, // how much more a brush holds and lays, as a share of the usual amount
+  BODY_GRIPS = 0.85, // it sits on thick wet paint, where firm paint slides off
+  BODY_COVERS = 0.6, // how much less of the paint below shows in it
+  BODY_STAYS = 0.7, // how much less it is dragged and flattened
+  FURROW = 6, // px from one furrow of a stroke to the next
+  FURROW_DEEP = 0.85, // how deep they are, as a share of the paint laid
+  FURROW_SEED = 23,
   STICK_RATE = 0.3, // share of the film that one contact of a stick leaves at full pressure
   STICK_GRAIN = 0.3, // how gradually it fades out in the hollows of the cloth
   STICK_PATCHES = 0.24, // how much that differs from place to place
@@ -84,6 +107,7 @@ export class Brush {
   readonly v: Float32Array; // and along its depth
   readonly reach: Float32Array; // pressure needed before this bristle touches
   readonly uneven: Float32Array; // how much paint this bristle takes
+  readonly furrow: Float32Array; // how much body paint it lays, against the others: this makes the furrows of a stroke
   readonly late: Float32Array; // when it touches, as a share of the way between two contacts
   readonly colour: Float32Array; // paint held
   readonly parts: Float32Array; // what that paint is mixed from, as shares
@@ -129,6 +153,7 @@ export class Brush {
     this.#splayY = new Float32Array(n);
     this.#tapLength = new Float32Array(n);
     this.#placeBristles();
+    this.furrow = this.#furrows();
     if (T.shape === 'stick') {
       this.load.fill(1);
       for (let i = 0; i < n; i++) this.colour.set(CHAR, i * 3);
@@ -180,6 +205,13 @@ export class Brush {
       this.uneven[i] = 0.45 + 1.1 * random();
       this.late[i] = random() - 0.5;
     }
+  }
+
+  /** Neighbours lay about as much, so a stroke of stiff paint shows furrows, wider than a single bristle's mark. */
+  #furrows() {
+    const {width} = this.tool,
+      wave = apart(FURROW_SEED, () => noise(Math.ceil(width) + 1, 1, FURROW));
+    return this.u.map(u => 1 + FURROW_DEEP * Math.max(-1, Math.min(1, (wave[Math.round(u + width / 2)] - 0.5) * 3)));
   }
 
   /** Points on the raised parts of an uneven oval. The higher a part, the less pressure it needs. */
@@ -260,10 +292,20 @@ export class Brush {
     return this.level() < CLEAN;
   }
 
-  /** Does any bristle hold clear medium? */
-  get #glazes() {
-    for (let i = 0, o = MEDIUM_PART; i < this.load.length; i++, o += COUNT) if (this.parts[o] > 0.001 && this.load[i] > 0.001) return true;
+  /** Does any bristle hold impasto medium? */
+  get hasBody() {
+    for (let i = 0, o = IMPASTO_PART; i < this.load.length; i++, o += COUNT) if (this.parts[o] > 0.05 && this.load[i] > 0.03) return true;
     return false;
+  }
+  /** Does any bristle hold paint that lets something show through? */
+  get #glazes() {
+    for (let i = 0, o = 0; i < this.load.length; i++, o += COUNT) if (this.load[i] > 0.001 && this.#clear(o) > 0.001) return true;
+    return false;
+  }
+  /** How transparent the mix is whose shares begin at `o`. */
+  #clear(o: number) {
+    const paste = this.parts[o + IMPASTO_PART];
+    return paste ? this.parts[o + MEDIUM_PART] * pasteScale(paste) + pasteClear(paste) : this.parts[o + MEDIUM_PART];
   }
 
   /** Average colour held, or null when there is next to nothing. */
@@ -405,7 +447,7 @@ export class Brush {
       pixel = 1 / (density * density), // of a px that one pixel of the surface covers
       centre = (density - 1) / 2;
     const {thin, colour: B, parts: BP} = this,
-      room = this.#capacity / pixel, // paint that a load of 1 holds, over the pixels of this surface
+      usual = this.#capacity / pixel, // paint that a load of 1 holds, over the pixels of this surface
       D = this.#dragColour,
       DP = this.#dragParts,
       SP = surface.parts,
@@ -450,8 +492,18 @@ export class Brush {
 
       const load = this.load[i],
         b = i * 3,
-        dragging = this.dragging[i];
-      const deposit = inTap ? tapDeposit * this.uneven[i] : share * this.#depositRate * (0.5 + press * 0.9);
+        dragging = this.dragging[i],
+        bp = i * COUNT,
+        paste = SP ? 0 : BP[bp + IMPASTO_PART], // on the palette it only mixes
+        body = Math.min(1, paste / FULL_BODY),
+        room = usual * (1 + BODY_MORE * body),
+        stays = 1 - BODY_STAYS * body * Math.min(1, load * 4), // an empty brush drags as always
+        under = blend * (1 - BODY_COVERS * body),
+        most = MAX_THICK + (BODY_THICK - MAX_THICK) * body;
+      const deposit =
+        (inTap ? tapDeposit * this.uneven[i] : share * this.#depositRate * (0.5 + press * 0.9)) *
+        (1 + BODY_MORE * body) *
+        (1 + (this.furrow[i] - 1) * body);
       // never more than all of it: a knife on the palette would otherwise leave less than no paint, and wrong colours
       const pickup = Math.min(
         1,
@@ -460,7 +512,8 @@ export class Brush {
           (1 - Math.min(1, load * (knife ? 1.4 : 0.95))) *
           (0.4 + press),
       );
-      const smear = (inTap ? T.smear * 0.13 * tapShare : share * this.#smearRate * (0.55 + press * 0.7)) * (1 - 0.6 * Math.min(1, load));
+      const smear =
+        (inTap ? T.smear * 0.13 * tapShare : share * this.#smearRate * (0.55 + press * 0.7)) * (1 - 0.6 * Math.min(1, load)) * stays;
       let laid = 0,
         lifted = 0,
         lift0 = 0,
@@ -474,16 +527,17 @@ export class Brush {
         metMedium = 0,
         liftedMedium = 0;
       const dragThick = this.#dragThick[i];
-      const bp = i * COUNT,
-        rubs = !knife && dragging && load < 0.03 && dragThick <= CHARCOAL.most; // a clean brush spreads a thin film over bare cloth: it smudges charcoal
+      const rubs = !knife && dragging && load < 0.03 && dragThick <= CHARCOAL.most; // a clean brush spreads a thin film over bare cloth: it smudges charcoal
       if (SP) liftedParts.fill(0);
       if (SP) metParts.fill(0);
 
       const load0 = load > 0.004 ? deposit * load : 0,
         gaps = load > 0.03 ? (0.2 + press * 0.8 - this.#edge[i] * 0.45) / 0.55 : Infinity, // where a knife leaves gaps
         dry = press * 0.8 + thin * 0.5 + (sponge ? SPONGE_SOFT : 0), // cloth higher than this stays bare while it is dry
-        firm = knife ? 0 : 1.1 * (1 - thin),
-        [b0, b1, b2] = [B[b], B[b + 1], B[b + 2]],
+        firm = knife ? 0 : 1.1 * (1 - thin) * (1 - BODY_GRIPS * body),
+        scale = paste ? pasteScale(paste) : 1, // the colour without the medium
+        clearLaid = M ? this.#clear(bp) : 0,
+        [b0, b1, b2] = [B[b] * scale, B[b + 1] * scale, B[b + 2] * scale],
         [d0, d1, d2] = [D[b], D[b + 1], D[b + 2]];
 
       for (let Y = firstRow; Y <= lastRow; Y++) {
@@ -538,12 +592,12 @@ export class Brush {
           // lay down: firm paint grips thick wet paint badly, thinned paint sticks
           if (load0) {
             const more = (load0 * g) / (1 + firm * now);
-            covered = more / (more + now * blend + 1e-6);
+            covered = more / (more + now * under + 1e-6);
             if (knife && g < KNIFE_RIM) covered *= g / KNIFE_RIM;
             a0 += (b0 - a0) * covered;
             a1 += (b1 - a1) * covered;
             a2 += (b2 - a2) * covered;
-            now = now > MAX_THICK ? now : Math.min(MAX_THICK, now + more);
+            now = now > most ? now : Math.min(most, now + more);
             laid += more;
           }
           if (M) {
@@ -551,7 +605,7 @@ export class Brush {
             if (thick > 0.004) metMedium += clear * g * thick;
             if (smeared) clear += (DM[i] - clear) * smeared;
             liftedMedium += clear * q;
-            M[p] = covered ? clear + (BP[bp + MEDIUM_PART] - clear) * covered : clear;
+            M[p] = covered ? clear + (clearLaid - clear) * covered : clear;
           }
           A[j] = a0;
           A[j + 1] = a1;

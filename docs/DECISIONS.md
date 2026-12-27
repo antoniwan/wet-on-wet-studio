@@ -13,6 +13,8 @@ Every odd thing in this studio has a reason. Some of the reasons are even good. 
 - **Paint can dry.** The owner wants a full oil painting studio (2026-12-27). Drying covers the whole canvas at once, and all dry paint is one layer: painters cannot take a dry layer out again either.
 - **Dry paint is stored beside the wet paint, without raising the database version.** Raising it would lock an older version out of every painting. This way it is locked out only of those with dry paint.
 - **Clear medium is a pile on the palette, not a switch.** Painters mix it in, so the amount stays in their hands. It stands in front of the two rows, because both are full.
+- **Impasto medium does not make paint paler.** Averaged in like a paint, it would act like a white. A thick layer with half the pigment still hides what is below, so the colour stays, up to equal parts.
+- **The canvas remembers how thick the paint is, not why.** Recording impasto medium for every pixel would take 17 MB on phones that have none to spare.
 - **The canvas has 2400 x 1800 pixels.** The owner chose this after a test.
 
 ## Lessons
@@ -91,6 +93,7 @@ It all happened very quickly. The short version, up to 2026-12-26:
 19. **Varnish**, the last part. It lives in Save picture and not in the header, because it belongs to the end of a painting and the header of a phone has no room left. It is a finish over the picture and not a layer of paint, so new paint simply removes it.
 20. **Tools in groups**, at the owner's request: always in a logical order, also when new ones arrive. Everybody's keys moved, except the one of the 2-inch brush. See entry 18 for how long that promise lasted.
 21. **Charcoal and toned canvases**, so that a painting can start with a drawing. Charcoal is stored as a thin film of wet paint and not as a layer of its own: it smudges, dries, undoes and saves like the rest, and older versions can open it.
-22. **A bristle flat, an angled brush and a rigger, and a key per group.** Ten number keys were taken, so a key now picks a group and steps through it. Letters were the other idea, but `W`, `R`, `C`, `V` and `Z` already work here, and nobody remembers fourteen letters.
+22. **Impasto medium**, from the list of what was missing after the full studio plan. It stands beside the clear medium and disagrees with it about everything.
+23. **A bristle flat, an angled brush and a rigger, and a key per group.** Ten number keys were taken, so a key now picks a group and steps through it. Letters were the other idea, but `W`, `R`, `C`, `V` and `Z` already work here, and nobody remembers fourteen letters.
 
 From version 1.0.0 on, [CHANGELOG.md](../CHANGELOG.md) tells the story.
