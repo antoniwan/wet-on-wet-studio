@@ -231,7 +231,12 @@ def check_drying(b, url):
     p.wait(SETTLE + 1500); p.go(); assert p.pixels() == over, 'the painting looks different after a reload'
     p.click('#undo'); assert p.pixels() == dry, 'undo after a reload did not take the sponge mark back'
     row = p.js("[...document.querySelectorAll('#tools button')].map(e => e.dataset.t)")
-    for key, tool in zip('1234567890', row, strict=True): p.page.keyboard.press(key); assert p.page.get_attribute(f'[data-t="{tool}"]', 'aria-pressed') == 'true', f'key {key} did not choose {tool}, the tool in its place in the row'
+    groups = p.js("[...document.querySelectorAll('#tools > div')].map(g => [...g.children].map(e => e.dataset.t))"); assert sum(groups, []) == row
+    def held(): return p.page.get_attribute('#tools [aria-pressed="true"]', 'data-t')
+    for key, tools in enumerate(groups, 1):
+        for tool in [*tools, tools[0]]: p.page.keyboard.press(str(key)); assert held() == tool, f'key {key} chose {held()}, not {tool}'
+        p.page.keyboard.press(f'Shift+{key}'); assert held() == tools[-1], f'Shift and key {key} chose {held()}, not {tools[-1]}, the tool before'
+    p.page.keyboard.press('1'); assert held() == groups[0][-1], 'a key did not bring back the tool of its group that was used last'
     p.click('[data-t="blend"]')
     wipe(); assert p.pixels() == dry, 'the paint was not dry after a reload'
     [p.click('#undo') for _ in range(3)]; assert p.pixels() == wet, 'undo after a reload did not bring the wet paint back'

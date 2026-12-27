@@ -92,7 +92,7 @@ export const tests = {
         tools.every((id, i) => !i || TOOLS[tools[i - 1]].width >= TOOLS[id].width),
         `${name}: not from wide to narrow`,
       );
-    is(keys.TOOL_KEYS.length, keysOf(TOOLS).length, 'keys for the tools');
+    ok(TOOL_GROUPS.length <= 9, 'a group of tools without a number key');
     for (const {ground, coat, label, note, says} of Object.values(canvas.STARTS))
       ok(ground && label && note && says && keysOf(coat ?? {}).every(k => ABSORPTION[k]), label);
   },
