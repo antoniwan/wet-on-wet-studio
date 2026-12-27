@@ -46,6 +46,7 @@ Things we believe but have not seen with our own eyes.
 - Speed and memory on the owner's devices, also of the palette in 3D. The canvas needs about four times the memory it did before the resolution was doubled. An iPhone could run out.
 - How many paintings each browser can hold. A painting takes about 22 MB (35 MB while it is open), plus its picture. Dry paint adds up to 35 MB while it is open; how much it adds when packed was not measured. Safari can delete site data after seven days of Safari use without a visit.
 - Pens: pressure, palm rejection and the eraser were tested with simulated events only. None of the owner's devices uses a pen.
+- The hover labels in Safari and Firefox. They use the Popover API and CSS anchor positioning, which only Chrome was tested with.
 - Zoom with a touchpad in Safari. It uses Safari's own gesture events, which Chrome does not send.
 - Ten paint names (Prussian Blue, Dark Sienna, Indian Yellow, Yellow Ochre, Phthalo Green, Ultramarine Blue, Burnt Sienna, Burnt Umber, Quinacridone Magenta, Cerulean Blue) and all colour values come from general knowledge. Eight names were confirmed against a retail set.
 
