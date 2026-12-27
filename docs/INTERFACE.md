@@ -58,6 +58,16 @@ The brush on the screen is not a picture of a brush. It is the brush.
 - `ui/components/tool-icon.tsx` draws the row of tools as SVG. The row has four groups with a line between them, in the order of `TOOL_GROUPS` in `data/tools.ts`. Those drawings *are* pictures: they are fixed and do not show paint. Both take the colours of wood and steel from `ui/tool-colours.ts`.
 - While a step's colour is being mixed on a wide screen, the target takes the place of the "Effect on colour" band, because the brush area is at most 300 px high.
 
+## Choosing the paints
+
+**Paints**, below the palette, opens `ui/paints-dialog.tsx`: every paint with a swatch, alone and with white, because half of them are nearly black alone.
+
+- Up to 13 can be chosen. Then the others cannot be ticked until one is cleared, and the text above the list says so.
+- "Standard paints" and "Paints of this lesson" tick a whole set. Nothing on the palette changes before "Set out", and Restore palette takes it back until the palette is used.
+- A lesson step loads its mix whatever is on the palette. With "Mix it yourself" on, the line below the palette names a paint of the step that is not set out.
+
+The row of buttons below the palette is as wide as the space for the palette, not as wide as the palette, or a small phone would have no room for the words.
+
 ## Dialogs
 
 `ui/components/dialog.tsx` is the window that every dialog except Paintings uses.
