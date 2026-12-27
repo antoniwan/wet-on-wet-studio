@@ -87,7 +87,7 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
     const {brush, kit, tool} = this.hand;
     if (brush.clean && (!kit || kit.mix)) return 'The brush is clean. It moves wet paint but adds none.';
     if (tool === 'liner' && brush.level() > 0.1 && brush.thin < 0.3)
-      return 'This paint is too thick for the liner. Add liquid white from the palette to thin it.';
+      return 'This paint is too thick for the liner. Add liquid white or clear medium from the palette to thin it.';
     return '';
   }
   /** After a stroke on the canvas. @param held from Hand.begin */

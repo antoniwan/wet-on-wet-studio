@@ -2,6 +2,22 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
+## 3.0.0 (2026-12-27)
+
+New:
+
+- Clear medium, a new pile on the palette. It makes paint transparent, for glazes: dry the painting, mix a little paint into clear medium, and the dry paint shows through the new colour. Like liquid white, it also thins the paint
+- "Glazing" in Help explains how to do it
+
+Changed:
+
+- The text below the palette has two lines at most, so that it covers less of a small palette
+
+Saved paintings:
+
+- Every older painting opens as before
+- A painting with wet clear medium on it cannot be opened by versions before 3.0.0. After drying, it can be opened by version 2.0.0
+
 ## 2.0.0 (2026-12-27)
 
 New:

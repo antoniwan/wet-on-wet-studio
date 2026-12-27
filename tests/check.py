@@ -251,6 +251,21 @@ def check_drying(b, url):
     p.close()
 
 
+def check_glaze(b, url):
+    """A glaze colours the dry paint under it, and is kept with its undo steps."""
+    p = Page(b, url); m = p.page.mouse; p.dip('two', 'white'); p.click('[data-c="pblue"]'); p.stroke(); p.click('#dry'); p.click('#wash')
+    for c in ('medium', 'medium', 'medium', 'crimson'): p.click(f'[data-c="{c}"]')
+    p.wait(100); assert re.match('Clear medium 7[3-6]%', p.page.get_attribute('#mix', 'title')) and p.page.inner_text('#heldt').startswith('Thinned'), p.page.get_attribute('#mix', 'title')
+    p.page.screenshot(path=OUT / 'glaze.png'); before = p.pixels(); p.stroke(230); glazed = p.pixels(); assert glazed != before, 'the glaze did not show'
+    p.click('#undo'); assert p.pixels() == before; p.click('#redo'); assert p.pixels() == glazed, 'redo changed the glaze'
+    p.wait(SETTLE + 1500); p.go(); assert p.pixels() == glazed, 'the glaze looks different after a reload'
+    p.click('#undo'); assert p.pixels() == before, 'undo after a reload'; p.click('#redo'); assert p.pixels() == glazed, 'redo after a reload'
+    p.wait(SETTLE); one = p.js(RECORDS)[0]['id']; p.new_canvas('black'); p.dip('one', 'white'); p.stroke(); p.wait(SETTLE + 1500)
+    p.click('#open'); p.click(f'[data-act="open"][data-id="{one}"]'); p.wait(1500); assert p.pixels() == glazed, 'switching changed the glaze'
+    p.click('#dry'); far = max(abs(x - y) / 400 for x, y in zip(p.pixels(), glazed)); assert far < 3, f'drying changed the glaze by {far}'
+    p.close()
+
+
 def check_saves(b, url):
     p = Page(b, url); p.click('#open'); p.wait(300); assert 'No paintings yet' in p.page.inner_text('#paintings'), 'an empty Paintings screen does not say so'; p.click('#gclose')
     p.dip('one', 'red'); p.stroke(); first = p.pixels(); p.wait(SETTLE); p.go(); assert p.pixels() == first, 'painting was not kept after reload'
@@ -648,7 +663,7 @@ def check_board(b, url):
             if mode: p.click('#zen'); p.wait(500)
             r = p.page.locator('#palbox').bounding_box(); assert r['x'] >= 0 and r['y'] + r['height'] <= h, f'the palette is not fully on screen on a {name}{mode}: {r}'
             covered = p.js("""() => { const all = [...document.querySelectorAll('#names button')], box = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() };
-              return all.filter((e, i) => i % 7 < 6 && box(e).right > box(all[i + 1]).left + 1).map(e => e.innerText) }""")
+              return all.filter((e, i) => i % 7 < 6 && all[i + 1] && box(e).right > box(all[i + 1]).left + 1).map(e => e.innerText) }""")
             assert not covered, f'names run into the next one on a {name}{mode}: {covered}'
             p.click('[data-c="red"]'); p.wait(200)
             for view in ('3d', 'flat'):   # the buttons below the palette
@@ -838,7 +853,7 @@ def run_checks(source):
     check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
         lessons = [pool.submit(paint_lesson, source, i) for i in range(len(list((ROOT / 'site/src/lessons/demos').glob('*.ts'))))]
-        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_drying, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_feedback), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
+        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_drying, check_glaze, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_feedback), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
         grids = {}
         for f in lessons: grid, times = f.result(); grids |= grid; print('\n'.join(times))
         if '--accept' in sys.argv: GOLDEN.write_text(json.dumps(grids, separators=(',', ':')) + '\n'); print('recorded a new reference')

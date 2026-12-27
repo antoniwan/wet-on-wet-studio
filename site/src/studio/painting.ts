@@ -10,6 +10,7 @@ const UNDO_BYTES = 220e6,
 export interface Pixels {
   colour: Float32Array;
   thick: Float32Array;
+  medium: Float32Array | null; // share of clear medium in the wet paint, or null where there is none
   dry: DryPaint | null;
 }
 interface Area {
@@ -26,7 +27,7 @@ export interface UndoStep extends Area, Pixels {
 }
 
 /** Without dry paint, because steps share it. */
-const bytesOf = ({w, h}: UndoStep) => w * h * 16;
+const bytesOf = ({w, h, medium}: UndoStep) => w * h * (medium ? 20 : 16);
 
 const newKey = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 
@@ -48,6 +49,7 @@ export class Painting extends Observable {
     this.settled = {
       colour: new Float32Array(this.surface.colour),
       thick: new Float32Array(this.surface.thick),
+      medium: null,
       ground: this.ground,
       dry: null,
     };
@@ -117,12 +119,13 @@ export class Painting extends Observable {
   }
 
   /** Replaces everything with saved pixels, also with an empty history. */
-  load({colour, thick, dry, ground, touched, width, height}: Pixels & Size & {ground: string; touched: boolean}) {
+  load({colour, thick, medium, dry, ground, touched, width, height}: Pixels & Size & {ground: string; touched: boolean}) {
     this.surface.resize(width, height);
     this.#setGround(ground);
     this.surface.dry = dry;
     this.surface.colour.set(colour);
     this.surface.thick.set(thick);
+    this.surface.medium = medium && medium.slice();
     this.#settleAll(touched);
   }
 
@@ -155,6 +158,7 @@ export class Painting extends Observable {
       h,
       colour: new Float32Array(w * h * 3),
       thick: new Float32Array(w * h),
+      medium: this.settled.medium && new Float32Array(w * h),
       ground: this.settled.ground,
       dry: this.settled.dry,
       held,
@@ -162,6 +166,7 @@ export class Painting extends Observable {
     this.#eachRow(step, (from, to, at) => {
       step.colour.set(this.settled.colour.subarray(from * 3, to * 3), at * 3);
       step.thick.set(this.settled.thick.subarray(from, to), at);
+      if (step.medium) step.medium.set(this.settled.medium!.subarray(from, to), at);
       this.#settleRow(from, to);
     });
     this.settled.ground = this.ground;
@@ -185,6 +190,7 @@ export class Painting extends Observable {
     this.#eachRow({x0, y0, w: x1 - x0, h: y1 - y0}, (from, to) => {
       S.colour.set(this.settled.colour.subarray(from * 3, to * 3), from * 3);
       S.thick.set(this.settled.thick.subarray(from, to), from);
+      this.#setMedium(this.settled.medium, from, from, to);
     });
     S.dry = this.settled.dry;
     S.redraw([x0, y0, x1, y1]);
@@ -204,15 +210,19 @@ export class Painting extends Observable {
     if (!step) return null;
     const S = this.surface,
       {x0, y0, w, h} = step;
+    const medium = this.settled.medium && new Float32Array(w * h);
     this.#eachRow(step, (start, end, at) => {
       const colour = this.settled.colour.slice(start * 3, end * 3),
         thick = this.settled.thick.slice(start, end);
       S.colour.set(step.colour.subarray(at * 3, (at + w) * 3), start * 3);
       S.thick.set(step.thick.subarray(at, at + w), start);
+      if (medium) medium.set(this.settled.medium!.subarray(start, end), at);
+      this.#setMedium(step.medium, at, start, end);
       this.#settleRow(start, end);
       step.colour.set(colour, at * 3);
       step.thick.set(thick, at);
     });
+    step.medium = medium;
     const ground = this.ground;
     if (step.ground !== ground) this.#setGround(step.ground);
     this.settled.ground = step.ground;
@@ -238,15 +248,24 @@ export class Painting extends Observable {
       fn(from, from + w, y * w);
     }
   }
+  /** Copies a row of shares of medium to the surface. Null stands for none. */
+  #setMedium(from: Float32Array | null, at: number, start: number, end: number) {
+    if (from) this.surface.addMedium().set(from.subarray(at, at + end - start), start);
+    else this.surface.medium?.fill(0, start, end);
+  }
   #settleRow(from: number, to: number) {
     this.settled.colour.set(this.surface.colour.subarray(from * 3, to * 3), from * 3);
     this.settled.thick.set(this.surface.thick.subarray(from, to), from);
+    const {medium} = this.surface;
+    if (medium) (this.settled.medium ??= new Float32Array(medium.length)).set(medium.subarray(from, to), from);
+    else this.settled.medium?.fill(0, from, to);
   }
   #settleAll(touched: boolean) {
     const {colour, thick} = this.surface;
     if (this.settled.thick.length !== thick.length) this.settled = {...this.settled, colour: colour.slice(), thick: thick.slice()};
     this.settled.colour.set(colour);
     this.settled.thick.set(thick);
+    this.settled.medium = this.surface.medium && this.surface.medium.slice();
     this.settled.ground = this.ground;
     this.settled.dry = this.surface.dry;
     this.surface.span = null;

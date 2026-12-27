@@ -1,4 +1,4 @@
-import {DEPTH, DEPTH_MAX, DEPTH_SIZE, LUT, LUT_MAX, LUT_SIZE} from './colour.ts';
+import {DEPTH, DEPTH_MAX, DEPTH_SIZE, GEL, LUT, LUT_MAX, LUT_SIZE, MEDIUM_PART, PARTS} from './colour.ts';
 import type {Board} from './board.ts';
 import {Surface} from './surface.ts';
 
@@ -28,6 +28,11 @@ export class ReliefSurface extends Surface {
   set solid(on: boolean) {
     this.#solid = on;
     this.redrawAll(); // the other picture is out of date
+  }
+
+  /** Share of clear medium in the paint of a pixel. */
+  mediumAt(i: number) {
+    return this.parts ? this.parts[i * PARTS.length + MEDIUM_PART] : 0;
   }
 
   override get picture() {
@@ -92,10 +97,11 @@ export class ReliefSurface extends Surface {
           shade = Math.min(1, Math.max(0, shadow[i] - th) * 1.6) * SHADE,
           light = (1 + slope * 0.3 + ((tooth[i] - 0.5) * weave) / (1 + th * 2.5)) * (1 - shade),
           shine = slope > 0.25 && !shade ? (slope - 0.25) * 34 : 0,
-          cover = 1 - Math.exp(-thick[i] * 9);
+          cover = 1 - Math.exp(-thick[i] * 9),
+          clear = this.mediumAt(i);
         const rgb = [0, 0, 0];
         for (let k = 0; k < 3; k++) {
-          const q = DEPTH[Math.min(DEPTH_SIZE, ((ground[k] + (colour[j + k] - ground[k]) * cover) * deep) | 0)] * scale;
+          const q = DEPTH[Math.min(DEPTH_SIZE, ((ground[k] + (colour[j + k] + GEL[k] * clear - ground[k]) * cover) * deep) | 0)] * scale;
           rgb[k] = LUT[q > LUT_SIZE ? LUT_SIZE : q | 0] * light + shine;
         }
         for (let row = from; row <= to; row++) {

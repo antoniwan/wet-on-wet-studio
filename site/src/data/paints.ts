@@ -25,7 +25,12 @@ export type PaintKey = keyof typeof PAINTS;
 export const LIQUID = 'liquid';
 export const LIQUID_WHITE: Paint = {name: 'Liquid white', hex: '#fcfbf8'};
 
+/** The key of the clear medium: oil without pigment. It makes paint transparent, for glazes. */
+export const MEDIUM = 'medium';
+/** The colour is how it looks on the palette and the brush. On the canvas it has none. */
+export const CLEAR_MEDIUM: Paint = {name: 'Clear medium', hex: '#dcc078'};
+
 /** Everything that can go into a mix. */
-export type MixKey = PaintKey | typeof LIQUID;
+export type MixKey = PaintKey | typeof LIQUID | typeof MEDIUM;
 /** How many parts of each paint. The order is the order in which they are added up. */
 export type Mix = Partial<Record<MixKey, number>>;

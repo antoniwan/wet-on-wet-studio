@@ -1,5 +1,5 @@
 import {CANVAS, type Size} from '../data/canvas.ts';
-import {enlarge, fromAbsorbance, type DryPaint} from '../engine/index.ts';
+import {currentParts, enlarge, fromAbsorbance, type DryPaint} from '../engine/index.ts';
 import type {Pixels, UndoStep} from '../studio/painting.ts';
 import type {PaletteState} from '../studio/palette.ts';
 
@@ -9,7 +9,8 @@ import type {PaletteState} from '../studio/palette.ts';
 const COLOUR_STEPS = 4600, // per unit of absorption, which is below 14
   THICK_STEPS = 16000, // per unit of thickness, which is below 4
   PILE_STEPS = 5000, // the same on the palette, where it is below 13
-  PART_STEPS = 255; // per whole mix
+  MEDIUM_STEPS = 65535, // per whole mix, on the canvas
+  PART_STEPS = 255; // the same on the palette
 
 /** How the colour is stored. Paintings without it hold absorbance as plain numbers, one pixel per px. */
 const FORMAT = 'absorption';
@@ -23,17 +24,22 @@ interface Loose extends Format {
   packed?: undefined;
   colour: Float32Array | Uint16Array;
   thick: Float32Array | Uint16Array;
+  medium?: Uint16Array;
 }
 export interface PackedPixels extends Format {
   packed: true;
   colour: ArrayBuffer;
   thick: ArrayBuffer;
+  medium?: ArrayBuffer;
 }
 type Wet = Loose | PackedPixels;
-/** What the database holds. If there is dry paint, the wet paint is one level down, where versions before 2.0.0 do not look:
-    they say that they cannot read the painting, instead of opening it without its dry paint and saving it like that.
+/** What the database holds. If there is dry paint or clear medium, the wet paint is one level down, where versions that do
+    not know them (before 2.0.0 and before 3.0.0) do not look: they say that they cannot read the painting, instead of
+    opening it wrongly and saving it like that.
     `packed` is always true here, because those versions pack whatever has none, and would write over the paint. */
-export type StoredPixels = Wet | {packed: true; onDry: Wet};
+export type StoredPixels = Wet | {packed: true; onDry: Wet} | {packed: true; glazed: Wet; hasDry: boolean};
+
+const wetOf = (stored: StoredPixels) => ('glazed' in stored ? stored.glazed : 'onDry' in stored ? stored.onDry : stored);
 
 /** Dry paint is stored beside the wet paint, because it changes seldom. */
 export interface StoredDry {
@@ -56,8 +62,9 @@ function plain(values: Uint16Array | Uint8Array, perUnit: number) {
   return out;
 }
 
-export function toStore({colour, thick, dry}: Pixels): StoredPixels {
+export function toStore({colour, thick, medium, dry}: Pixels): StoredPixels {
   const wet: Loose = {colour: steps(colour, COLOUR_STEPS), thick: steps(thick, THICK_STEPS), format: FORMAT, density: CANVAS.density};
+  if (medium?.some(v => v > 0)) return {packed: true, glazed: {...wet, medium: steps(medium, MEDIUM_STEPS)}, hasDry: !!dry};
   return dry ? {packed: true, onDry: wet} : wet;
 }
 
@@ -69,10 +76,11 @@ const open = (data: ArrayBuffer) => pipe(data, new DecompressionStream('gzip'));
 
 /** Null if there is nothing to pack, or if the browser cannot. */
 export async function pack(stored: StoredPixels): Promise<StoredPixels | null> {
-  const wet = 'onDry' in stored ? stored.onDry : stored;
+  const wet = wetOf(stored);
   if (!canPack || wet.packed) return null;
-  const {colour, thick, format, density} = wet,
+  const {colour, thick, medium, format, density} = wet,
     packed: PackedPixels = {packed: true, colour: await close(colour), thick: await close(thick), format, density};
+  if ('glazed' in stored) return {...stored, glazed: {...packed, medium: await close(medium!)}};
   return wet === stored ? packed : {packed: true, onDry: packed};
 }
 export async function packDry({packed, colour, height}: StoredDry): Promise<StoredDry | null> {
@@ -81,10 +89,11 @@ export async function packDry({packed, colour, height}: StoredDry): Promise<Stor
 
 /** The paint as the canvas needs it, or null if a part is missing or does not have the size of the painting. */
 export async function unpack(stored: StoredPixels, size: Size, storedDry?: StoredDry): Promise<Pixels | null> {
-  if (!('onDry' in stored)) return unpackWet(stored, size, null);
+  const wet = wetOf(stored);
+  if (!('onDry' in stored || ('glazed' in stored && stored.hasDry))) return unpackWet(wet, size, null);
   const dry = storedDry && (await unpackDry(storedDry)),
     pixels = size.width * size.height * CANVAS.density ** 2;
-  return dry && dry.height.length === pixels && dry.colour.length === pixels * 3 ? unpackWet(stored.onDry, size, dry) : null;
+  return dry && dry.height.length === pixels && dry.colour.length === pixels * 3 ? unpackWet(wet, size, dry) : null;
 }
 
 async function unpackDry({colour, height}: StoredDry): Promise<DryPaint> {
@@ -96,28 +105,40 @@ async function unpackWet(stored: Wet, size: Size, dry: DryPaint | null): Promise
   const {format, density = 1} = stored,
     Values = stored.density ? Uint16Array : Float32Array,
     read = async (data: ArrayBuffer | Float32Array | Uint16Array) => (data instanceof ArrayBuffer ? new Values(await open(data)) : data),
-    [colour, thick] = [await read(stored.colour), await read(stored.thick)];
+    [colour, thick] = [await read(stored.colour), await read(stored.thick)],
+    medium = stored.medium ? await read(stored.medium) : null;
   if (thick?.length !== size.width * size.height * density ** 2 || colour?.length !== thick.length * 3) return null;
+  if (medium && medium.length !== thick.length) return null;
   const pixels = {
     colour: colour instanceof Uint16Array ? plain(colour, COLOUR_STEPS) : format ? colour : colour.map(fromAbsorbance),
     thick: thick instanceof Uint16Array ? plain(thick, THICK_STEPS) : thick,
   };
-  return {...(density === CANVAS.density ? pixels : enlarge(pixels, size.width * density, CANVAS.density / density)), dry};
+  return {
+    ...(density === CANVAS.density ? pixels : enlarge(pixels, size.width * density, CANVAS.density / density)),
+    medium: medium instanceof Uint16Array ? plain(medium, MEDIUM_STEPS) : null, // paintings of another density are older than it
+    dry,
+  };
 }
 
 /** An undo step without the brush, stored like a painting but at the size of the stroke. */
 type StepPixels = Omit<UndoStep, 'held' | 'key' | 'dry'>;
-export type StoredStep = Omit<StepPixels, 'colour' | 'thick'> & {colour: Uint16Array; thick: Uint16Array};
+export type StoredStep = Omit<StepPixels, 'colour' | 'thick' | 'medium'> & {
+  colour: Uint16Array;
+  thick: Uint16Array;
+  medium?: Uint16Array | null; // missing on steps from before version 3.0.0
+};
 
-export const stepPixels = ({x0, y0, w, h, ground, colour, thick}: StepPixels): StoredStep => ({
+export const stepPixels = ({x0, y0, w, h, ground, colour, thick, medium}: StepPixels): StoredStep => ({
   ...{x0, y0, w, h, ground},
   colour: steps(colour, COLOUR_STEPS),
   thick: steps(thick, THICK_STEPS),
+  medium: medium && steps(medium, MEDIUM_STEPS),
 });
-export const plainPixels = ({colour, thick, ...place}: StoredStep): StepPixels => ({
+export const plainPixels = ({colour, thick, medium, ...place}: StoredStep): StepPixels => ({
   ...place,
   colour: plain(colour, COLOUR_STEPS),
   thick: plain(thick, THICK_STEPS),
+  medium: medium ? plain(medium, MEDIUM_STEPS) : null,
 });
 
 export interface StoredPalette {
@@ -138,5 +159,5 @@ export const packPalette = ({colour, thick, parts}: PaletteState): StoredPalette
 export const unpackPalette = ({colour, thick, parts}: StoredPalette): PaletteState => ({
   colour: plain(colour, COLOUR_STEPS),
   thick: plain(thick, PILE_STEPS),
-  parts: plain(parts, PART_STEPS),
+  parts: currentParts(plain(parts, PART_STEPS), thick.length),
 });

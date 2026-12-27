@@ -225,8 +225,8 @@ export class Session {
     const newest = (steps: readonly UndoStep[]) => {
       let from = steps.length;
       while (from > 0) {
-        const {w, h, dry} = steps[from - 1];
-        bytes += w * h * 8;
+        const {w, h, medium, dry} = steps[from - 1];
+        bytes += w * h * (medium ? 10 : 8);
         if (dry && !layers.has(dry)) bytes += dry.height.length * 8;
         layers.add(dry);
         if (++count > 1 && (bytes > MOST_BYTES || count > MOST_STEPS)) break;

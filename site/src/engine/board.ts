@@ -1,4 +1,5 @@
 import {BOARD, CORNER, FAR, PAINT_FRAGMENT, PAINT_VERTEX, SIDE_FRAGMENT, SIDE_VERTEX} from './board-shaders.ts';
+import {GEL} from './colour.ts';
 import type {ReliefSurface} from './relief.ts';
 
 const RISE = 4.4, // px that one unit of thickness stands up
@@ -159,9 +160,10 @@ export class Board {
           d = y < h - 1 ? w : 0,
           sides = thick[i + l] + thick[i + r] + thick[i + u] + thick[i + d],
           corners = thick[i + l + u] + thick[i + r + u] + thick[i + l + d] + thick[i + r + d];
-        out[o] = colour[i * 3];
-        out[o + 1] = colour[i * 3 + 1];
-        out[o + 2] = colour[i * 3 + 2];
+        const clear = this.#surface.mediumAt(i);
+        out[o] = colour[i * 3] + GEL[0] * clear;
+        out[o + 1] = colour[i * 3 + 1] + GEL[1] * clear;
+        out[o + 2] = colour[i * 3 + 2] + GEL[2] * clear;
         out[o + 3] = (thick[i] * 4 + sides * 2 + corners) / 16;
       }
     gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, x1 - x0, y1 - y0, gl.RGBA, gl.FLOAT, out.subarray(0, o));

@@ -1,4 +1,4 @@
-import {LIQUID, LIQUID_WHITE, PAINTS, type Mix, type MixKey} from '../data/paints.ts';
+import {CLEAR_MEDIUM, LIQUID, LIQUID_WHITE, MEDIUM, PAINTS, type Mix, type MixKey} from '../data/paints.ts';
 import {keysOf} from '../typed.ts';
 
 /* Colour is stored as absorption: the square root of K/S, the ratio of light absorbed to light scattered in the
@@ -26,11 +26,17 @@ export const fromAbsorbance = (absorbance: number) => Math.SQRT2 * Math.sinh(abs
 export const absorb = (hex: string) =>
   [1, 3, 5].map(i => absorption(Math.max(DARKEST, toLinear(parseInt(hex.slice(i, i + 2), 16) / 255)))) as Rgb;
 
-/** Absorption of every paint, by key. */
-export const ABSORPTION = {[LIQUID]: absorb(LIQUID_WHITE.hex)} as Record<MixKey, Rgb>;
+/** Absorption of every paint, by key. Clear medium absorbs nothing. */
+export const ABSORPTION = {[LIQUID]: absorb(LIQUID_WHITE.hex), [MEDIUM]: [0, 0, 0]} as Record<MixKey, Rgb>;
 for (const key of keysOf(PAINTS)) ABSORPTION[key] = absorb(PAINTS[key].hex);
 
-export const paintName = (key: MixKey) => (key === LIQUID ? LIQUID_WHITE : PAINTS[key]).name;
+export const paintName = (key: MixKey) => (key === LIQUID ? LIQUID_WHITE : key === MEDIUM ? CLEAR_MEDIUM : PAINTS[key]).name;
+
+/** The colour of clear medium on the palette and the brush. */
+export const GEL = absorb(CLEAR_MEDIUM.hex);
+/** How a mix looks there, where nothing shows through it.
+    @param clear share of clear medium, 0 to 1 */
+export const inBulk = (a: RgbLike, clear: number) => [0, 1, 2].map(k => a[k] + GEL[k] * clear) as Rgb;
 
 /** Absorbance 0..LUT_MAX to a 0..255 sRGB value. */
 export const LUT_SIZE = 4096,
@@ -45,13 +51,23 @@ export const DEPTH = Float32Array.from({length: DEPTH_SIZE + 1}, (_, i) => -Math
 
 export const cssColour = (a: RgbLike) => 'rgb(' + [0, 1, 2].map(i => Math.round(255 * toSrgb(reflection(a[i])))).join(',') + ')';
 
-/** Every paint that a mix can hold, in a fixed order, then one more: paint lifted from the canvas, whose own mix is
-    not recorded. A mix is stored as one share per entry. */
+/** Every paint that a mix can hold, in a fixed order, and paint lifted from the canvas, whose own mix is not recorded. A mix
+    is stored as one share per entry. Add new entries at the end: see currentParts. */
 export const CANVAS_KEY = 'canvas';
 export type PartKey = MixKey | typeof CANVAS_KEY;
-export const PARTS: PartKey[] = [...keysOf(PAINTS), LIQUID, CANVAS_KEY];
-export const CANVAS_PART = PARTS.length - 1;
+export const PARTS: PartKey[] = [...keysOf(PAINTS), LIQUID, CANVAS_KEY, MEDIUM];
+export const CANVAS_PART = PARTS.indexOf(CANVAS_KEY);
 export const LIQUID_PART = PARTS.indexOf(LIQUID);
+export const MEDIUM_PART = PARTS.indexOf(MEDIUM);
+
+/** Shares for `count` mixes that may have been stored when PARTS had fewer entries. */
+export function currentParts(parts: Float32Array, count: number) {
+  const before = parts.length / count;
+  if (before === PARTS.length) return parts;
+  const out = new Float32Array(count * PARTS.length);
+  for (let i = 0; i < count; i++) out.set(parts.subarray(i * before, (i + 1) * before), i * PARTS.length);
+  return out;
+}
 
 /** {paintKey: parts} as shares that add up to 1, in the order of PARTS. */
 export function shares(parts: Mix) {
@@ -89,7 +105,10 @@ export function describeMix(parts: Float32Array, colour: ArrayLike<number> & Ite
       list.push({key, amount, effect: 0, colour: key === CANVAS_KEY ? rest.map(v => Math.max(0, v / amount)) : ABSORPTION[key]});
   });
   const absorbed = list.reduce((sum, p) => sum + p.amount * strength(p.colour), 0);
-  for (const p of list) p.effect = (p.amount * strength(p.colour)) / (absorbed || 1);
+  for (const p of list) {
+    p.effect = (p.amount * strength(p.colour)) / (absorbed || 1);
+    if (p.key === MEDIUM) p.colour = GEL;
+  }
   return list.sort((a, b) => Math.round((b.amount - a.amount) * 1000)); // equal amounts keep their order
 }
 
