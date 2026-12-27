@@ -1,5 +1,5 @@
 import {SESSION} from '../data/storage.ts';
-import type {ToolId} from '../data/tools.ts';
+import {TOOLS, type ToolId} from '../data/tools.ts';
 import type {BrushPaint, DryPaint} from '../engine/index.ts';
 import type {Hand, HandState, Held} from '../studio/hand.ts';
 import type {Painting, UndoStep} from '../studio/painting.ts';
@@ -35,7 +35,11 @@ interface SessionRecord {
   painting: {id: string; updated: number} | null;
   lesson: string;
   step: number;
-  hand: HandState;
+  /** what the hand holds. Versions before 3.1.0 stop at a tool that they do not know. They look for `hand`, so they do not
+      find this, and start with clean brushes. */
+  holding: HandState;
+  /** the same, as those versions stored it */
+  hand?: HandState;
   /** keys in the store STEPS, the oldest first */
   undo: string[];
   redo: string[];
@@ -99,7 +103,7 @@ export class Session {
       if (kept && untouched) {
         const {record} = kept,
           kits = course.id === record.lesson && course.index === record.step ? course.step?.kits : undefined;
-        hand.restore(record.hand, kits, key => this.#object(key));
+        hand.restore(record.holding ?? record.hand, kits, key => this.#object(key));
         if (kept.palette) palette.load(kept.palette);
       }
       const stored = keeper.stored,
@@ -139,7 +143,7 @@ export class Session {
     this.#keys.set(layer, key);
   }
   #step({held, dry, ...stored}: StepRecord, key: string, layers: Map<string, DryPaint>): UndoStep {
-    return {...plainPixels(stored), key, dry: (dry && layers.get(dry)) || null, held: held && this.#held(held)};
+    return {...plainPixels(stored), key, dry: (dry && layers.get(dry)) || null, held: held && held.tool in TOOLS ? this.#held(held) : null};
   }
   #held({tool, before, after, key, was}: StoredHeld): Held {
     const {hand} = this.#parts,
@@ -186,7 +190,7 @@ export class Session {
       painting: stored,
       lesson: course.id,
       step: course.index,
-      hand: hand.state(course.step?.kits, this.#key),
+      holding: hand.state(course.step?.kits, this.#key),
       undo: steps.undo.map(s => s.key),
       redo: steps.redo.map(s => s.key),
       dry: dry && this.#key(dry),

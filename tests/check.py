@@ -745,6 +745,11 @@ def check_next_visit(b, url):
     p.click('#undo'); assert p.pixels() == blank; p.click('#redo'); assert p.pixels() == once, 'redo does not work after a reload'
     p.wait(SETTLE + 1200); p.go(); p.wait(400); p.click('#redo'); assert p.pixels() == twice, 'what was undone was not kept'
     p.click('[data-t="one"]'); assert load() > 0, 'the other brush lost its paint'
+    # brushes as older versions stored them, and a tool of a newer version. Changed from another page, because the studio stores them when it is left
+    edit = "change => new Promise(ok => { const r = indexedDB.open('wow-session'); r.onsuccess = () => { const t = r.result.transaction('state', 'readwrite'), s = t.objectStore('state'), q = s.get('now'); q.onsuccess = () => { const {holding, hand = holding, ...rest} = q.result; s.put(change === 'old' ? {...rest, hand} : {...rest, holding: {...hand, tool: 'gone', brushes: [{...hand.brushes[0], tool: 'gone'}, ...hand.brushes]}}, 'now') }; t.oncomplete = () => { r.result.close(); ok() } } })"
+    p.wait(SETTLE + 1200); held = load(); p.go('/privacy.html'); p.js(edit, 'old'); p.go(); p.wait(400); assert p.page.get_attribute('[data-t="one"]', 'aria-pressed') == 'true' and abs(load() - held) < 1e-6, 'brushes stored by an older version were lost'
+    p.wait(SETTLE + 1200); p.go('/privacy.html'); p.js(edit, 'new'); p.go(); p.wait(400); assert p.page.get_attribute('[data-t="two"]', 'aria-pressed') == 'true', 'a tool of a newer version was not skipped'
+    p.click('[data-t="one"]'); assert load() > 0, 'the other brushes were not kept beside an unknown one'
     # the history belongs to one painting
     p.new_canvas('black'); p.dip('one', 'red'); p.stroke(); p.wait(SETTLE + 1200); one = next(r['id'] for r in p.js(RECORDS) if r['ground'] != '#141317' and r['id'] != p.js("JSON.parse(localStorage.getItem('wow-current'))"))
     p.js("id => localStorage.setItem('wow-current', JSON.stringify(id))", one); p.go(); p.wait(400); assert p.page.is_disabled('#undo'), 'the undo history of another painting was used'
