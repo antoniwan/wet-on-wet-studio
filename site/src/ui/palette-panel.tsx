@@ -1,7 +1,7 @@
 import {memo, useCallback, useLayoutEffect, useRef, useState} from 'react';
 import {ABSORPTION, paintName, strength, type Board} from '../engine/index.ts';
 import {PALETTE} from '../data/palette.ts';
-import {MEDIUM} from '../data/paints.ts';
+import {IMPASTO, MEDIUM} from '../data/paints.ts';
 import {PILES, type Pile} from '../studio/palette.ts';
 import {Button} from './components/button.tsx';
 import {useStudio} from './context.ts';
@@ -12,7 +12,7 @@ import {useWatch} from './use-watch.ts';
 const STRONGEST = Math.max(...Object.values(ABSORPTION).map(strength));
 const BELOW = 36, // px from the middle of a pile to its name
   BELOW_3D = 34,
-  BESIDE = {x: 88, y: -10}; // the same for clear medium: on a phone, the space below it is covered
+  BESIDE = {x: 88, y: -10}; // the same for the mediums: on a phone, the space below them is covered
 const share = (px: number) => `${(px / PALETTE.width) * 100}%`;
 const HINT = 'Tap paint to load the brush. Drag to mix.';
 
@@ -24,7 +24,7 @@ const Names = memo(function Names({board, shape, onTake}: {board: Board | null; 
       {PILES.map(pile => {
         const {key, x, y} = pile,
           name = paintName(key),
-          [nameX, nameY] = key === MEDIUM ? [x + BESIDE.x, y + BESIDE.y] : [x, y + (board ? BELOW_3D : BELOW)],
+          [nameX, nameY] = key === MEDIUM || key === IMPASTO ? [x + BESIDE.x, y + BESIDE.y] : [x, y + (board ? BELOW_3D : BELOW)],
           [left, top] = board ? board.place(nameX, nameY) : [nameX, nameY],
           width = board ? board.place(x + PALETTE.apart.x, y)[0] - board.place(x, y)[0] : PALETTE.apart.x,
           strong = strength(ABSORPTION[key]) / STRONGEST;
