@@ -102,6 +102,52 @@ button:disabled {
   outline: 3px solid var(--on);
   outline-offset: 2px;
 }
+/* ui/hover-label.ts: the label beside the control under the pointer. The browser keeps it on the screen: below the control,
+   or above it where there is no room. */
+#label {
+  inset: auto;
+  position-area: bottom;
+  position-try-fallbacks: flip-block;
+  margin: 6px 0;
+  width: max-content;
+  max-width: 260px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--main);
+  color: var(--on-main);
+  font-size: 14px;
+  line-height: 1.35;
+  text-wrap: balance;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 80ms,
+    overlay 80ms allow-discrete,
+    display 80ms allow-discrete;
+}
+#label:popover-open {
+  opacity: 1;
+}
+@starting-style {
+  #label:popover-open {
+    opacity: 0;
+  }
+}
+#label b {
+  font-weight: 600;
+}
+#label kbd {
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 1px solid #ffffff73;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 12px;
+}
+#label kbd:first-child {
+  margin-left: 0;
+}
 h1,
 h2,
 h3,

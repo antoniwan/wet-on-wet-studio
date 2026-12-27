@@ -38,8 +38,9 @@ const ToolRow = memo(function ToolRow({groups, tool, onPick}: {groups: Hand['gro
                 <button
                   key={id}
                   data-t={id}
-                  title={`${TOOLS[id].name} (key ${GROUP_KEYS[group]}). ${facts(TOOLS[id])}`}
                   aria-label={TOOLS[id].name}
+                  aria-description={facts(TOOLS[id])}
+                  aria-keyshortcuts={GROUP_KEYS[group]}
                   aria-pressed={id === tool}
                   onClick={() => onPick(id)}
                 >

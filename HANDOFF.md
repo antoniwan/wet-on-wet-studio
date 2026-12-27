@@ -33,7 +33,7 @@ How it got here, and why it is the way it is: [docs/DECISIONS.md](docs/DECISIONS
 - **Drawing first:** brown and grey canvases, and charcoal that smudges until it is dried. The strength of the charcoal, how easily it smudges and the two tones were chosen by eye on scripted strokes. Nothing new is stored, so older versions open these paintings.
 - **Then** impasto medium, for thick strokes. It is new in version 3.5.0, and its strength was tuned by eye on scripted strokes. It takes no memory on the canvas and does not change how paintings are saved.
 - **Next in the jar:** a bristle flat, an angled brush and a rigger, and one number key per group of tools instead of one per tool. Their marks were tuned by eye on scripted strokes.
-- **Paint can come off again:** a cotton rag, and scratching with the handle of any brush, in version 3.8.0. How much the rag leaves behind and how wide the scratches are was tuned by eye on scripted strokes. Nothing new is stored, so going back a version is safe.
+- **Paint can come off again:** a cotton rag, and scratching with the handle of any brush, in version 3.9.0. How much the rag leaves behind and how wide the scratches are was tuned by eye on scripted strokes. Nothing new is stored, so going back a version is safe.
 - **Planned, rules not decided:** two modes with the same paint behaviour and different consequences, for example no undo.
 - **Not started:** everything under "Known weak spots".
 
@@ -47,6 +47,7 @@ Things we believe but have not seen with our own eyes.
 - Speed and memory on the owner's devices, also of the palette in 3D. The canvas needs about four times the memory it did before the resolution was doubled. An iPhone could run out.
 - How many paintings each browser can hold. A painting takes about 22 MB (35 MB while it is open), plus its picture. Dry paint adds up to 35 MB while it is open; how much it adds when packed was not measured. Safari can delete site data after seven days of Safari use without a visit.
 - Pens: pressure, palm rejection and the eraser were tested with simulated events only. None of the owner's devices uses a pen.
+- The hover labels in Safari and Firefox. They use the Popover API and CSS anchor positioning, which only Chrome was tested with.
 - Zoom with a touchpad in Safari. It uses Safari's own gesture events, which Chrome does not send.
 - Ten paint names (Prussian Blue, Dark Sienna, Indian Yellow, Yellow Ochre, Phthalo Green, Ultramarine Blue, Burnt Sienna, Burnt Umber, Quinacridone Magenta, Cerulean Blue) and all colour values come from general knowledge. Eight names were confirmed against a retail set.
 

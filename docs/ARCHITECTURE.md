@@ -236,5 +236,6 @@ The inspector. `tests/check.py` builds the site and then runs everything in Chro
 - choosing paints: the limit, closing without a change, restoring, a reload, and the paints of a lesson
 - the palette in 3D at five window sizes: names, taps on piles, strokes, reset, changing to the flat view and back, and a lost graphics processor. It runs on slow software drawing, so it says nothing about speed. All other checks run without 3D
 - the palette, the brushes and undo after a reload, also with full or blocked storage; painting the previous steps with and without the learner's paint; zoom with two fingers and the wheel; pen, palm and eraser, with simulated events
+- labels: every icon and tool shows one as soon as the pointer is on it, inside the window, at four sizes, in zen mode and in a dialog; none during a stroke or after a tap; the keyboard focus
 - the feedback dialog: the address it opens, the text it keeps, and its messages. GitHub itself is not contacted
 - no page errors and no requests to other sites
