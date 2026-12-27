@@ -4,6 +4,8 @@ import {CLEAR_MEDIUM, PAINTS} from '../data/paints.ts';
 import type {DemoLesson} from '../lessons/demo.ts';
 import {CHANGES, VERSION} from '../data/version.ts';
 import {TOOLS} from '../data/tools.ts';
+import {NO_VARNISH, VARNISHES, type VarnishId} from '../data/varnish.ts';
+import {keysOf} from '../typed.ts';
 import {lessonName} from '../lessons/index.ts';
 import {Button, ButtonLink} from './components/button.tsx';
 import {Choices} from './components/choices.tsx';
@@ -99,6 +101,14 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
             {CLEAR_MEDIUM.name} makes paint transparent. Dry the painting, mix about four parts of the medium with one part of paint, and
             brush it on: the dry paint shows through, coloured by the glaze. More medium gives a weaker colour. Dry each glaze before the
             next one. On wet paint, a glaze mixes with the paint.
+          </dd>
+        </div>
+        <div>
+          <dt>Varnish</dt>
+          <dd>
+            Save picture (the arrow above the canvas) also has varnish for a finished painting: matte, satin or gloss. It changes how much
+            the painting shines and how deep its dark colours look. Wet paint is dried first. New paint removes the varnish, and Undo brings
+            it back.
           </dd>
         </div>
         <div>
@@ -228,11 +238,19 @@ interface CatchUpProps {
   onClose: () => void;
 }
 
-export function PictureDialog({picture, onClose}: {picture: Picture; onClose: () => void}) {
+interface PictureProps {
+  picture: Picture;
+  varnish: VarnishId | null;
+  onVarnish: (varnish: VarnishId | null) => void;
+  onClose: () => void;
+}
+/** The finished painting: with or without varnish, and as a file. */
+export function PictureDialog({picture, varnish, onVarnish, onClose}: PictureProps) {
   return (
     <Dialog
       id="dshot"
       title="Save picture"
+      size="wide"
       onClose={onClose}
       actions={
         <ButtonLink id="download" kind="primary" icon="download" href={picture.url} download={picture.filename}>
@@ -241,6 +259,25 @@ export function PictureDialog({picture, onClose}: {picture: Picture; onClose: ()
       }
     >
       <img id="shot" src={picture.url} alt="The painting" width={picture.width} height={picture.height} />
+      <div className="finish">
+        <span id="varnish-label">Varnish</span>
+        <div id="varnish" className="segments" role="group" aria-labelledby="varnish-label">
+          {([null, ...keysOf(VARNISHES)] as const).map(id => (
+            <button
+              key={id}
+              type="button"
+              data-v={id ?? 'none'}
+              aria-pressed={id === varnish}
+              onClick={() => id !== varnish && onVarnish(id)}
+            >
+              {(id ? VARNISHES[id] : NO_VARNISH).name}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="note" id="varnish-note" aria-live="polite">
+        {(varnish ? VARNISHES[varnish] : NO_VARNISH).note} Varnish dries the painting. New paint removes the varnish.
+      </p>
       <p className="note">
         PNG, {picture.width} × {picture.height} pixels.
         <span className="touch"> You can also press and hold the picture to save it.</span>

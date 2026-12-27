@@ -1,4 +1,5 @@
 import type {ToolPart} from '../data/hold.ts';
+import type {VarnishId} from '../data/varnish.ts';
 import type {Brush} from '../engine/index.ts';
 import {CANVAS, LESSON_START, STARTS, type Size, type StartKey} from '../data/canvas.ts';
 import {demoOps, type Op} from '../lessons/demo.ts';
@@ -85,6 +86,7 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
   /** Something worth saying before a stroke with this brush, or nothing. */
   get strokeAdvice() {
     const {brush, kit, tool} = this.hand;
+    if (this.painting.surface.varnish) return 'New paint removes the varnish. Undo brings it back.';
     if (brush.clean && (!kit || kit.mix)) return 'The brush is clean. It moves wet paint but adds none.';
     if (tool === 'liner' && brush.level() > 0.1 && brush.thin < 0.3)
       return 'This paint is too thick for the liner. Add liquid white or clear medium from the palette to thin it.';
@@ -105,6 +107,13 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
   dryCanvas() {
     if (this.player.playing || this.hand.live || this.#swapping) return;
     this.say(this.painting.dryOut() ? 'The paint is dry. New paint does not mix with it.' : 'There is no wet paint on the canvas.');
+  }
+
+  /** Varnishes the finished painting, or takes the varnish off with null. False if that is not possible now. */
+  varnish(kind: VarnishId | null) {
+    if (this.player.playing || this.hand.live || this.#swapping) return false;
+    this.painting.setVarnish(kind);
+    return true;
   }
 
   wash() {

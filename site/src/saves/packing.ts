@@ -1,4 +1,5 @@
 import {CANVAS, type Size} from '../data/canvas.ts';
+import {VARNISHES, type VarnishId} from '../data/varnish.ts';
 import {currentParts, enlarge, fromAbsorbance, type DryPaint} from '../engine/index.ts';
 import type {Pixels, UndoStep} from '../studio/painting.ts';
 import type {PaletteState} from '../studio/palette.ts';
@@ -120,22 +121,27 @@ async function unpackWet(stored: Wet, size: Size, dry: DryPaint | null): Promise
   };
 }
 
+/** A newer version may have stored a varnish that this one does not have. */
+export const knownVarnish = (id: VarnishId | null = null) => (id && id in VARNISHES ? id : null);
+
 /** An undo step without the brush, stored like a painting but at the size of the stroke. */
 type StepPixels = Omit<UndoStep, 'held' | 'key' | 'dry'>;
-export type StoredStep = Omit<StepPixels, 'colour' | 'thick' | 'medium'> & {
+export type StoredStep = Omit<StepPixels, 'colour' | 'thick' | 'medium' | 'varnish'> & {
   colour: Uint16Array;
   thick: Uint16Array;
   medium?: Uint16Array | null; // missing on steps from before version 3.0.0
+  varnish?: VarnishId | null; // and this before 3.2.0
 };
 
-export const stepPixels = ({x0, y0, w, h, ground, colour, thick, medium}: StepPixels): StoredStep => ({
-  ...{x0, y0, w, h, ground},
+export const stepPixels = ({x0, y0, w, h, ground, varnish, colour, thick, medium}: StepPixels): StoredStep => ({
+  ...{x0, y0, w, h, ground, varnish},
   colour: steps(colour, COLOUR_STEPS),
   thick: steps(thick, THICK_STEPS),
   medium: medium && steps(medium, MEDIUM_STEPS),
 });
-export const plainPixels = ({colour, thick, medium, ...place}: StoredStep): StepPixels => ({
+export const plainPixels = ({colour, thick, medium, varnish = null, ...place}: StoredStep): StepPixels => ({
   ...place,
+  varnish: knownVarnish(varnish),
   colour: plain(colour, COLOUR_STEPS),
   thick: plain(thick, THICK_STEPS),
   medium: medium ? plain(medium, MEDIUM_STEPS) : null,

@@ -74,6 +74,16 @@ Clear medium is oil with nothing to say. Paint mixed into it stops hiding things
 - **Two glazes are stronger than one**, if the first is dry.
 - About four parts of medium to one of paint is a good start. Strong paints such as Phthalo Blue want nine.
 
+## Varnish
+
+The painting is finished. (It is. Put the brush down.) Varnish gives it one surface:
+
+- **Gloss** makes dark colours darker and richer, and puts bright glints on the ridges.
+- **Matte** takes every glint away. Dark colours pay for it and turn a little grey.
+- **Satin** is what people choose after seeing the other two.
+
+Varnish needs dry paint, so it dries whatever is wet. Paint on it again and it is gone, which is kinder than what happens with a real one.
+
 ## The palette
 
 The palette is the same wet paint on a board. Two things are special:
@@ -137,6 +147,12 @@ Welcome backstage. The jokes thin out here, because the numbers bite. The code i
 - A bristle needs no extra number: its share is in `Brush.parts`. Paint lifted from the canvas counts as canvas paint, except for the medium in it.
 - On the palette and in the drawings of the tools nothing shows through, so it is drawn in its own colour (`GEL`, `inBulk`). That is only for show.
 - New entries of `PARTS` go at the end. `currentParts` widens brushes and palettes stored with fewer.
+
+### Varnish
+
+- `Surface.varnish` is the name of one of `VARNISHES` (`data/varnish.ts`), or null. It has no pixels of its own and takes no memory: `render` multiplies the absorption by `deepen`, adds `haze`, and uses `shine` for the highlight in place of the shine of wet or dry paint.
+- `mark` removes it, so whatever paints also takes the varnish off. `Painting` keeps it in `settled` and in each undo step.
+- The three values were chosen by eye on the finished lessons, not measured.
 
 ### Contacts
 

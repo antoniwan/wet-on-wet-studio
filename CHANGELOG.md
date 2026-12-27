@@ -2,6 +2,18 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
+## 3.2.0 (2026-12-27)
+
+New:
+
+- Varnish for a finished painting, in Save picture: matte, satin or gloss. Gloss makes dark colours deeper and highlights brighter, matte takes the highlights away, and satin is in between. The canvas, the saved picture and the Paintings screen all show it
+- Varnish dries wet paint first. New paint removes the varnish, and Undo brings it back
+- "Varnish" in Help explains it
+
+Saved paintings:
+
+- Every older painting opens as before, without varnish
+
 ## 3.1.0 (2026-12-27)
 
 New:

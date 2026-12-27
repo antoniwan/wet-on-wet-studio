@@ -28,7 +28,7 @@ How it got here, and why it is the way it is: [docs/DECISIONS.md](docs/DECISIONS
 - **Out of the rack:** drying a layer and the natural sponge, in version 2.0.0. The owner wants a full oil painting studio, not only wet-on-wet (2026-12-27). Dry paint and its undo steps are saved. A version before 2.0.0 cannot open a painting with dry paint, so do not roll back past it.
 - **Also out of the rack:** clear medium for glazes, in version 3.0.0. A version before 3.0.0 cannot open a painting with wet medium on it, so do not roll back past it.
 - **Newest out of the rack:** the soft blender, in version 3.1.0. Its softness was tuned by eye on scripted strokes, so the owner's hand has the last word.
-- **Proposed after that, not decided:** varnish (matte, satin, gloss) as a last step.
+- **And varnish**, matte, satin or gloss, in version 3.2.0, inside Save picture. Its strength was tuned by eye too. That was the last part of the owner's plan of 2026-12-27.
 - **Planned, rules not decided:** two modes with the same paint behaviour and different consequences, for example no undo.
 - **Not started:** everything under "Known weak spots".
 

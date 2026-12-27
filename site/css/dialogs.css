@@ -84,9 +84,19 @@ dialog::backdrop {
   width: auto;
   height: auto;
   max-width: 100%;
-  max-height: calc(100dvh - 234px);
+  max-height: max(180px, 100dvh - 340px);
   margin: 0 auto;
   border-radius: 4px;
+}
+/* the varnish, below the picture */
+.finish {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 10px;
+  margin-top: 10px;
+  font-weight: 600;
 }
 #delete {
   margin-right: auto;

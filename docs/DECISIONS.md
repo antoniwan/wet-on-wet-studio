@@ -88,5 +88,6 @@ It all happened very quickly. The short version, up to 2026-12-26:
 16. **Paint that dries, and a natural sponge**, first as a prototype. The owner asked about sponges, varnish and drying a layer, then said "grow it", then "Build it".
 17. **Clear medium for glazes**, the next part of that plan.
 18. **A soft blender**, the part after that. It sits last, on key 0, so that nobody's keys moved.
+19. **Varnish**, the last part. It lives in Save picture and not in the header, because it belongs to the end of a painting and the header of a phone has no room left. It is a finish over the picture and not a layer of paint, so new paint simply removes it.
 
 From version 1.0.0 on, [CHANGELOG.md](../CHANGELOG.md) tells the story.
