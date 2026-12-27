@@ -226,6 +226,10 @@
   padding: 2px 8px;
   font-size: 14px;
 }
+/* Wash and Reload again, where the settings take the place of the brush summary */
+#partrow .care {
+  display: none;
+}
 #partrow {
   grid-area: set;
   align-self: end;
@@ -614,6 +618,30 @@
   [data-show='brush'] #hand {
     display: none;
   }
+  #partrow .care {
+    display: flex;
+  }
+  #partrow .care .button {
+    width: 44px;
+    padding: 0;
+  }
+  #partrow .care span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #part.segments button {
+    padding-inline: 8px;
+  }
+  /* beside Close, there is room for Wash only */
+  [data-zen] #partrow .care .button + .button {
+    display: none;
+  }
+  [data-zen] #part.segments button {
+    padding-inline: 4px;
+  }
 }
 /* two rows of tools and the drawings below them, on the lowest screens */
 @media (max-width: 940px) and (max-height: 600px) and (orientation: portrait) {
@@ -622,5 +650,23 @@
   }
   #pBrush {
     gap: 2px;
+  }
+}
+/* the smallest phones: everything in the row still fits on one line */
+@media (max-width: 350px) and (orientation: portrait), (max-width: 700px) and (max-height: 520px) and (orientation: landscape) {
+  #part.segments button {
+    padding-inline: 3px;
+  }
+  #partrow {
+    gap: 2px;
+  }
+}
+/* the strip of zen mode on a phone held sideways has no room for it. Close leads to the summary, which has both */
+@media (max-height: 520px) and (orientation: landscape) {
+  [data-zen] #partrow .care {
+    display: none;
+  }
+  [data-zen] #part.segments button {
+    padding-inline: clamp(2px, 1vw - 3px, 8px);
   }
 }
