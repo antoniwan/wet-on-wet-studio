@@ -32,6 +32,17 @@ Paintings and New canvas come first, and a line separates them from the buttons 
 
 Where there is little room the style sheet hides the words of a button and leaves its icon. Screen readers still read the words.
 
+## Where does this colour go?
+
+Point at a colour of a lesson step and the canvas answers. It paints nothing, however tempting.
+
+- **What shows:** the area in the colour of the paint, a darker canvas around it (white paint on a white canvas is otherwise a rumour), and the outline of the tool, which repeats the demo's strokes. A clean brush gets stripes. The guides step aside meanwhile.
+- **When:** while a mouse or pen points at the button, or while the button has the keyboard focus. A finger cannot point without pressing, so a tap loads the paint and shows the area for 3 seconds. Starting a stroke ends it.
+- **Where it comes from:** the demo. `strokesWith` in `lessons/demo.ts` picks the strokes made with that kit, and `ui/kit-preview.ts` turns them into an area and a moving outline. A new lesson gets all this for nothing. A step without a demo, such as the signature, keeps its guide and shows no area.
+- **Less motion:** if the system asks for reduced motion, the area shows and the outline stays away.
+
+`ui/footprint.ts` has the outline of every tool, for this, for the demo and for the pointer.
+
 ## Clearing the table
 
 On wide screens the lesson and the brush settings can be closed.

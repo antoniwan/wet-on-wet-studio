@@ -35,7 +35,7 @@ export interface HandState {
   /** position among the kits of the step, or -1 */
   kit: number;
   lastLoad: BrushPaint | null;
-  /** missing in records from before 3.10.0 */
+  /** missing in records from before 3.11.0 */
   washed?: boolean;
   brushes: {tool: ToolId; paint: BrushPaint; key: string | null}[];
 }

@@ -14,7 +14,7 @@ It is meant for a MacBook touchpad, a mouse on Windows 11, and a finger on an iP
 
 - **Paint:** fifteen tools in six groups, eighteen paints and liquid white, on a canvas of 2400 x 1800 pixels, in five sizes. Every brush can be turned around to scratch with its handle. A painting can start with a charcoal drawing, on white, black, brown or grey. Paint can be wiped off with a rag, or dried and painted over, also with transparent glazes. Impasto medium makes strokes stand up. Undo and redo.
 - **Palette:** in 3D or flat, with up to 13 paints that the visitor chooses, and it says what each mix is made of.
-- **Lessons:** Mountain lake (10 steps), Evening glow (6), Winter cabin (10), Forest waterfall (11) and Ocean wave (10), with demos, guides, finished-step pictures, remedies and a print page. Free painting besides.
+- **Lessons:** Mountain lake (10 steps), Evening glow (6), Winter cabin (10), Forest waterfall (11) and Ocean wave (10), with demos, guides, a preview of where each colour goes, finished-step pictures, remedies and a print page. Free painting besides.
 - **Paintings:** as many as the browser will hold, with names, folders, sorting and picture download. The palette, the brushes and the last undo steps survive a reload.
 - **Room to work:** panels that close, zen mode, zoom, and layouts for phone, touchpad and mouse.
 - **A reminder to reload** on the canvas when the brush is almost empty: beside the brush for a mouse, a button after a finger or pen. When it appears was tuned on scripted strokes, so the owner's hand has the last word.

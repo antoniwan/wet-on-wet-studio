@@ -73,6 +73,15 @@ export function demoOps(lesson: DemoLesson, index: number): Op[] {
   return ops.concat(demo.ops);
 }
 
+/** The strokes and taps that the demo of a step makes with one of its kits, in order. */
+export function strokesWith(kit: Kit, lesson: DemoLesson, index: number): StrokeOp[] {
+  let held: Kit | null = null;
+  return demoOps(lesson, index).filter((op): op is StrokeOp => {
+    if ('kit' in op) held = op.kit;
+    return 'pts' in op && held === kit;
+  });
+}
+
 /* Building blocks for demos. D is the Demo being written. */
 export const heightAt = (pts: Point[], x: number) => {
   for (let i = 1; i < pts.length; i++)

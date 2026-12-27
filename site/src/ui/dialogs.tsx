@@ -194,6 +194,13 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
           <dd>The eraser end of a pen works as a clean brush. Fingers are ignored while you use the pen, and for two seconds after.</dd>
         </div>
         <div>
+          <dt>Lesson colours</dt>
+          <dd>
+            Point at a colour in a lesson step, or tap it, to see where it goes on the canvas. Stripes are for a clean brush. The outline
+            shows how the tool moves. Nothing is painted.
+          </dd>
+        </div>
+        <div>
           <dt>Guides</dt>
           <dd>An arrow is a stroke. Dots are single marks. Small loops are small circles.</dd>
         </div>
