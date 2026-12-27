@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useState} from 'react';
+import type {VarnishId} from '../data/varnish.ts';
 import type {StudioApp} from '../create-studio.ts';
 import {findLesson} from '../lessons/index.ts';
 import {BrushSettings} from './brush-settings.tsx';
@@ -13,7 +14,7 @@ import {Header} from './header.tsx';
 import {LessonPanel} from './lesson-panel.tsx';
 import {PalettePanel} from './palette-panel.tsx';
 import {ratioOf} from './numbers.ts';
-import {savePicture, type Picture} from './save-picture.ts';
+import {pictureOf, savePicture, type Picture} from './save-picture.ts';
 import {StartScreen, type Beginning} from './start-screen.tsx';
 import {useFinishedStep} from './use-finished-step.ts';
 import {useShortcuts} from './use-shortcuts.ts';
@@ -63,6 +64,9 @@ export function App({app}: {app: StudioApp}) {
     showPalette = () => setView('palette'),
     close = (name: Open) => () => setOpen(now => (now === name ? null : now)); // another dialog may have opened from it
   const save = async () => setPicture(await savePicture(studio));
+  const varnish = (kind: VarnishId | null) => {
+    if (studio.varnish(kind)) setPicture(pictureOf(studio));
+  };
   const begin = ({id, kind, size}: Beginning) => {
     setView(findLesson(id) ? 'lesson' : 'palette');
     studio.begin(id, kind, size);
@@ -116,7 +120,9 @@ export function App({app}: {app: StudioApp}) {
       {open === 'new' && <StartScreen onBegin={begin} onPaintings={openPaintings} onClose={close('new')} />}
       {open === 'unsaved' && <NotSavedDialog reason={keeper.unsaved} onRetry={retry} onPicture={save} onClose={close('unsaved')} />}
       {open === 'paintings' && <Gallery onNew={() => setOpen('new')} onClose={close('paintings')} />}
-      {picture && <PictureDialog picture={picture} onClose={() => setPicture(null)} />}
+      {picture && (
+        <PictureDialog picture={picture} varnish={painting.surface.varnish} onVarnish={varnish} onClose={() => setPicture(null)} />
+      )}
     </StudioContext>
   );
 }

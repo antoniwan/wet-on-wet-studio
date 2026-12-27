@@ -22,6 +22,8 @@ Paintings and New canvas come first, and a line separates them from the buttons 
 
 **Dry the paint** is beside Redo, because it acts on the whole canvas and is an undo step. It dries everything at once. If nothing is wet, it says so.
 
+**Varnish** is in Save picture, below the picture, because it is the last thing that happens to a painting. Each choice is an undo step and shows at once.
+
 Where there is little room the style sheet hides the words of a button and leaves its icon. Screen readers still read the words.
 
 ## Clearing the table

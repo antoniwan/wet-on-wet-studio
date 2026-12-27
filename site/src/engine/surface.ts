@@ -1,4 +1,5 @@
 import type {Mix} from '../data/paints.ts';
+import {VARNISHES, type VarnishId} from '../data/varnish.ts';
 import {absorb, DEPTH, DEPTH_MAX, DEPTH_SIZE, mix, LUT, LUT_MAX, LUT_SIZE, PARTS, type Rgb} from './colour.ts';
 import {lightOn} from './light.ts';
 import {apart, noise, random} from './random.ts';
@@ -21,12 +22,13 @@ function coverOf(thick: number) {
 const DEEP = DEPTH_SIZE / DEPTH_MAX,
   SCALE = LUT_SIZE / LUT_MAX;
 
-/** The screen value, 0 to 255, of absorption `a` in the light that lightOn gives. */
-function shade(a: number, dim: number, shine: number) {
+/** The screen value, 0 to 255, of absorption `a` in the light that lightOn gives.
+    @param haze light scattered by a dull varnish, as a share of white */
+function shade(a: number, dim: number, shine: number, haze: number) {
   const deep = (a * DEEP) | 0,
     at = ((DEPTH[deep < DEPTH_SIZE ? deep : DEPTH_SIZE] + dim) * SCALE) | 0,
     value = LUT[at < 0 ? 0 : at < LUT_SIZE ? at : LUT_SIZE],
-    lit = (value + shine * (SHINE_DARK + SHINE_LIGHT * value) + 0.5) | 0;
+    lit = (value + haze * (255 - value) + shine * (SHINE_DARK + SHINE_LIGHT * value) + 0.5) | 0;
   return lit < 255 ? lit : 255;
 }
 
@@ -90,6 +92,7 @@ export class Surface {
   readonly ctx: CanvasRenderingContext2D;
   readonly weave: number;
   #dry: DryPaint | null = null;
+  #varnish: VarnishId | null = null;
   colour!: Float32Array; // absorption r, g, b
   medium: Float32Array | null = null; // share of clear medium in the paint, 0 to 1. Null while there is none on the canvas
   thick!: Float32Array;
@@ -171,6 +174,7 @@ export class Surface {
   /** Removes all paint, also dry paint. */
   clear() {
     this.dry = null;
+    this.varnish = null;
     this.thick.fill(0);
     this.parts?.fill(0);
     this.medium = null;
@@ -186,6 +190,16 @@ export class Surface {
     if (dry === this.#dry) return;
     this.#dry = dry;
     this.tooth = dry ? this.#toothOf(dry) : this.#cloth.tooth;
+    this.redrawAll();
+  }
+
+  /** The varnish over the painting, or null. Only for a dry painting, and any new paint takes it off. */
+  get varnish() {
+    return this.#varnish;
+  }
+  set varnish(varnish: VarnishId | null) {
+    if (varnish === this.#varnish) return;
+    this.#varnish = varnish;
     this.redrawAll();
   }
 
@@ -293,6 +307,7 @@ export class Surface {
     x1 = Math.min(this.columns, Math.ceil(x1 * density));
     y1 = Math.min(this.rows, Math.ceil(y1 * density));
     if (x1 <= x0 || y1 <= y0) return;
+    this.varnish = null;
     this.redraw([x0, y0, x1, y1]);
     this.span = grow(this.span, x0, y0, x1, y1);
   }
@@ -334,7 +349,10 @@ export class Surface {
     this.dirty = null;
     const {columns: w, rows: h, colour, thick, medium, ground} = this,
       px = (this.#pixels ??= new Uint32Array(this.image.data.buffer)),
-      dry = this.#dry;
+      dry = this.#dry,
+      varnish = this.#varnish && VARNISHES[this.#varnish],
+      deepen = varnish ? varnish.deepen : 1,
+      haze = varnish ? varnish.haze : 0;
     let [ground0, ground1, ground2] = ground;
     const x0 = Math.max(0, box[0] - 2), // the light on a pixel depends on the paint up to 2 px away
       y0 = Math.max(0, box[1] - 2),
@@ -355,12 +373,13 @@ export class Surface {
           ground2 = dry.colour[j + 2] / DRY_COLOUR;
           glossy += (1 - cover) * coverOf(dry.height[i] / DRY_HEIGHT) * DRY_SHINE;
         }
+        if (varnish) glossy = varnish.shine;
         // clear medium hides nothing: the pigment in it is added to what is below, as in a glaze
         const through = medium ? cover * medium[i] : 0,
           bright = shine * glossy,
-          red = shade(ground0 + (colour[j] - ground0) * cover + ground0 * through, dim, bright),
-          green = shade(ground1 + (colour[j + 1] - ground1) * cover + ground1 * through, dim, bright),
-          blue = shade(ground2 + (colour[j + 2] - ground2) * cover + ground2 * through, dim, bright);
+          red = shade((ground0 + (colour[j] - ground0) * cover + ground0 * through) * deepen, dim, bright, haze),
+          green = shade((ground1 + (colour[j + 1] - ground1) * cover + ground1 * through) * deepen, dim, bright, haze),
+          blue = shade((ground2 + (colour[j + 2] - ground2) * cover + ground2 * through) * deepen, dim, bright, haze);
         px[i] = 0xff000000 | (blue << 16) | (green << 8) | red; // the bytes red, green, blue, opaque
       }
     }

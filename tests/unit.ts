@@ -8,6 +8,7 @@ import {CLEAR_MEDIUM, LIQUID, LIQUID_WHITE, MEDIUM, PAINTS, type Mix, type MixKe
 import {PALETTE} from '../site/src/data/palette.ts';
 import {SETTINGS} from '../site/src/data/storage.ts';
 import {TOOLS} from '../site/src/data/tools.ts';
+import {VARNISHES, type VarnishId} from '../site/src/data/varnish.ts';
 import {
   ABSORPTION,
   Brush,
@@ -65,7 +66,17 @@ function* values(thing: unknown, path = ''): Generator<[path: string, value: unk
 
 export const tests = {
   'data holds only values'() {
-    for (const [path, v] of values({canvas: {...canvas}, hold: {...hold}, keys: {...keys}, LESSON_DATA, PAINTS, PALETTE, SETTINGS, TOOLS}))
+    for (const [path, v] of values({
+      canvas: {...canvas},
+      hold: {...hold},
+      keys: {...keys},
+      LESSON_DATA,
+      PAINTS,
+      PALETTE,
+      SETTINGS,
+      TOOLS,
+      VARNISHES,
+    }))
       ok(v === null || ['string', 'number', 'boolean'].includes(typeof v), `${path} is a ${typeof v}`);
   },
   'paints, tools, starts and the palette are complete'() {
@@ -241,6 +252,24 @@ export const tests = {
       [...shares({red: 1, white: 1})].map(v => Math.round(v * 100)),
       'shares',
     );
+  },
+  'varnish changes dark colours in the order matte, satin, gloss, and new paint removes it'() {
+    const s = new Surface(document.createElement('canvas'), 120, 120, '#ffffff', 0),
+      look = (varnish: VarnishId | null) => {
+        s.varnish = varnish;
+        s.render();
+        return s.ctx.getImageData(60, 60, 1, 1).data[1];
+      };
+    s.coat({ochre: 1, black: 1}, 0.4);
+    s.dryOut();
+    const [none, matte, satin, gloss] = [look(null), look('matte'), look('satin'), look('gloss')];
+    ok(matte > none && matte > satin && satin > gloss && gloss < none, `none ${none}, matte ${matte}, satin ${satin}, gloss ${gloss}`);
+    is(look(null), none, 'without varnish again');
+    look('gloss');
+    const b = new Brush('one');
+    b.fill({red: 1});
+    b.dab(s, 60, 60, null, 0.7, 'full');
+    ok(!s.varnish, 'the varnish is still there under new paint');
   },
   'no two taps of the sponge are the same, and pressure fills them'() {
     const tap = (b: Brush, press: number) => {
