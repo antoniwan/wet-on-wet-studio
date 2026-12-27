@@ -82,6 +82,12 @@ It sends nothing. `issueAddress` in `ui/feedback-issue.ts` makes the address of 
 
 The technical details are shown before they are added. When they change, change `privacy.html` too. The address has no `labels`, because GitHub answers with an error page if the visitor may not set them.
 
+## The user guide
+
+`site/guide.html` explains everything, with pictures and short videos, and `site/faq.html` answers the "why did it do that?" questions. Help links to both and opens them in a new tab, so that nobody loses sight of a wet painting. Help itself stays short: it is for the brush in your hand, the guide is for the chair.
+
+How to remake the pictures: "Update the user guide" in [ARCHITECTURE.md](ARCHITECTURE.md#how-to).
+
 ## Colours and letters
 
 The interface is light grey (`--bg`), and deliberately dull. A grey without a tint does not change how the colour beside it looks.

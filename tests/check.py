@@ -5,7 +5,7 @@ Run from anywhere: python3 tests/check.py   (images land in tests/out/)
   python3 tests/check.py --accept   after a deliberate change to the paint, record it as the new reference
                                     and as the pictures of the finished steps (site/public/images/steps)
 Passing does not prove that a painting looks right: look at the images."""
-import base64, functools, http.server, json, os, pathlib, re, socket, subprocess, sys, threading, time, urllib.parse, urllib.request
+import base64, functools, html, http.server, json, os, pathlib, re, socket, subprocess, sys, threading, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from playwright.sync_api import sync_playwright
@@ -131,6 +131,25 @@ def check_version():
     assert lock['version'] == lock['packages']['']['version'] == version, f'package-lock.json does not have version {version}: use npm version'
     listed = re.findall(r'^## (.+)$', (ROOT / 'CHANGELOG.md').read_text(), re.M); assert re.fullmatch(re.escape(version) + r' \(\d{4}-\d\d-\d\d\)', listed[0]), f'CHANGELOG.md begins with {listed[0]}, not with version {version} and its date'
     order = [tuple(map(int, l.split()[0].split('.'))) for l in listed]; assert order == sorted(set(order), reverse=True), f'versions in CHANGELOG.md are out of order: {listed}'
+
+
+def check_guide():
+    """The user guide names every tool with its key, every paint, size, surface, lesson and shortcut, and has every picture and video that it shows."""
+    data = lambda name: (ROOT / 'site/src/data' / name).read_text(); page = lambda name: html.unescape((ROOT / 'site' / name).read_text()); guide, faq = page('guide.html'), page('faq.html')
+    names = dict(re.findall(r"^  (\w+): \{\n    name: '([^']+)'", data('tools.ts'), re.M)); groups = re.findall(r'tools: \[([^\]]+)\]', data('tools.ts'))
+    keys = [(str(i + 1), names[id]) for i, group in enumerate(groups) for id in re.findall(r"'(\w+)'", group)]; assert len(keys) == len(names) > 5, 'the tools in data/tools.ts were not found'
+    table = lambda id: re.findall(r'<tr><td>(.*?)</td><td>(.*?)</td>', re.search(rf'<table id="{id}">.*?</table>', guide, re.S)[0])
+    assert table('tool-table') == keys, f'the table of tools in guide.html differs from TOOL_GROUPS: {set(table("tool-table")) ^ set(keys) or "another order"}'
+    lessons = [re.search(r"\bid: '\w+',\n  name: '([^']+)'", f.read_text())[1] for f in sorted((ROOT / 'site/src/data/lessons').glob('*.ts')) if f.stem not in ('common', 'index')]
+    for name in lessons + re.findall(r"name: '([^']+)'", data('paints.ts')) + re.findall(r"label: '([^']+)'", data('canvas.ts')): assert name.lower() in guide.lower(), f'guide.html does not mention {name}'
+    known = ' '.join(key for key, _ in table('key-table')).lower().replace('esc', 'escape').replace('↑', 'arrowup').replace('↓', 'arrowdown').split()
+    pressed = [a or b for keys in re.findall(r'\{keys: \{([^}]*)\}', data('keys.ts')) for a, b in re.findall(r"(?:'([^']+)'|(\w+)): '", keys)]; assert len(pressed) > 5
+    for key in pressed: assert key in known, f'the table of keys in guide.html has no {key}'
+    assert f'1 to {len(groups)}' in guide, f'guide.html gives another number of groups than {len(groups)}'
+    shown, there = set(re.findall(r'"/guide/([^"]+)"', guide + faq)), {f.name for f in (ROOT / 'site/public/guide').iterdir()}; assert shown == there, f'pictures and videos that are missing, or shown nowhere: {shown ^ there}'
+    ids = {'guide.html': set(re.findall(r' id="([^"]+)"', guide)), 'faq.html': set(re.findall(r' id="([^"]+)"', faq))}
+    for name, text in (('guide.html', guide), ('faq.html', faq)):
+        for to, id in re.findall(r'href="([\w.]*)#([^"]+)"', text): assert id in ids[to or name], f'{name} links to {to}#{id}, which does not exist'
 
 
 def check_search_tags():
@@ -894,6 +913,7 @@ def run_checks(source):
     check_layers(); print('ok layers')
     check_data_in_one_place(); print('ok data in one place')
     check_version(); print('ok version')
+    check_guide(); print('ok guide')
     check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
         lessons = [pool.submit(paint_lesson, source, i) for i in range(len(list((ROOT / 'site/src/lessons/demos').glob('*.ts'))))]

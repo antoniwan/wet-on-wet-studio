@@ -36,6 +36,8 @@ It is free, there is no account, and your paintings stay in your own browser.
 
 All five pictures were painted by the lesson demos. No photograph was harmed, or used.
 
+The manual, with videos and no jokes: [user guide](https://sfop.stronghandssoftheart.com/guide.html) and [questions and problems](https://sfop.stronghandssoftheart.com/faq.html).
+
 ## Set up your own easel
 
 You need Node.js 22.12 or later.

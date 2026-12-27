@@ -19,6 +19,7 @@ It is meant for a MacBook touchpad, a mouse on Windows 11, and a finger on an iP
 - **Room to work:** panels that close, zen mode, zoom, and layouts for phone, touchpad and mouse.
 - **Pens:** pressure, palm rejection, and an eraser end that is a clean brush. Read "Not verified" before promising this to anyone.
 - **Paperwork:** privacy, legal and credits pages (**not reviewed by a lawyer**), an MIT license, Send feedback through GitHub, versions and a changelog.
+- **Documentation for visitors:** a user guide with pictures and ten videos, and a page of questions and problems. `tests/guide.py` films them again after a change.
 - **Search:** titles, descriptions, link previews, structured data, sitemap and `robots.txt`. The site has not been registered with Google Search Console or Bing Webmaster Tools.
 
 How it got here, and why it is the way it is: [docs/DECISIONS.md](docs/DECISIONS.md).

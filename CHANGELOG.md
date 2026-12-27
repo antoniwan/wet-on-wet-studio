@@ -2,6 +2,14 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
+## 3.5.0 (2026-12-27)
+
+New:
+
+- User guide: every tool, technique and button, with pictures and ten short videos
+- Questions and problems: what to do when paint turns grey, a key selects another tool, a glaze covers the painting, a painting is missing, and about 50 other cases
+- Help links to both. They open in a new tab, so your painting stays open
+
 ## 3.4.0 (2026-12-27)
 
 New:

@@ -7,6 +7,8 @@ The studio runs in the browser. It needs no account and has no ads or cookies. P
 ## Pages
 
 - [The studio](https://sfop.stronghandssoftheart.com/): paint, mix colours and follow the guided paintings
+- [User guide](https://sfop.stronghandssoftheart.com/guide.html): every tool, surface, key and technique in the studio, with pictures and short videos
+- [Questions and problems](https://sfop.stronghandssoftheart.com/faq.html): muddy colours, brushes that leave no paint, drying, glazes, lessons, missing paintings and other common problems
 - [Privacy](https://sfop.stronghandssoftheart.com/privacy.html): what the studio stores on your device and what the web host and visit counter receive
 - [Legal](https://sfop.stronghandssoftheart.com/legal.html): terms of use, the MIT License, and notes on painting with real materials
 - [Credits](https://sfop.stronghandssoftheart.com/credits.html): fonts, icons, libraries and the method behind the paint
