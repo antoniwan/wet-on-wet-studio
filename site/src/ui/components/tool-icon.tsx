@@ -1,6 +1,6 @@
 import type {ReactNode} from 'react';
 import type {ToolId} from '../../data/tools.ts';
-import {BLADE, COAL, GROOVE, SPONGE, STEEL, WOOD, type Shades} from '../tool-colours.ts';
+import {BLADE, CLOTH, COAL, GROOVE, SPONGE, STEEL, WOOD, type Shades} from '../tool-colours.ts';
 
 /* Drawings of the tools for the row of brushes, seen from the front with the tip down. The hairs are lines in four
    tones over one filled shape. Their places are chosen once, when the page loads. */
@@ -173,6 +173,22 @@ function Sponge() {
   );
 }
 
+/** A cotton rag, bunched together, with a loose corner. */
+function Rag() {
+  const outline =
+    'M12 77C5 69 12 60 10 50C9 42 17 40 19 33C23 24 31 29 36 26C43 20 50 27 54 32C62 34 60 43 64 49C69 56 62 62 66 70C67 79 57 77 50 80C42 83 36 77 29 80C22 83 17 81 12 77Z';
+  return (
+    <>
+      <path d={outline} fill={CLOTH.body} />
+      <path d="M36 26C43 20 50 27 54 32C62 34 60 43 64 49C54 50 47 43 36 26Z" fill={CLOTH.light} />
+      <g fill="none" stroke={CLOTH.fold} strokeWidth="1.6" strokeLinecap="round">
+        <path d="M36 27C30 40 18 48 21 72M36 27C36 42 30 56 34 76M36 27C46 42 44 58 49 77M36 27C46 44 55 50 64 49M19 34C22 40 19 46 14 55" />
+      </g>
+      <path d={outline} fill="none" stroke={CLOTH.fold} strokeWidth="1.4" />
+    </>
+  );
+}
+
 /** A broken stick of charcoal, worn at a slant where it draws. */
 function Stick() {
   return (
@@ -264,6 +280,7 @@ const DRAWINGS: Record<ToolId, ReactNode> = {
   k10: <Knife id="k10" half={25} neck={5} top={36} />,
   k5: <Knife id="k5" half={13} neck={3.5} top={42} />,
   sponge: <Sponge />,
+  rag: <Rag />,
   charcoal: <Stick />,
   blend: (
     <>

@@ -259,6 +259,27 @@ def check_drying(b, url):
     p.close()
 
 
+def check_wiping(b, url):
+    """The rag and the handle of a brush remove wet paint and leave dry paint. The brush keeps its paint. Undo and a reload work as for a stroke."""
+    p = Page(b, url); m = p.page.mouse; p.dip('two', 'pblue'); p.stroke(); r = p.page.locator('#cv').bounding_box()
+    def across(): m.move(r['x'] + 310, r['y'] + 160); m.down(); m.move(r['x'] + 310, r['y'] + 280, steps=10); m.up()
+    said = lambda: p.page.inner_text('#say'); load = lambda: p.page.get_attribute('#hand', 'data-load'); part = lambda: p.page.get_attribute('#part [aria-pressed="true"]', 'data-p'); painted = p.pixels()
+    def bares(name):
+        across(); less = p.pixels(); assert sum(less) > sum(painted) + 40, f'the {name} did not bare the canvas'
+        p.page.screenshot(path=OUT / f'wiping-{name}.png'); p.click('#undo'); assert p.pixels() == painted; p.click('#redo'); assert p.pixels() == less; p.click('#undo')
+    p.click('[data-t="rag"]'); p.wait(100); assert p.page.is_disabled('#wash') and p.page.inner_text('#heldt') == 'Holds no paint'
+    p.click('[data-c="red"]'); assert 'holds no paint' in said() and load() == '0.0000', 'the rag took paint from the palette'; bares('rag')
+    for t in ('rag', 'k5', 'sponge', 'charcoal'):
+        p.click(f'[data-t="{t}"]'); assert p.page.locator('[data-p="handle"]:enabled').count() == 0, f'{t} has a handle to scratch with'
+        p.page.keyboard.press('h'); assert part() != 'handle'
+    p.dip('one', 'red'); held = load(); assert float(held) > 0; p.click('[data-p="handle"]'); bares('handle'); assert load() == held, 'the brush did not keep its paint'
+    p.page.keyboard.press('h'); assert part() == 'full'; p.page.keyboard.press('h'); assert part() == 'handle'; p.click('[data-t="fan"]'); assert part() == 'full', 'the next brush was taken up by its handle'
+    p.click('[data-p="handle"]'); p.click('#redo'); less = p.pixels(); p.wait(SETTLE + 1500); p.go(); assert p.pixels() == less, 'the scratch was lost in a reload'
+    p.click('#dry'); dry = p.pixels(); p.click('[data-t="fan"]'); p.click('[data-p="handle"]'); across(); assert p.pixels() == dry and 'no wet paint' in said(), 'dry paint was scratched, or nothing was said'
+    p.click('#undo'); assert p.pixels() == less, 'a scratch that changed nothing became an undo step'
+    p.close()
+
+
 def check_varnish(b, url):
     """Varnish dries the painting and changes how it looks, also after a reload. New paint removes it, and Undo brings it back."""
     p = Page(b, url); m = p.page.mouse; p.dip('one', 'pblue'); p.stroke(); wet = p.pixels()
@@ -965,7 +986,7 @@ def run_checks(source):
     check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
         lessons = [pool.submit(paint_lesson, source, i) for i in range(len(list((ROOT / 'site/src/lessons/demos').glob('*.ts'))))]
-        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_drying, check_varnish, check_drawing, check_glaze, check_impasto, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_feedback), pool.submit(group, check_recovery, check_mix_room, check_paints), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_labels), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
+        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_drying, check_varnish, check_drawing, check_wiping, check_glaze, check_impasto, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_feedback), pool.submit(group, check_recovery, check_mix_room, check_paints), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_labels), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
         grids = {}
         for f in lessons: grid, times = f.result(); grids |= grid; print('\n'.join(times))
         if '--accept' in sys.argv: GOLDEN.write_text(json.dumps(grids, separators=(',', ':')) + '\n'); print('recorded a new reference')
