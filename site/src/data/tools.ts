@@ -221,16 +221,18 @@ const ALL = {
 export type ToolId = keyof typeof ALL;
 export const TOOLS: Record<ToolId, Tool> = ALL;
 
-/** The order of the tools in every list and on the number keys: group by group, and from wide to narrow in each group.
-    A new tool gets its place here; tests/unit.ts checks it. The names of the groups are for screen readers. */
+/** The order of the tools in every list: group by group, and from wide to narrow in each group. Each group has one
+    number key, by its place: see GROUP_KEYS in keys.ts. A new tool gets its place here; tests/unit.ts checks it. The
+    names of the groups are for screen readers. */
 export const TOOL_GROUPS: {name: string; tools: ToolId[]}[] = [
   {name: 'Background and blending brushes', tools: ['two', 'blend', 'one']},
-  {name: 'Shape and detail brushes', tools: ['fan', 'round', 'fil', 'liner']},
+  {name: 'Shape brushes', tools: ['fan', 'round', 'fil']},
+  {name: 'Line brushes', tools: ['liner']},
   {name: 'Knives', tools: ['k10', 'k5']},
   {name: 'Sponges', tools: ['sponge']},
   {name: 'Drawing and scratching', tools: ['charcoal']},
 ];
-/** The same order without the groups. TOOL_KEYS in keys.ts selects the tools in this order. */
+/** The same order without the groups. */
 export const TOOL_ORDER = TOOL_GROUPS.flatMap(group => group.tools);
 
 /** The mark of a stick of charcoal: a thin film in the wet layer, so that brushes smear it and drying fixes it. */
