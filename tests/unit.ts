@@ -435,7 +435,8 @@ export const tests = {
       const s = new Surface(document.createElement('canvas'), 200, 100, '#ffffff', 0, density);
       s.recordParts();
       s.coat({pblue: 1}, 0.3);
-      s.parts!.forEach((_, i, parts) => (parts[i] = i % PARTS.length === PARTS.indexOf('pblue') ? 1 : 0));
+      s.admit(['pblue']);
+      s.parts!.forEach((_, i, parts) => (parts[i] = i % SLOTS === s.slots.indexOf('pblue') ? 1 : 0));
       const total = () => s.thick.reduce((sum, t) => sum + t, 0),
         before = total(),
         k = new Stroke(s, new Brush('one'), {part: 'handle'}),
