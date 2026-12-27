@@ -12,6 +12,7 @@ export {
   mix,
   paintName,
   PARTS,
+  screenColour,
   shares,
   strength,
 } from './colour.ts';
@@ -23,5 +24,5 @@ export {Board} from './board.ts';
 export {Brush, EDGE_DEPTH, isKnife, isStick} from './brush.ts';
 export type {MixPart, PartKey, Rgb} from './colour.ts';
 export type {BrushPaint, PaintSample} from './brush.ts';
-export {Stroke} from './stroke.ts';
+export {followAngle, Stroke} from './stroke.ts';
 export {enlarge} from './enlarge.ts';

@@ -17,7 +17,7 @@ It is free, there is no account, and your paintings stay in your own browser.
 - **921 bristles**, shared among six brushes and two knives. Each one remembers its own paint. [Meet them](docs/BRUSHES.md).
 - **13 paints and a pot of liquid white**, which mix like paint: blue and yellow make green, not grey sludge. [Here is how](docs/PAINT.md).
 - **A palette** where piles stand up, shrink as you use them, and tell you what is in the mess you just made.
-- **Five guided paintings**: Mountain lake, Evening glow, Winter cabin, Forest waterfall and Ocean wave. The teacher paints on *your* canvas, with the same brushes you have. No video, no camera tricks.
+- **Five guided paintings**: Mountain lake, Evening glow, Winter cabin, Forest waterfall and Ocean wave. The teacher paints on *your* canvas, with the same brushes you have. No video, no camera tricks. Point at a colour in a step and the canvas shows where it goes.
 - **A button that dries the paint**, so that you can paint over it without making mud. In real life this takes weeks.
 - **Clear medium**, for glazes: a stain of colour over a dry layer. Nothing to do with fortune telling.
 - **Charcoal, and canvases in brown and grey**, for people who like a plan before they ignore it. It smudges. Dry it, and it stops.

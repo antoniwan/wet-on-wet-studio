@@ -57,6 +57,7 @@ export function createStudio() {
     onCancel: () => painting.cancel(),
     zoom: stage.zoom,
     onStart: () => {
+      stage.preview.hide();
       if (studio.strokeAdvice) say(studio.strokeAdvice);
     },
   });

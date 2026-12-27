@@ -23,6 +23,7 @@ Every odd thing in this studio has a reason. Some of the reasons are even good. 
 - **Each step has a "With real paint" note.** The point is to paint on something that can fall face down on a carpet.
 - **Lessons show how to hold the tool but do not set it.** The reviewers who first wanted it set agreed that nobody sets a real brush for you.
 - **Steps load a finished mix unless "Mix it yourself" is on.** If the mix and the stroke both fail, a beginner cannot tell which was wrong.
+- **Pointing at a lesson colour shows its area, not the demo itself.** The owner asked whether it should play the demo. A demo takes about 12 s and changes the canvas, which is a lot to happen because a mouse passed by. So the area shows at once, an outline repeats the strokes, and Play demo stays a button.
 - **Lessons have one canvas size.** Their guides, demos and pictures are drawn for it.
 - **"Paint previous steps" asks where to start when the canvas has the learner's own paint.** The first step lays a fresh coat and so replaces the painting. Later steps are painted on top of it. The two are not mixed, because wet paint cannot be slid under paint that is already there. The start offered is the step after the last one that was painted, by hand or by a demo.
 

@@ -35,8 +35,9 @@ import {
   type Rgb,
 } from '../site/src/engine/index.ts';
 import {lightOn} from '../site/src/engine/light.ts';
-import {demoOps} from '../site/src/lessons/demo.ts';
+import {demoOps, strokesWith} from '../site/src/lessons/demo.ts';
 import {trace} from '../site/src/ui/guides.ts';
+import {placesOf} from '../site/src/ui/kit-preview.ts';
 import {partsOf} from '../site/src/ui/kit-words.ts';
 import {DEMOS, LESSONS} from '../site/src/lessons/index.ts';
 import {Palette, PILES} from '../site/src/studio/palette.ts';
@@ -592,6 +593,28 @@ export const tests = {
     for (let i = 0; i < 30; i++) ok(p.take(54, 66, 0.32, room), `nothing left after ${i} loads`);
     ok(height() > full * 0.2, 'the pile was not filled up');
     ok(p.take(360, 400, 0.32, room) === null, 'an empty spot gave paint');
+  },
+  'every kit of a step with a demo has an area to show on the canvas'() {
+    for (const l of LESSONS)
+      l.steps.forEach((s, i) => {
+        if (!s.demo) return;
+        let strokes = 0;
+        for (const kit of new Set(s.kits)) {
+          const mine = strokesWith(kit, l, i),
+            {places, ms} = placesOf(kit, mine),
+            {width, height} = canvas.CANVAS;
+          strokes += mine.length;
+          ok(
+            places.some(({x, y}) => x >= 0 && y >= 0 && x <= width && y <= height),
+            `${l.id} ${s.title}, ${kit.does}: nothing to show`,
+          );
+          ok(
+            ms > 0 && places.every((p, n) => !n || p.ms >= places[n - 1].ms),
+            `${l.id} ${s.title}, ${kit.does}: the times are not in order`,
+          );
+        }
+        is(strokes, demoOps(l, i).filter(op => 'pts' in op).length, `${l.id} ${s.title}: strokes that belong to a kit`);
+      });
   },
   'every kit names a real tool and real paints'() {
     for (const l of LESSONS)
