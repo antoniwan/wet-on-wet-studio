@@ -1,6 +1,6 @@
 import type {ToolPart} from '../data/hold.ts';
 import {TOOLS, type Tool} from '../data/tools.ts';
-import {cssColour, EDGE_DEPTH, inBulk, isKnife, MEDIUM_PART, PARTS, type Brush} from '../engine/index.ts';
+import {cssColour, EDGE_DEPTH, inBulk, isKnife, type Brush} from '../engine/index.ts';
 import type {BrushInUse} from '../studio/studio.ts';
 import {BLADE, GROOVE, SPONGE, STEEL, WOOD, type Shades} from './tool-colours.ts';
 
@@ -36,8 +36,7 @@ export function prepare(element: HTMLCanvasElement): Sheet {
   return {g, w, h};
 }
 
-const bristleColour = (brush: Brush, i: number) =>
-  cssColour(inBulk(brush.colour.subarray(i * 3, i * 3 + 3), brush.parts[i * PARTS.length + MEDIUM_PART]));
+const bristleColour = (brush: Brush, i: number) => cssColour(inBulk(brush.colour, brush.parts, i));
 
 const backToFront = new WeakMap<Brush, number[]>(); // the order to draw each brush's bristles in
 function drawOrder(brush: Brush) {
