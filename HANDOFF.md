@@ -61,6 +61,6 @@ Every push to `main` goes live. There is no curtain and no rehearsal, so run `te
 - The same push starts `.github/workflows/release.yml` on GitHub, which makes the release if `package.json` has a new version. It does not wait for Vercel, so a release can exist although the build failed.
 - The first address, https://wet-on-wet-studio.vercel.app, also serves the site, without a redirect. Paintings made there are only there. Do not redirect it before the owner decides how people get those paintings.
 - The second address, https://wet-on-wet-studio.stronghandssoftheart.com, was official for a short time on 2026-12-26. Vercel redirects it to the official address (308), so paintings made there cannot be opened while the redirect is on.
-- `site/privacy.html` names Vercel and says there are no analytics. Update it before changing host or turning on Vercel Analytics or Speed Insights.
+- `site/privacy.html` names Vercel as the host and Stats as the visit counter, and lists what the counter receives. Update it before changing the host, the counter (`vite.config.ts`) or its settings, or turning on Vercel Analytics or Speed Insights.
 - Any static host works: publish the content of `site/dist` at the root of an address. Paintings belong to one address in one browser: they do not move between devices, or from the earlier copy on claude.ai.
 - The claude.ai copy is out of date and stays that way unless the owner asks.

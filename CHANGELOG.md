@@ -2,6 +2,12 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
+## 3.3.1 (2026-12-27)
+
+Repaired:
+
+- The Privacy page now says that the visit counter records your region and city, not only your country, and that it receives the title of the page
+
 ## 3.3.0 (2026-12-27)
 
 Changed:
