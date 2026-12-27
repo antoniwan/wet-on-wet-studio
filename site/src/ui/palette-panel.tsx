@@ -1,8 +1,7 @@
 import {memo, useCallback, useLayoutEffect, useRef, useState} from 'react';
 import {ABSORPTION, paintName, strength, type Board} from '../engine/index.ts';
 import {PALETTE} from '../data/palette.ts';
-import {IMPASTO, MEDIUM} from '../data/paints.ts';
-import {PILES, type Pile} from '../studio/palette.ts';
+import type {Pile} from '../studio/palette.ts';
 import {Button} from './components/button.tsx';
 import {useStudio} from './context.ts';
 import {mixInWords} from './mix-words.ts';
@@ -16,17 +15,26 @@ const BELOW = 36, // px from the middle of a pile to its name
 const share = (px: number) => `${(px / PALETTE.width) * 100}%`;
 const HINT = 'Tap paint to load the brush. Drag to mix.';
 
+interface NamesProps {
+  piles: Pile[];
+  /** px between two piles of a row */
+  apart: number;
+  board: Board | null;
+  shape: number;
+  onTake: (pile: Pile) => void;
+}
+
 /** The names on the palette. The line under each one is as long as the paint is strong.
     @param shape height of the picture as a share of its width: when it changes, the board moves in it */
-const Names = memo(function Names({board, shape, onTake}: {board: Board | null; shape: number; onTake: (pile: Pile) => void}) {
+const Names = memo(function Names({piles, apart, board, shape, onTake}: NamesProps) {
   return (
     <div id="names">
-      {PILES.map(pile => {
+      {piles.map(pile => {
         const {key, x, y} = pile,
           name = paintName(key),
-          [nameX, nameY] = key === MEDIUM || key === IMPASTO ? [x + BESIDE.x, y + BESIDE.y] : [x, y + (board ? BELOW_3D : BELOW)],
+          [nameX, nameY] = PALETTE.mediums.includes(key) ? [x + BESIDE.x, y + BESIDE.y] : [x, y + (board ? BELOW_3D : BELOW)],
           [left, top] = board ? board.place(nameX, nameY) : [nameX, nameY],
-          width = board ? board.place(x + PALETTE.apart.x, y)[0] - board.place(x, y)[0] : PALETTE.apart.x,
+          width = board ? board.place(x + apart, y)[0] - board.place(x, y)[0] : apart,
           strong = strength(ABSORPTION[key]) / STRONGEST;
         return (
           <button
@@ -45,8 +53,14 @@ const Names = memo(function Names({board, shape, onTake}: {board: Board | null; 
   );
 });
 
+interface PanelProps {
+  values: boolean;
+  onValues: () => void;
+  /** To choose the paints. */
+  onPaints: () => void;
+}
 /** The palette, its paint names, and what the paint under the pointer is mixed from. */
-export function PalettePanel({values, onValues}: {values: boolean; onValues: () => void}) {
+export function PalettePanel({values, onValues, onPaints}: PanelProps) {
   const {studio, stage, settings} = useStudio(),
     {palette, hand, course, player} = studio,
     {surface} = palette,
@@ -102,18 +116,22 @@ export function PalettePanel({values, onValues}: {values: boolean; onValues: () 
   };
   const at = stage.pointer?.surface === surface ? surface.locate(stage.pointer.x, stage.pointer.y) : null,
     paint = at && palette.at(Math.round(at[0]), Math.round(at[1])),
-    reading = paint ? mixInWords(paint) : palette.touched ? onBrush() : HINT;
+    missing = studio.missingPaints.map(paintName).join(', '),
+    reading = paint ? mixInWords(paint) : missing ? `Not set out: ${missing}. Choose it in Paints.` : palette.touched ? onBrush() : HINT;
 
   return (
     <section id="pPalette" aria-label="Palette">
       <div id="palbox" className={board ? 'solid' : ''}>
         <div id="board" ref={picture}>
-          <Names board={board} shape={shape} onTake={take} />
+          <Names piles={palette.piles} apart={palette.apart} board={board} shape={shape} onTake={take} />
         </div>
         <div id="strip">
           <p id="reading" title={reading}>
             {reading}
           </p>
+          <Button id="paints" kind="quiet" icon="paints" aria-description="Choose which paints are set out" onClick={onPaints}>
+            Paints
+          </Button>
           <Button
             id="own"
             kind="quiet"
