@@ -2,10 +2,12 @@ import {useCallback, useRef, type CSSProperties} from 'react';
 import {resultPicture} from '../lessons/index.ts';
 import {Button} from './components/button.tsx';
 import {useStudio} from './context.ts';
+import {LoadReminder} from './load-reminder.tsx';
 import {useResize} from './use-resize.ts';
 import {useWatch} from './use-watch.ts';
 
-/** The canvas, with the guides and the brush outline above it, the message, and the picture of the finished step. */
+/** The canvas, with the guides and the brush outline above it, the reminder to reload, the message, and the picture
+    of the finished step. */
 export function Easel({resultShown, onHideResult}: {resultShown: boolean; onHideResult: () => void}) {
   const {studio, stage, toast} = useStudio(),
     {course, painting} = studio,
@@ -35,6 +37,7 @@ export function Easel({resultShown, onHideResult}: {resultShown: boolean; onHide
           alt={shown ? `Finished step: ${step.title}` : ''}
           onClick={onHideResult}
         />
+        <LoadReminder />
         {zoom.isOn && (
           <Button id="fit" icon="fit" title="Show the whole canvas" aria-label="Show the whole canvas" onClick={() => zoom.reset()}>
             {`${Math.round(zoom.scale * 100)}%`}

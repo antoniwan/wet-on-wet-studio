@@ -17,6 +17,7 @@ It is meant for a MacBook touchpad, a mouse on Windows 11, and a finger on an iP
 - **Lessons:** Mountain lake (10 steps), Evening glow (6), Winter cabin (10), Forest waterfall (11) and Ocean wave (10), with demos, guides, finished-step pictures, remedies and a print page. Free painting besides.
 - **Paintings:** as many as the browser will hold, with names, folders, sorting and picture download. The palette, the brushes and the last undo steps survive a reload.
 - **Room to work:** panels that close, zen mode, zoom, and layouts for phone, touchpad and mouse.
+- **A reminder to reload** on the canvas when the brush is almost empty: beside the brush for a mouse, a button after a finger or pen. When it appears was tuned on scripted strokes, so the owner's hand has the last word.
 - **Pens:** pressure, palm rejection, and an eraser end that is a clean brush. Read "Not verified" before promising this to anyone.
 - **Paperwork:** privacy, legal and credits pages (**not reviewed by a lawyer**), an MIT license, Send feedback through GitHub, versions and a changelog.
 - **Search:** titles, descriptions, link previews, structured data, sitemap and `robots.txt`. The site has not been registered with Google Search Console or Bing Webmaster Tools.

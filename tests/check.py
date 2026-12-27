@@ -534,6 +534,41 @@ def check_practice(b, url):
     p.close()
 
 
+def check_low(b, url):
+    """The canvas says when painting has used up the paint, and only then."""
+    p = Page(b, url); m, key = p.page.mouse, p.page.keyboard.press; load = lambda: float(p.page.get_attribute('#hand', 'data-load')); shown = lambda: (p.wait(100), p.page.is_visible('#low'))[1]
+    r = p.page.locator('#cv').bounding_box(); at = lambda x, y: (r['x'] + x * r['width'], r['y'] + y * r['height'])
+    def wear():
+        for i in range(60):
+            if load() < .15: return
+            y = .1 + i * 7 % 20 / 25; m.move(*at(.1, y)); m.down(); m.move(*at(.8, y), steps=8); m.up(); p.wait(30)
+        raise AssertionError('the brush does not run out of paint')
+    p.dip('two', 'pblue'); m.move(*at(.4, .4)); assert not shown(), 'a loaded brush is called almost empty'
+    wear(); m.move(*at(.4, .4)); assert shown(), 'nothing says that the brush is almost empty'; p.page.screenshot(path=OUT / 'screen-low.png')
+    assert ''.join(p.page.inner_text('#low').split()) == 'AlmostemptyRReloadWWash', p.page.inner_text('#low')
+    for x, y in ((.02, .02), (.98, .02), (.98, .98), (.02, .98), (.5, .5)):
+        m.move(*at(x, y)); p.wait(100); t = p.page.locator('#low').bounding_box(); x, y = at(x, y)
+        assert t['x'] >= r['x'] and t['y'] >= r['y'] and t['x'] + t['width'] <= r['x'] + r['width'] and t['y'] + t['height'] <= r['y'] + r['height'], f'the reminder leaves the canvas: {t}'
+        assert not t['y'] <= y <= t['y'] + t['height'], 'the reminder covers the brush'
+    m.down(); m.move(*at(.6, .5), steps=3); assert not shown(), 'the reminder is there during a stroke'; m.up(); assert shown()
+    p.page.hover('#heldn'); assert not shown(), 'the reminder is there without a brush over the canvas'
+    m.move(*at(.4, .4)); key('r'); assert load() > .2 and not shown(), 'R did not reload'
+    wear(); assert shown(); key('w'); assert load() == 0 and not shown(), 'a washed brush is called almost empty'
+    m.down(); m.move(*at(.7, .6), steps=8); m.up(); assert not shown(), 'a clean brush that took up paint is called almost empty'
+    p.wait(SETTLE); p.go(start=True); m.move(*at(.4, .4)); m.move(*at(.41, .4)); assert not shown(), 'after a reload of the page a washed brush is called almost empty'
+    p.click('[data-p="corner"]'); p.click('[data-c="red"]'); p.click('[data-p="full"]'); m.move(*at(.4, .4)); assert not shown(), 'a small load is called almost empty at once'
+    p.close()
+    p = Page(b, url, viewport={'width': 390, 'height': 664}, has_touch=True, is_mobile=True, device_scale_factor=2)
+    p.page.tap('[data-view=palette]'); p.page.tap('[data-c="pblue"]'); r = p.page.locator('#cv').bounding_box(); cdp = p.context.new_cdp_session(p.page)
+    touch = lambda kind, *pts: cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': x, 'y': y} for x, y in pts]})
+    for i in range(60):
+        if shown(): break
+        y = .1 + i * 7 % 20 / 30; touch('touchStart', at(.1, y)); [touch('touchMove', at(.1 + j / 10, y)) for j in range(1, 8)]; touch('touchEnd')
+    assert shown(), 'nothing says on a phone that the brush is almost empty'; p.page.screenshot(path=OUT / 'screen-low-phone.png')
+    before = p.pixels(); p.page.tap('#low button'); assert load() > .2 and not shown() and p.pixels() == before, 'the button on the canvas did not reload, or painted'
+    p.close()
+
+
 def check_feedback(b, url):
     """Feedback opens a filled-in GitHub issue, and the text is not lost. GitHub is replaced by an empty page."""
     note = lambda p: p.page.inner_text('#dfeedback [role=status]'); send = '#dfeedback footer .primary'
@@ -897,7 +932,7 @@ def run_checks(source):
     check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
         lessons = [pool.submit(paint_lesson, source, i) for i in range(len(list((ROOT / 'site/src/lessons/demos').glob('*.ts'))))]
-        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_drying, check_varnish, check_drawing, check_glaze, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_feedback), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
+        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_drying, check_varnish, check_drawing, check_glaze, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_low, check_feedback), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
         grids = {}
         for f in lessons: grid, times = f.result(); grids |= grid; print('\n'.join(times))
         if '--accept' in sys.argv: GOLDEN.write_text(json.dumps(grids, separators=(',', ':')) + '\n'); print('recorded a new reference')

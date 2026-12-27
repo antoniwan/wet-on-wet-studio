@@ -22,6 +22,7 @@ interface Layer {
 /* Draws what is on the easel: the paint, and over it the guide marks and the brush outline. */
 export class Stage {
   pointer: PointerPlace | null = null;
+  touched = false; // did a finger or pen make the last contact, and not a mouse?
   readonly zoom = new Zoom(); // of the canvas
   readonly drawn = new Observable(); // notifies after each frame that was drawn
   readonly overCanvas: Layer;
@@ -77,6 +78,18 @@ export class Stage {
     }
     this.drawn.notify();
   };
+
+  /** The brush outline over the canvas, in screen px from the corner of the frame: its middle, and how far it reaches at
+      most. Null while the pointer is somewhere else. */
+  get brushPlace() {
+    const {pointer, overCanvas, zoom} = this;
+    if (pointer?.surface !== overCanvas.surface) return null;
+    const {width, depth} = TOOLS[this.#studio.hand.tool],
+      px = this.#scale(overCanvas),
+      [left, top] = zoom.corner,
+      {clientWidth, clientHeight} = overCanvas.element;
+    return {x: left * clientWidth + pointer.x / px, y: top * clientHeight + pointer.y / px, reach: Math.max(width, depth) / 2 / px};
+  }
 
   /** Canvas px per screen px, so lines look the same width at any size. */
   #scale(layer: Layer) {

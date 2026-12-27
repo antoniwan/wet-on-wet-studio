@@ -61,6 +61,15 @@ The brush on the screen is not a picture of a brush. It is the brush.
 - `ui/components/tool-icon.tsx` draws the row of tools as SVG. The row has four groups with a line between them, in the order of `TOOL_GROUPS` in `data/tools.ts`. Those drawings *are* pictures: they are fixed and do not show paint. Both take the colours of wood and steel from `ui/tool-colours.ts`.
 - While a step's colour is being mixed on a wide screen, the target takes the place of the "Effect on colour" band, because the brush area is at most 300 px high.
 
+## The reminder to reload
+
+A brush runs dry quietly, and its owner is usually the last to notice. So `ui/load-reminder.tsx` says "Almost empty" on the canvas, where the eyes already are.
+
+- **With a mouse** it is beside the brush outline (`Stage.brushPlace`) and shows the keys `R` and `W` from `data/keys.ts`. It lets strokes through, moves above the brush where there is no room below, and never leaves the frame.
+- **After a finger or a pen** (`Stage.touched`) there is no brush to stand beside, so it is a Reload button in the canvas, at the bottom. It moves up while a message is shown.
+- **When:** `Hand.ranLow`. The brush is below `NEARLY_EMPTY` (20%) and below half of its last load, because a small load from the corner starts low and deserves a chance.
+- **When not:** during a stroke, during a demo, and after a wash. A washed brush is empty on purpose, and nagging it would be rude. The hand's record in `wow-session` keeps `washed` for that reason.
+
 ## Dialogs
 
 `ui/components/dialog.tsx` is the window that every dialog except Paintings uses.

@@ -96,6 +96,7 @@ export class PointerPainter {
         /* it already left */
       }
       if (eraser) this.#studio.say('The eraser of the pen works as a clean brush.');
+      this.#stage.touched = e.pointerType !== 'mouse';
       const {hand} = this.#studio,
         [x, y] = surface.locate(...at(e)),
         press = this.#press(e),
