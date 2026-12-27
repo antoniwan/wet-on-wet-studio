@@ -1,6 +1,7 @@
 import {memo, useCallback, useLayoutEffect, useRef, useState} from 'react';
 import {ABSORPTION, paintName, strength, type Board} from '../engine/index.ts';
 import {PALETTE} from '../data/palette.ts';
+import {MEDIUM} from '../data/paints.ts';
 import {PILES, type Pile} from '../studio/palette.ts';
 import {Button} from './components/button.tsx';
 import {useStudio} from './context.ts';
@@ -10,7 +11,8 @@ import {useWatch} from './use-watch.ts';
 
 const STRONGEST = Math.max(...Object.values(ABSORPTION).map(strength));
 const BELOW = 36, // px from the middle of a pile to its name
-  BELOW_3D = 34;
+  BELOW_3D = 34,
+  BESIDE = {x: 88, y: -10}; // the same for clear medium: on a phone, the space below it is covered
 const share = (px: number) => `${(px / PALETTE.width) * 100}%`;
 const HINT = 'Tap paint to load the brush. Drag to mix.';
 
@@ -22,7 +24,8 @@ const Names = memo(function Names({board, shape, onTake}: {board: Board | null; 
       {PILES.map(pile => {
         const {key, x, y} = pile,
           name = paintName(key),
-          [left, top] = board ? board.place(x, y + BELOW_3D) : [x, y + BELOW],
+          [nameX, nameY] = key === MEDIUM ? [x + BESIDE.x, y + BESIDE.y] : [x, y + (board ? BELOW_3D : BELOW)],
+          [left, top] = board ? board.place(nameX, nameY) : [nameX, nameY],
           width = board ? board.place(x + PALETTE.apart.x, y)[0] - board.place(x, y)[0] : PALETTE.apart.x,
           strong = strength(ABSORPTION[key]) / STRONGEST;
         return (
@@ -98,7 +101,8 @@ export function PalettePanel({values, onValues}: {values: boolean; onValues: () 
     return colour ? 'On the brush: ' + mixInWords({parts: hand.brush.averageParts(), colour}) : 'The brush is clean.';
   };
   const at = stage.pointer?.surface === surface ? surface.locate(stage.pointer.x, stage.pointer.y) : null,
-    paint = at && palette.at(Math.round(at[0]), Math.round(at[1]));
+    paint = at && palette.at(Math.round(at[0]), Math.round(at[1])),
+    reading = paint ? mixInWords(paint) : palette.touched ? onBrush() : HINT;
 
   return (
     <section id="pPalette" aria-label="Palette">
@@ -107,7 +111,9 @@ export function PalettePanel({values, onValues}: {values: boolean; onValues: () 
           <Names board={board} shape={shape} onTake={take} />
         </div>
         <div id="strip">
-          <p id="reading">{paint ? mixInWords(paint) : palette.touched ? onBrush() : HINT}</p>
+          <p id="reading" title={reading}>
+            {reading}
+          </p>
           <Button id="own" kind="quiet" icon="mix" title="Mix it yourself" on={hand.mixing} disabled={!course.step} onClick={toggleMixing}>
             Mix it yourself
           </Button>

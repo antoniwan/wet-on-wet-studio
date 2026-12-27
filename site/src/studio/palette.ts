@@ -1,6 +1,6 @@
 import {PALETTE} from '../data/palette.ts';
-import type {MixKey} from '../data/paints.ts';
-import {ABSORPTION, PARTS, ReliefSurface, shares, type Rgb} from '../engine/index.ts';
+import {MEDIUM, type MixKey} from '../data/paints.ts';
+import {ABSORPTION, MEDIUM_PART, PARTS, ReliefSurface, shares, type Rgb} from '../engine/index.ts';
 import type {PaintLoad} from './hand.ts';
 import {pileShape} from './pile-shape.ts';
 
@@ -75,8 +75,17 @@ export class Palette {
     this.surface.thick.set(thick);
     this.surface.colour.set(colour);
     this.#parts.set(parts);
+    this.#addMedium();
     this.touched = true;
     this.surface.redrawAll();
+  }
+  /** Puts out clear medium in the place of the paint there, if it has none: a palette from before version 3.0.0. */
+  #addMedium() {
+    const pile = PILES.find(p => p.key === MEDIUM)!,
+      found = this.#sum(pile.x, pile.y, REACH);
+    if (found.amount * found.parts[MEDIUM_PART] > LEAST) return;
+    this.#each(pile.x, pile.y, REACH, p => (this.surface.thick[p] = 0));
+    this.#putOut(pile);
   }
   #revise() {
     this.revision++;

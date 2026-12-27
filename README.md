@@ -19,6 +19,7 @@ It is free, there is no account, and your paintings stay in your own browser.
 - **A palette** where piles stand up, shrink as you use them, and tell you what is in the mess you just made.
 - **Five guided paintings**: Mountain lake, Evening glow, Winter cabin, Forest waterfall and Ocean wave. The teacher paints on *your* canvas, with the same brushes you have. No video, no camera tricks.
 - **A button that dries the paint**, so that you can paint over it without making mud. In real life this takes weeks.
+- **Clear medium**, for glazes: a stain of colour over a dry layer. Nothing to do with fortune telling.
 - **A natural sponge**, for leaves and foam. It has done no washing-up.
 - **Free painting**, for when you want to ignore the teacher.
 

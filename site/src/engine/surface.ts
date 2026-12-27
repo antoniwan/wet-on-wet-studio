@@ -91,6 +91,7 @@ export class Surface {
   readonly weave: number;
   #dry: DryPaint | null = null;
   colour!: Float32Array; // absorption r, g, b
+  medium: Float32Array | null = null; // share of clear medium in the paint, 0 to 1. Null while there is none on the canvas
   thick!: Float32Array;
   tooth!: Float32Array;
   breaks!: Float32Array;
@@ -134,12 +135,17 @@ export class Surface {
     this.#heights = this.#pixels = undefined;
     this.tooth = tooth;
     this.breaks = breaks;
+    this.medium = null;
     this.#dry = null;
   }
 
   /** Starts recording what the paint is mixed from: one share per entry of PARTS, for every pixel. */
   recordParts() {
     return (this.parts = new Float32Array(this.columns * this.rows * PARTS.length));
+  }
+
+  addMedium() {
+    return (this.medium ??= new Float32Array(this.thick.length));
   }
 
   /** The canvas that shows the picture of the surface, and the size of the picture in the units of locate(). */
@@ -167,6 +173,7 @@ export class Surface {
     this.dry = null;
     this.thick.fill(0);
     this.parts?.fill(0);
+    this.medium = null;
     this.#flood(this.ground);
     this.redrawAll();
   }
@@ -195,20 +202,22 @@ export class Surface {
     for (let i = 0; i < height.length; i++) dry.height[i] = Math.min(STEPS, height[i] * DRY_HEIGHT + 0.5);
     this.colour.set(colour);
     this.thick.fill(0);
+    this.medium = null;
     this.dry = dry;
   }
 
   /** The colour that shows at every pixel, as absorption, and the height of all paint there, wet and dry. */
   flat() {
-    const {dry, ground, colour: wet, thick: film} = this,
+    const {dry, ground, colour: wet, thick: film, medium} = this,
       colour = new Float32Array(wet.length),
       height = new Float32Array(film.length);
     for (let i = 0, j = 0; i < height.length; i++) {
       const thick = film[i],
-        cover = coverOf(thick);
+        cover = coverOf(thick),
+        through = medium ? cover * medium[i] : 0;
       for (let k = 0; k < 3; k++, j++) {
         const under = dry ? dry.colour[j] / DRY_COLOUR : ground[k];
-        colour[j] = under + (wet[j] - under) * cover;
+        colour[j] = under + (wet[j] - under) * cover + under * through;
       }
       height[i] = thick + (dry ? dry.height[i] / DRY_HEIGHT : 0);
     }
@@ -323,7 +332,7 @@ export class Surface {
     const box = this.dirty;
     if (!box) return;
     this.dirty = null;
-    const {columns: w, rows: h, colour, thick, ground} = this,
+    const {columns: w, rows: h, colour, thick, medium, ground} = this,
       px = (this.#pixels ??= new Uint32Array(this.image.data.buffer)),
       dry = this.#dry;
     let [ground0, ground1, ground2] = ground;
@@ -346,10 +355,12 @@ export class Surface {
           ground2 = dry.colour[j + 2] / DRY_COLOUR;
           glossy += (1 - cover) * coverOf(dry.height[i] / DRY_HEIGHT) * DRY_SHINE;
         }
-        const bright = shine * glossy,
-          red = shade(ground0 + (colour[j] - ground0) * cover, dim, bright),
-          green = shade(ground1 + (colour[j + 1] - ground1) * cover, dim, bright),
-          blue = shade(ground2 + (colour[j + 2] - ground2) * cover, dim, bright);
+        // clear medium hides nothing: the pigment in it is added to what is below, as in a glaze
+        const through = medium ? cover * medium[i] : 0,
+          bright = shine * glossy,
+          red = shade(ground0 + (colour[j] - ground0) * cover + ground0 * through, dim, bright),
+          green = shade(ground1 + (colour[j + 1] - ground1) * cover + ground1 * through, dim, bright),
+          blue = shade(ground2 + (colour[j + 2] - ground2) * cover + ground2 * through, dim, bright);
         px[i] = 0xff000000 | (blue << 16) | (green << 8) | red; // the bytes red, green, blue, opaque
       }
     }

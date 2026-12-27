@@ -4,13 +4,14 @@ import * as hold from '../site/src/data/hold.ts';
 import * as keys from '../site/src/data/keys.ts';
 import {LESSON_DATA} from '../site/src/data/lessons/index.ts';
 import type {Kit} from '../site/src/data/lessons/common.ts';
-import {LIQUID, LIQUID_WHITE, PAINTS, type MixKey} from '../site/src/data/paints.ts';
+import {CLEAR_MEDIUM, LIQUID, LIQUID_WHITE, MEDIUM, PAINTS, type Mix, type MixKey} from '../site/src/data/paints.ts';
 import {PALETTE} from '../site/src/data/palette.ts';
 import {SETTINGS} from '../site/src/data/storage.ts';
 import {TOOLS} from '../site/src/data/tools.ts';
 import {
   ABSORPTION,
   Brush,
+  CANVAS_KEY,
   cssColour,
   describeMix,
   enlarge,
@@ -68,8 +69,9 @@ export const tests = {
       ok(v === null || ['string', 'number', 'boolean'].includes(typeof v), `${path} is a ${typeof v}`);
   },
   'paints, tools, starts and the palette are complete'() {
-    for (const {name, hex} of [...Object.values(PAINTS), LIQUID_WHITE]) ok(name && /^#[0-9a-f]{6}$/.test(hex), `${name}: ${hex}`);
-    is(PALETTE.rows.flat().sort(), [LIQUID, ...Object.keys(PAINTS)].sort(), 'piles on the palette');
+    for (const {name, hex} of [...Object.values(PAINTS), LIQUID_WHITE, CLEAR_MEDIUM])
+      ok(name && /^#[0-9a-f]{6}$/.test(hex), `${name}: ${hex}`);
+    is(PALETTE.rows.flat().sort(), [LIQUID, MEDIUM, ...Object.keys(PAINTS)].sort(), 'piles on the palette');
     const fields = Object.keys(TOOLS.two);
     for (const id of keysOf(TOOLS)) is(Object.keys(TOOLS[id]), fields, `fields of ${id}`);
     for (const {ground, coat, label, note, says} of Object.values(canvas.STARTS))
@@ -150,6 +152,94 @@ export const tests = {
     ok(Math.abs(r) + Math.abs(g) + Math.abs(b) < 1e-3, 'yellow took up dry blue');
     s.clear();
     ok(!s.dry, 'a cleared canvas has dry paint');
+  },
+  'clear medium lets the dry paint show, and a glaze only colours it'() {
+    const under = {white: 1, ochre: 1, black: 1} as const,
+      glazed = (ground: Mix, glaze: Mix, times = 1) => {
+        const s = new Surface(document.createElement('canvas'), 120, 120, '#ffffff', 0);
+        s.coat(ground, 0.4);
+        s.dryOut();
+        const before = s.flat().colour.slice();
+        for (let n = 0; n < times; n++) {
+          const b = new Brush('two');
+          b.fill(glaze, 1, 0.9);
+          for (let k = 0; k < 3; k++) {
+            const stroke = new Stroke(s, b);
+            stroke.to(20, 60, 0.7);
+            stroke.to(100, 60, 0.7);
+          }
+          s.render();
+          const shown = s.ctx.getImageData(60, 60, 1, 1).data;
+          s.dryOut();
+          s.render();
+          const dried = s.ctx.getImageData(60, 60, 1, 1).data;
+          ok(
+            shown.every((v, i) => Math.abs(v - dried[i]) <= 12),
+            'a glaze changed when it dried',
+          );
+        }
+        const j = (60 * s.columns + 60) * 3;
+        return {before: [...before.subarray(j, j + 3)], after: [...s.flat().colour.subarray(j, j + 3)]};
+      };
+    for (const paint of keysOf(under)) {
+      const {before, after} = glazed({[paint]: 1}, {medium: 1});
+      ok(
+        after.every((v, k) => Math.abs(v - before[k]) < 0.01),
+        `medium alone changed ${paint} from ${before} to ${after}`,
+      );
+    }
+    const red = {crimson: 1, medium: 9},
+      once = glazed({white: 1}, red),
+      twice = glazed({white: 1}, red, 2),
+      dark = glazed({black: 1}, {white: 1, medium: 9});
+    ok(once.after[1] > once.before[1] + 0.3 && once.after[1] > once.after[0] * 1.5, `one glaze: ${once.after}`);
+    ok(twice.after[1] > once.after[1] + 0.2, `two glazes are not stronger than one: ${twice.after}`);
+    ok(dark.after[0] > 0.8 * dark.before[0], `a white glaze hides black: ${dark.after}`);
+  },
+  'clear medium is moved and lifted with the paint, in the same share'() {
+    const s = new Surface(document.createElement('canvas'), 300, 200, '#ffffff', 0, 2),
+      held = (b: Brush) => b.averageParts()[PARTS.indexOf(MEDIUM)],
+      lying = () => s.medium!.reduce((sum, m, i) => sum + m * s.thick[i], 0) / s.thick.reduce((sum, t) => sum + t, 0),
+      across = (b: Brush) => {
+        const k = new Stroke(s, b);
+        k.to(80, 100, 0.7);
+        k.to(200, 100, 0.7);
+      },
+      glaze = new Brush('one');
+    ok(!s.medium, 'memory is used for medium before there is any');
+    glaze.fill({pblue: 1, medium: 3}, 0.5);
+    across(glaze);
+    ok(
+      Math.abs(held(glaze) - 0.75) < 0.005 && Math.abs(lying() - 0.75) < 0.005,
+      `laid: ${held(glaze)} on the brush, ${lying()} on the canvas`,
+    );
+    const clean = new Brush('one');
+    across(clean);
+    ok(
+      clean.level() > 0 && Math.abs(held(clean) - 0.75) < 0.005 && Math.abs(lying() - 0.75) < 0.005,
+      `lifted: ${held(clean)}, left: ${lying()}`,
+    );
+    const blue = new Brush('one');
+    blue.fill({pblue: 1});
+    across(blue);
+    ok(lying() < 0.6, `paint without medium did not lower its share: ${lying()}`);
+  },
+  'mixes stored before clear medium existed are still read'() {
+    const b = new Brush('one');
+    b.fill({red: 1, white: 1});
+    const now = b.snapshot(),
+      n = b.load.length,
+      old = PARTS.length - 1,
+      parts = new Float32Array(n * old);
+    for (let i = 0; i < n; i++) parts.set(now.parts.subarray(i * PARTS.length, i * PARTS.length + old), i * old);
+    b.wash();
+    b.parts.fill(0);
+    b.restore({...now, parts});
+    is(
+      [...b.averageParts()].map(v => Math.round(v * 100)),
+      [...shares({red: 1, white: 1})].map(v => Math.round(v * 100)),
+      'shares',
+    );
   },
   'no two taps of the sponge are the same, and pressure fills them'() {
     const tap = (b: Brush, press: number) => {
@@ -324,7 +414,7 @@ export const tests = {
     for (let i = 0; i < 60; i++) b.touch(s, 40 + i * 3, 62, 0, 0.6, 'full');
     const colour = b.averageColour(),
       parts = b.averageParts(),
-      again = mix(Object.fromEntries(PARTS.slice(0, -1).map((k, i) => [k, parts[i]])));
+      again = mix(Object.fromEntries(PARTS.flatMap((k, i) => (k === CANVAS_KEY ? [] : [[k, parts[i]]]))));
     ok(colour, 'the brush is clean');
     ok(parts.filter(v => v > 0.002).length === 3, `parts ${parts}`);
     colour.forEach((v, k) => ok(Math.abs(v - again[k]) < 0.1, `colour ${colour}, from the parts ${again}`));
@@ -453,6 +543,7 @@ export const tests = {
       from = {
         colour: Float32Array.from({length: pixels * 3}, () => Math.random() * 13.4),
         thick: Float32Array.from({length: pixels}, () => Math.random() * 2.3),
+        medium: null as Float32Array | null,
         dry: null,
       };
     const packed = await pack(toStore(from));
@@ -468,6 +559,34 @@ export const tests = {
       is(await unpack(stored, {width: 9, height: 5}), null, 'paint of the wrong size');
     }
   },
+  async 'clear medium is stored, and versions that do not know it refuse the painting'() {
+    const size = {width: 10, height: 5},
+      pixels = size.width * size.height * canvas.CANVAS.density ** 2,
+      from = {
+        colour: new Float32Array(pixels * 3).fill(2),
+        thick: new Float32Array(pixels).fill(0.5),
+        medium: Float32Array.from({length: pixels}, () => Math.random()),
+        dry: null,
+      },
+      dry = {colour: new Uint16Array(pixels * 3).fill(7), height: new Uint16Array(pixels).fill(9)};
+    for (const layer of [null, dry]) {
+      const loose = toStore({...from, dry: layer}),
+        packed = await pack(loose);
+      ok(packed, 'this browser cannot pack');
+      is(await pack(packed), null, 'packed twice');
+      for (const stored of [loose, packed]) {
+        const back = await unpack(stored, size, layer ?? undefined);
+        ok(
+          back?.medium?.every((v, i) => Math.abs(v - from.medium[i]) < 1e-4),
+          'medium changed',
+        );
+        is(!!back?.dry, !!layer, 'dry paint');
+        if (layer) is(await unpack(stored, size), null, 'opened without its dry paint');
+        ok(!('thick' in stored) && !('onDry' in stored) && stored.packed, 'an older version would open it, or write over it');
+      }
+    }
+    ok('thick' in toStore({...from, medium: new Float32Array(pixels)}), 'a painting without medium is stored in a new way');
+  },
   async 'dry paint comes back exactly, and a painting without its dry paint is not opened'() {
     const size = {width: 10, height: 5},
       pixels = size.width * size.height * canvas.CANVAS.density ** 2,
@@ -475,7 +594,7 @@ export const tests = {
         colour: Uint16Array.from({length: pixels * 3}, () => Math.random() * 65535),
         height: Uint16Array.from({length: pixels}, () => Math.random() * 65535),
       },
-      stored = toStore({colour: new Float32Array(pixels * 3).fill(2), thick: new Float32Array(pixels).fill(0.5), dry}),
+      stored = toStore({colour: new Float32Array(pixels * 3).fill(2), thick: new Float32Array(pixels).fill(0.5), medium: null, dry}),
       [packed, packedDry] = [await pack(stored), await packDry(dry)];
     ok(packed && packedDry, 'this browser cannot pack');
     is(await pack(packed), null, 'packed twice');

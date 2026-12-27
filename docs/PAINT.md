@@ -65,6 +65,15 @@ Thick paint stands up, so it needs something to stand up *in*. A light shines fr
 
 The light only changes the picture, never the paint. And flat paint keeps exactly its own colour: a studio that lies about colour is just a very slow way to be disappointed.
 
+## Glazes
+
+Clear medium is oil with nothing to say. Paint mixed into it stops hiding things and starts tinting them.
+
+- **Dry first, then glaze.** Over a dry layer, the glaze lies on top like coloured glass. Over wet paint it just joins the party, and the party is brown.
+- **A glaze never makes black pink.** It adds its colour to what is below, so light parts take the colour and dark parts stay dark. A white glaze is a thin fog.
+- **Two glazes are stronger than one**, if the first is dry.
+- About four parts of medium to one of paint is a good start. Strong paints such as Phthalo Blue want nine.
+
 ## The palette
 
 The palette is the same wet paint on a board. Two things are special:
@@ -102,7 +111,7 @@ Welcome backstage. The jokes thin out here, because the numbers bite. The code i
 - Absorption is the square root of K/S from the Kubelka-Munk theory, `(1 - R) / sqrt(2R)` for a linear reflectance R. Mixing is an average of it weighted by thickness.
 - The square root was chosen by comparing powers of K/S with spectral.js 3.0.0 on 14 pairs of paints: the mean difference in hue path is 1.4 (OKLab x 100), against 2.6 for the absorbance used before. That reference is a calculation too, not a measurement of these paints. Averaging K/S itself would make dark paints far too strong.
 - To draw, `DEPTH` turns absorption into absorbance, the light is added, and `LUT` gives the screen value.
-- What a mix is made of is stored as one share per paint (`PARTS` in `colour.ts`: 13 paints, liquid white, and one entry for paint lifted from the canvas). Shares are averaged with the same weights as the colour, so they agree with it. Every bristle has them. A surface has them only after `recordParts()`, which the palette calls and the canvas does not, because of the memory. They never change the paint itself.
+- What a mix is made of is stored as one share per paint (`PARTS` in `colour.ts`: 13 paints, liquid white, one entry for paint lifted from the canvas, and clear medium). Shares are averaged with the same weights as the colour, so they agree with it. Every bristle has them. A surface has them only after `recordParts()`, which the palette calls and the canvas does not, because of the memory. They never change the paint itself.
 - `describeMix` turns shares into amount and effect. Effect is a paint's share of the absorption of the mix: this is how the studio shows colour strength.
 
 ### Surfaces and sizes
@@ -119,6 +128,15 @@ Welcome backstage. The jokes thin out here, because the numbers bite. The code i
 - `Brush` knows nothing about it. It meets thickness 0, which it treats as a dry surface, and a different `tooth`: filled cloth, with ridges easier to reach than hollows (`#toothOf`).
 - A `DryPaint` is never changed in place. `Painting` keeps it by reference in `settled` and in each undo step.
 - It is stored exactly as it is, in the same steps. So changing `DRY_COLOUR` or `DRY_HEIGHT` means converting saved paintings. Where it is kept: "Storage" in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+### Clear medium
+
+- `medium` is a mix key like a paint, with absorption 0. So mixing it in lowers the absorption of the mix, and needs no rule of its own.
+- `Surface.medium` holds its share for every pixel, 0 to 1. It is null until a brush with medium touches the canvas, because it takes 17 MB for the standard canvas, and as much again for the copy in `Painting.settled`.
+- What shows is `under x (1 - cover x (1 - medium)) + colour x cover`. Without medium this is ordinary hiding. With only medium it is `under`. `flat` and `render` both use it, so drying a glaze does not change it.
+- A bristle needs no extra number: its share is in `Brush.parts`. Paint lifted from the canvas counts as canvas paint, except for the medium in it.
+- On the palette and in the drawings of the tools nothing shows through, so it is drawn in its own colour (`GEL`, `inBulk`). That is only for show.
+- New entries of `PARTS` go at the end. `currentParts` widens brushes and palettes stored with fewer.
 
 ### Contacts
 

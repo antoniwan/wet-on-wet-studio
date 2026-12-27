@@ -290,8 +290,13 @@
   background: var(--bg);
   cursor: default;
 }
+/* two lines at most, or the strip would cover the clear medium on a small palette */
 #reading {
   flex: 1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   font-size: 13px;
   line-height: 1.2;
 }

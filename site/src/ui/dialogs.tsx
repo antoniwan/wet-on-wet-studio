@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {SHORTCUTS} from '../data/keys.ts';
-import {PAINTS} from '../data/paints.ts';
+import {CLEAR_MEDIUM, PAINTS} from '../data/paints.ts';
 import type {DemoLesson} from '../lessons/demo.ts';
 import {CHANGES, VERSION} from '../data/version.ts';
 import {lessonName} from '../lessons/index.ts';
@@ -83,6 +83,14 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
           <dd>
             Dry the paint (the button beside Redo) dries all paint on the canvas. New paint then goes on top and does not mix with it, and
             brushes and knives do not move it. Undo makes it wet again.
+          </dd>
+        </div>
+        <div>
+          <dt>Glazing</dt>
+          <dd>
+            {CLEAR_MEDIUM.name} makes paint transparent. Dry the painting, mix about four parts of the medium with one part of paint, and
+            brush it on: the dry paint shows through, coloured by the glaze. More medium gives a weaker colour. Dry each glaze before the
+            next one. On wet paint, a glaze mixes with the paint.
           </dd>
         </div>
         <div>
