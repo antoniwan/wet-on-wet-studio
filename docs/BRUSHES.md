@@ -1,6 +1,6 @@
 # The brushes, a field guide
 
-Thirteen tools live in the jar: ten brushes, two knives and a sponge that was told it could stay. The brushes and knives have 1355 bristles between them, if we agree to call the edge of a knife a row of very stiff ones. (The engine does.)
+Fourteen tools live in the jar: ten brushes, two knives, a sponge that was told it could stay, and a stick of charcoal. The brushes and knives have 1355 bristles between them, if we agree to call the edge of a knife a row of very stiff ones. (The engine does.)
 
 ![Each tool's mark with the whole tool, with a corner and as taps, painted by the studio's engine on dry canvas](images/brushes.jpg)
 
@@ -8,9 +8,9 @@ Every mark above was made by the real paint engine on dry canvas. The sponge and
 
 ![The marks of the bristle flat, the angled brush and the rigger with light to firm pressure, in a curve that is pressed in the middle, and as taps](images/new-brushes.jpg)
 
-They stand in five groups, in the studio and on this page: brushes for backgrounds and blending, brushes for shapes, brushes for lines, knives, and the sponge, which is a group of one and at peace with that. In each group the widest stands first.
+They stand in six groups, in the studio and on this page: brushes for backgrounds and blending, brushes for shapes, brushes for lines, knives, the sponge, and drawing. The last two are groups of one and at peace with that. In each group the widest stands first.
 
-Keys `1` to `5` pick a group. You get the tool of that group you used last; press the same key again for the next one, or with `Shift` for the one before. There were once ten keys for ten tools. Then came the eleventh.
+Keys `1` to `6` pick a group. You get the tool of that group you used last; press the same key again for the next one, or with `Shift` for the one before. There were once ten keys for ten tools. Then came the eleventh.
 
 ## The residents
 
@@ -116,12 +116,21 @@ Tap it for leaves, foam and clouds. It turns itself at every tap and lands a lit
 
 **Give it:** taps, over a dry layer if you want them crisp. **Keep it away from:** the washing-up.
 
+### 14. The charcoal
+
+*Knows where the mountain goes. Will tell you.*
+
+A stick that needs no paint, never runs out and leaves some of itself on everything. Its tip draws lines, its side lays a tone 1.2 inches wide. It catches on the cloth, so a light touch is grainy and a firm one is dark. Any clean brush smudges it. Dry the canvas, and it holds still.
+
+**Give it:** a dry canvas, brown or grey if you like, before the first paint. **Keep it away from:** the palette, which will not have it, and fresh white, which will turn grey.
+
 ## How to hold them
 
 | You choose | What it does |
 |---|---|
 | **Full** | The whole tool touches |
 | **Corner** | Only one end touches. For clouds, small shapes and tiny amounts of strong paint |
+| **Tip** and **Side** | Charcoal only, in place of the three others. Tip for lines, Side for wide areas |
 | **Edge** | A brush turned to its thin side, for trunks. Knives do not have it: they are already an edge |
 | **Pressure** | How many bristles arrive, and how much they leave. A light touch wakes only the longest ones, so on the angled brush and the rigger it sets the width of the mark. Under a knife, it leaves gaps |
 | **Angle** | Left alone, flat brushes, the angled brush, the filbert and the knives turn with your hand. The round, the fan, the rigger, the liner and the soft blender stay level. The sponge turns at every tap |
@@ -154,6 +163,8 @@ This is what `site/src/data/tools.ts` says, and the file wins if we disagree. Si
 | 4 | No. 10 knife | 100 px | 110 | 420 px | 0.10 | 0.85 | 1.00 | yes |
 | 4 | No. 5 knife | 46 px | 52 | 320 px | 0.10 | 0.85 | 1.00 | yes |
 | 5 | Natural sponge | 92 px | 1000 parts | 1000 px | 0.30 | 0.30 | by pressure | at every tap |
+
+Charcoal stands outside the table, having no bristles and no load: 60 px long, 7 px thick, turns with the hand.
 
 *Drag* is the share of colour pulled along in one pass, and *lift* the share of wet paint picked up. Pressure changes the share that lands in a tap. The soft blender has one more value, *sway*: its hairs bend up to 8 px aside. *Clumps* are the bunches of the fan and the bristle flat, and *tip* says which bristles touch first: any of them, those at the long corner (angled) or those in the middle (rigger).
 

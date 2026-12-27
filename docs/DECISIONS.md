@@ -90,6 +90,7 @@ It all happened very quickly. The short version, up to 2026-12-26:
 18. **A soft blender**, the part after that. It sits last, on key 0, so that nobody's keys moved.
 19. **Varnish**, the last part. It lives in Save picture and not in the header, because it belongs to the end of a painting and the header of a phone has no room left. It is a finish over the picture and not a layer of paint, so new paint simply removes it.
 20. **Tools in groups**, at the owner's request: always in a logical order, also when new ones arrive. Everybody's keys moved, except the one of the 2-inch brush. See entry 18 for how long that promise lasted.
-21. **A bristle flat, an angled brush and a rigger, and a key per group.** Ten number keys were taken, so a key now picks a group and steps through it. Letters were the other idea, but `W`, `R`, `C`, `V` and `Z` already work here, and nobody remembers thirteen letters.
+21. **Charcoal and toned canvases**, so that a painting can start with a drawing. Charcoal is stored as a thin film of wet paint and not as a layer of its own: it smudges, dries, undoes and saves like the rest, and older versions can open it.
+22. **A bristle flat, an angled brush and a rigger, and a key per group.** Ten number keys were taken, so a key now picks a group and steps through it. Letters were the other idea, but `W`, `R`, `C`, `V` and `Z` already work here, and nobody remembers fourteen letters.
 
 From version 1.0.0 on, [CHANGELOG.md](../CHANGELOG.md) tells the story.

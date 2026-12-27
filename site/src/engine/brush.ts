@@ -1,8 +1,8 @@
 import type {ToolPart} from '../data/hold.ts';
 import type {Kit} from '../data/lessons/common.ts';
 import type {Mix} from '../data/paints.ts';
-import {TOOLS, type Tool, type ToolId} from '../data/tools.ts';
-import {CANVAS_PART, currentParts, LIQUID_PART, MEDIUM_PART, mix, PARTS, shares, type Rgb} from './colour.ts';
+import {CHARCOAL, TOOLS, type Tool, type ToolId} from '../data/tools.ts';
+import {absorb, CANVAS_PART, currentParts, LIQUID_PART, MEDIUM_PART, mix, PARTS, shares, type Rgb} from './colour.ts';
 import {noise, random} from './random.ts';
 import type {Surface} from './surface.ts';
 
@@ -27,12 +27,20 @@ const MAX_LOAD = 1.2,
   SPONGE_TILT = 0.35, // how unevenly the hand presses the sponge, as pressure
   SPONGE_DEPOSIT = 0.5, // thickness that a full sponge lays in a tap. Pressure changes mostly how many parts touch
   SPONGE_SOFT = 0.3, // it gives way, so it gets into the cloth better than a brush
+  STICK_RATE = 0.3, // share of the film that one contact of a stick leaves at full pressure
+  STICK_GRAIN = 0.3, // how gradually it fades out in the hollows of the cloth
+  STICK_PATCHES = 0.24, // how much that differs from place to place
+  RUBBED_IN = 0.45, // how much of a thin film a clean brush gets into the hollows of the cloth
+  STICK_END = 0.75, // share of half its length where the end of a stick begins, for the drawing of its tip
   THINS = 0.9; // how thin liquid white and clear medium make paint, by their share of the mix
 
 /** On its edge, a tool touches with this share of its depth. */
 export const EDGE_DEPTH = 0.18;
 
 export const isKnife = (id: ToolId) => TOOLS[id].shape === 'knife';
+/** A stick of charcoal: it holds no paint and never runs out. */
+export const isStick = (id: ToolId) => TOOLS[id].shape === 'stick';
+const CHAR = absorb(CHARCOAL.hex);
 
 const liftedParts = new Float32Array(COUNT), // working space for one bristle, reused to avoid allocation
   metParts = new Float32Array(COUNT);
@@ -121,6 +129,10 @@ export class Brush {
     this.#splayY = new Float32Array(n);
     this.#tapLength = new Float32Array(n);
     this.#placeBristles();
+    if (T.shape === 'stick') {
+      this.load.fill(1);
+      for (let i = 0; i < n; i++) this.colour.set(CHAR, i * 3);
+    }
     this.#edge = noise(n, 1, 6);
     for (let i = 0; i < n; i++) this.#edge[i] = Math.min(1, Math.max(0, this.#edge[i] * 1.3 - 0.15));
 
@@ -163,7 +175,7 @@ export class Brush {
       if (T.clumps) u = Math.max(-1, Math.min(1, Math.round(u * T.clumps) / T.clumps + (random() - 0.5) * (CLUMP / T.clumps)));
       this.u[i] = (u * T.width) / 2;
       this.v[i] = (v * T.depth) / 2 + (T.shape === 'fan' ? 13 * u * u - 6 : 0);
-      this.reach[i] = T.shape === 'knife' ? 0 : random() * 0.62 * (T.shape === 'fan' ? 0.7 : 1);
+      this.reach[i] = T.shape === 'knife' || T.shape === 'stick' ? 0 : random() * 0.62 * (T.shape === 'fan' ? 0.7 : 1);
       if (T.tip !== 'even') this.reach[i] = TIP_REACH * (T.tip === 'slanted' ? (1 - u) / 2 : Math.hypot(u, v)) + this.reach[i] * TIP_UNEVEN;
       this.uneven[i] = 0.45 + 1.1 * random();
       this.late[i] = random() - 0.5;
@@ -192,6 +204,7 @@ export class Brush {
   }
 
   wash() {
+    if (this.tool.shape === 'stick') return;
     this.load.fill(0);
     this.dragging.fill(0);
     this.thin = 0;
@@ -212,6 +225,7 @@ export class Brush {
 
   /** Mixes some paint, {colour, parts}, into what is already there. Liquid white and clear medium thin the paint. */
   add({colour: c, parts}: PaintSample, amount: number) {
+    if (this.tool.shape === 'stick') return;
     const total = this.level();
     this.thin = (this.thin * total + (parts[LIQUID_PART] + parts[MEDIUM_PART]) * Math.max(THINS, this.thin) * amount) / (total + amount);
     for (let i = 0; i < this.load.length; i++) {
@@ -291,6 +305,10 @@ export class Brush {
       return;
     }
     angle ??= 0;
+    if (T.shape === 'stick') {
+      for (let k = 0; k < TAP_CONTACTS; k++) this.#rub(surface, x, y, angle, press, part, 1);
+      return;
+    }
     if (T.sway) {
       // soft bristles leave no marks of their own: pressed down in one place, they paint and blend as in a stroke
       for (let k = 0; k < TAP_CONTACTS; k++) this.touch(surface, x, y, angle, press, part);
@@ -328,11 +346,53 @@ export class Brush {
 
   /** Does this bristle reach the surface? */
   touches(i: number, press: number, part: ToolPart) {
-    return this.reach[i] <= press + SLACK && (part !== 'corner' || this.u[i] >= (this.tool.width / 2) * CORNER_FROM);
+    const from = this.tool.shape === 'stick' ? STICK_END : CORNER_FROM;
+    return this.reach[i] <= press + SLACK && (part !== 'corner' || this.u[i] >= (this.tool.width / 2) * from);
+  }
+
+  /** One contact of a stick of charcoal, with its side or its tip. It leaves dust on the threads of the cloth, more of it
+      and deeper with more pressure, up to a thin film. It takes nothing from the surface. */
+  #rub(surface: Surface, x: number, y: number, angle: number, press: number, part: ToolPart, share: number) {
+    const {width, depth, spacing} = this.tool,
+      {columns: w, rows: h, colour: A, thick: H, medium: M, tooth, breaks, density} = surface,
+      cos = Math.cos(angle),
+      sin = Math.sin(angle),
+      thin = (depth / 2) * (part === 'corner' ? 0.55 + 0.45 * press : 1), // half the width of a line
+      long = part === 'corner' ? 0 : width / 2 - thin, // from the middle to where the round end begins
+      reach = long + thin + SOFT_RIM,
+      rate = share * STICK_RATE * (0.12 + 0.88 * press * press),
+      into = 0.32 + 0.5 * press, // cloth higher than this stays bare
+      centre = (density - 1) / 2,
+      px = x * density + centre,
+      py = y * density + centre,
+      far = reach * density;
+    for (let Y = Math.max(0, Math.ceil(py - far)); Y <= Math.min(h - 1, Math.floor(py + far)); Y++)
+      for (let X = Math.max(0, Math.ceil(px - far)); X <= Math.min(w - 1, Math.floor(px + far)); X++) {
+        const dx = (X - px) / density,
+          dy = (Y - py) / density,
+          u = Math.max(0, Math.abs(cos * dx + sin * dy) - long),
+          v = cos * dy - sin * dx,
+          inside = thin + SOFT_RIM - Math.sqrt(u * u + v * v);
+        if (inside <= 0) continue;
+        const p = Y * w + X,
+          thick = H[p],
+          grain = (into + (breaks[p] - 0.5) * STICK_PATCHES - tooth[p]) / STICK_GRAIN + 0.5;
+        if (thick >= CHARCOAL.most || grain <= 0) continue;
+        const more = (CHARCOAL.most - thick) * rate * Math.min(1, inside) * Math.min(1, grain),
+          covered = more / (more + thick);
+        for (let k = 0, j = p * 3; k < 3; k++, j++) A[j] += (CHAR[k] - A[j]) * covered;
+        if (M) M[p] -= M[p] * covered;
+        H[p] = thick + more;
+      }
+    surface.mark(x - reach - spacing, y - reach - spacing, x + reach + spacing, y + reach + spacing);
   }
 
   /** One contact with the surface. */
   touch(surface: Surface, x: number, y: number, angle: number, press: number, part: ToolPart, {tap, share = 1, move}: ContactOptions = {}) {
+    if (this.tool.shape === 'stick') {
+      this.#rub(surface, x, y, angle, press, part, share);
+      return;
+    }
     const T = this.tool,
       knife = T.shape === 'knife',
       sponge = T.shape === 'sponge',
@@ -414,7 +474,8 @@ export class Brush {
         metMedium = 0,
         liftedMedium = 0;
       const dragThick = this.#dragThick[i];
-      const bp = i * COUNT;
+      const bp = i * COUNT,
+        rubs = !knife && dragging && load < 0.03 && dragThick <= CHARCOAL.most; // a clean brush spreads a thin film over bare cloth: it smudges charcoal
       if (SP) liftedParts.fill(0);
       if (SP) metParts.fill(0);
 
@@ -436,7 +497,7 @@ export class Brush {
           const thick = H[p];
           if (knife) {
             if (breaks[p] > gaps) continue;
-          } else if (thick < 0.07 && tooth[p] > dry) g *= 0.08;
+          } else if (thick < 0.07 && tooth[p] > dry) g *= rubs ? RUBBED_IN : 0.08;
 
           let a0 = A[j],
             a1 = A[j + 1],
@@ -446,7 +507,8 @@ export class Brush {
             covered = 0; // shares of this pixel's colour replaced by dragged and by laid paint
 
           // drag wet paint along
-          if (thick > 0.004) {
+          const drags = thick > 0.004 || rubs;
+          if (drags) {
             const met = g * thick;
             met0 += a0 * met;
             met1 += a1 * met;
@@ -458,7 +520,7 @@ export class Brush {
               const f = smear * g,
                 given = dragThick * f;
               now = thick * (1 - f) + given;
-              smeared = given / now;
+              smeared = now > 0 ? given / now : 0;
               a0 += (d0 - a0) * smeared;
               a1 += (d1 - a1) * smeared;
               a2 += (d2 - a2) * smeared;
@@ -497,7 +559,7 @@ export class Brush {
           H[p] = now;
 
           // the same steps for what the paint is mixed from
-          if (SP && (thick > 0.004 || covered))
+          if (SP && (drags || covered))
             for (let c = 0, o = p * COUNT; c < COUNT; c++, o++) {
               let part = SP[o];
               metParts[c] += part * g * thick;

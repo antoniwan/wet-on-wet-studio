@@ -1,6 +1,6 @@
 import type {ReactNode} from 'react';
 import type {ToolId} from '../../data/tools.ts';
-import {BLADE, GROOVE, SPONGE, STEEL, WOOD, type Shades} from '../tool-colours.ts';
+import {BLADE, COAL, GROOVE, SPONGE, STEEL, WOOD, type Shades} from '../tool-colours.ts';
 
 /* Drawings of the tools for the row of brushes, seen from the front with the tip down. The hairs are lines in four
    tones over one filled shape. Their places are chosen once, when the page loads. */
@@ -173,6 +173,17 @@ function Sponge() {
   );
 }
 
+/** A broken stick of charcoal, worn at a slant where it draws. */
+function Stick() {
+  return (
+    <>
+      <path d="M24 6L31 3L41 5L47 2L50 7L47 62L41 79Q38 82 34 80L25 66Z" fill={url('charcoal', 'coal')} />
+      <path d="M25 66L47 62L41 79Q38 82 34 80Z" fill="#1c1b1d" />
+      <path d="M31 12L32 58M39 9L39.5 40M43 20L42.5 56" stroke="#a09da4" strokeOpacity="0.45" strokeWidth="1.2" strokeLinecap="round" />
+    </>
+  );
+}
+
 const HAIRS = {
   two: makeHairs({hair: WHITE, top: 40, neck: 30, belly: 31, tip: 32, end: flat, count: 120, seed: 11}),
   one: makeHairs({hair: WHITE, top: 41, neck: 16, belly: 16.5, tip: 17, end: flat, count: 64, seed: 23}),
@@ -253,6 +264,7 @@ const DRAWINGS: Record<ToolId, ReactNode> = {
   k10: <Knife id="k10" half={25} neck={5} top={36} />,
   k5: <Knife id="k5" half={13} neck={3.5} top={42} />,
   sponge: <Sponge />,
+  charcoal: <Stick />,
   blend: (
     <>
       <Handle id="blend" d={roundHandle(5.5, 9, 24)} />
@@ -270,6 +282,7 @@ export function ToolIcon({id}: {id: ToolId}) {
       <defs>
         <linearGradient id={`icon-${id}-wood`}>{stops(WOOD)}</linearGradient>
         <linearGradient id={`icon-${id}-steel`}>{stops(STEEL)}</linearGradient>
+        <linearGradient id={`icon-${id}-coal`}>{stops(COAL)}</linearGradient>
         <linearGradient id={`icon-${id}-blade`} x2="1" y2="0.35">
           {stops(BLADE)}
         </linearGradient>

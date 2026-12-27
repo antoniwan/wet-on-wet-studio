@@ -23,6 +23,6 @@ export const SHORTCUTS: Shortcut[] = [
   {keys: {v: 'values'}, help: 'V shows values'},
   {keys: {z: 'zen'}, help: 'Z turns zen mode on or off'},
   {keys: {escape: 'escape'}, help: 'Esc stops a demo or leaves zen mode'},
-  {keys: {c: 'corner'}, help: 'C switches between full and corner'},
+  {keys: {c: 'corner'}, help: 'C switches between full and corner, or tip and side of charcoal'},
   {help: 'Ctrl+Z (Cmd+Z on a Mac) undoes'},
 ];

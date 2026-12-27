@@ -2,7 +2,7 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
-## 3.4.0 (2026-12-27)
+## 3.5.0 (2026-12-27)
 
 New:
 
@@ -13,9 +13,24 @@ New:
 
 Changed:
 
-- Each number key now selects a group of tools instead of one tool: 1 background and blending brushes, 2 shape brushes, 3 line brushes, 4 knives, 5 sponge. The key selects the tool of the group that was used last. Pressing it again selects the next tool in the group, and with Shift the previous one
-- The tools are in two rows
-- On most phones, the Brush tab shows the brush settings without the summary of the brush. Wash and Reload are in the Lesson and Palette tabs
+- The new brushes are in the groups of the number keys: 2 also selects the bristle flat and the angled brush, and 3 the rigger
+
+## 3.4.0 (2026-12-27)
+
+New:
+
+- Dry brown canvas and dry grey canvas, two toned surfaces in New canvas for free painting. On a medium value, light and dark colours can both be judged from the first stroke
+- Charcoal, for a drawing under the painting. The tip draws lines and the side covers a wide area. It needs no paint, catches on the texture of the canvas and gets darker with pressure. A clean brush smudges it, and Dry the paint fixes it
+- "Drawing" and "Toned canvas" in Help explain both, and how to draw with thinned paint instead
+
+Changed:
+
+- A number key now selects a group of tools: the tool of the group that you used last, and with the same key again the next one. Shift with the key goes back
+- The tools are in two rows. On most phones, the Brush tab shows the brush settings without the summary of the brush. Wash and Reload are in the Lesson and Palette tabs
+
+Saved paintings:
+
+- Every older painting opens as before
 
 ## 3.3.1 (2026-12-27)
 

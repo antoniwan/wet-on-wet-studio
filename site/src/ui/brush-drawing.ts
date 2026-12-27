@@ -1,8 +1,8 @@
 import type {ToolPart} from '../data/hold.ts';
 import {TOOLS, type Tool} from '../data/tools.ts';
-import {cssColour, EDGE_DEPTH, inBulk, isKnife, MEDIUM_PART, PARTS, type Brush} from '../engine/index.ts';
+import {cssColour, EDGE_DEPTH, inBulk, isKnife, isStick, MEDIUM_PART, PARTS, type Brush} from '../engine/index.ts';
 import type {BrushInUse} from '../studio/studio.ts';
-import {BLADE, GROOVE, SPONGE, STEEL, WOOD, type Shades} from './tool-colours.ts';
+import {BLADE, COAL, GROOVE, SPONGE, STEEL, WOOD, type Shades} from './tool-colours.ts';
 
 /** A drawing cleared and ready, with its size in CSS px. */
 interface Sheet {
@@ -17,7 +17,8 @@ const HAIR = [226, 208, 170],
   EDGE = 0.7, // px around paint
   MARK = '#1c1c1e', // --ink in css/tokens.css
   SCALE = '#1c1c1e59';
-const CORNER_TILT = 0.24, // radians the brush leans when only a corner touches
+const STICK_LEAN = 0.5, // radians that a stick of charcoal leans when it draws with its tip
+  CORNER_TILT = 0.24, // radians the brush leans when only a corner touches
   LARGEST = Math.max(...Object.values(TOOLS).map(t => t.width)), // px on the canvas
   MAGNIFY = 2.4; // narrow tools are drawn at most this much larger than the wide ones, so that they can be seen
 
@@ -64,12 +65,21 @@ export function drawBrush({g, w, h}: Sheet, {brush, press, part}: BrushInUse, {l
   g.moveTo(w * 0.06, lineAt + 1.5);
   g.lineTo(w * 0.94, lineAt + 1.5);
   g.stroke();
-  if (part === 'corner') {
+  if (part === 'corner' && !isStick(brush.id)) {
     g.translate(w / 2 + half * 0.7, lineAt);
     g.rotate(CORNER_TILT);
     g.translate(-w / 2 - half * 0.7, -lineAt);
   }
-  (isKnife(brush.id) ? drawKnife : T.shape === 'sponge' ? drawSponge : drawBristles)(g, {brush, press, part, across, half, w, h, lineAt});
+  (isKnife(brush.id) ? drawKnife : isStick(brush.id) ? drawStick : T.shape === 'sponge' ? drawSponge : drawBristles)(g, {
+    brush,
+    press,
+    part,
+    across,
+    half,
+    w,
+    h,
+    lineAt,
+  });
   g.restore();
 }
 
@@ -226,6 +236,33 @@ function drawSponge(g: CanvasRenderingContext2D, {brush, press, part, across, ha
       g.lineTo(x, end);
       g.stroke();
     }
+}
+
+/** A stick of charcoal: upright on its tip, or lying on its side. */
+function drawStick(g: CanvasRenderingContext2D, {brush, part, half, w, h, lineAt}: SideView) {
+  const middle = w / 2,
+    thick = Math.max(5, (half * brush.tool.depth) / brush.tool.width);
+  g.save();
+  g.translate(middle, lineAt);
+  if (part === 'corner') {
+    g.rotate(STICK_LEAN);
+    g.fillStyle = material(g, -thick, thick, COAL);
+    g.beginPath();
+    g.moveTo(-thick, -h * 0.75);
+    g.lineTo(thick * 0.3, -h * 0.8);
+    g.lineTo(thick, -h * 0.74);
+    g.lineTo(thick, -thick * 1.6);
+    g.quadraticCurveTo(thick * 0.5, 0, 0, 0);
+    g.quadraticCurveTo(-thick, -thick * 0.4, -thick, -thick * 1.2);
+  } else {
+    const fill = g.createLinearGradient(0, -thick * 2, 0, 0);
+    for (const [at, colour] of COAL) fill.addColorStop(at, colour);
+    g.fillStyle = fill;
+    g.beginPath();
+    g.roundRect(-half, -thick * 2, half * 2, thick * 2, thick * 0.4);
+  }
+  g.fill();
+  g.restore();
 }
 
 function drawKnife(g: CanvasRenderingContext2D, {brush, press, half, w, h, lineAt}: SideView) {
