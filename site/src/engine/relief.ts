@@ -1,4 +1,4 @@
-import {DEPTH, DEPTH_MAX, DEPTH_SIZE, GEL, LUT, LUT_MAX, LUT_SIZE, MEDIUM_PART, PARTS} from './colour.ts';
+import {DEPTH, DEPTH_MAX, DEPTH_SIZE, inBulk, LUT, LUT_MAX, LUT_SIZE, type Rgb} from './colour.ts';
 import type {Board} from './board.ts';
 import {Surface} from './surface.ts';
 
@@ -30,9 +30,11 @@ export class ReliefSurface extends Surface {
     this.redrawAll(); // the other picture is out of date
   }
 
-  /** Share of clear medium in the paint of a pixel. */
-  mediumAt(i: number) {
-    return this.parts ? this.parts[i * PARTS.length + MEDIUM_PART] : 0;
+  /** The colour that the paint of a pixel shows, with its mediums, written into `out`. */
+  shownAt(i: number, out: Rgb) {
+    const {colour, parts} = this;
+    if (parts) inBulk(colour, parts, i, out);
+    else for (let k = 0; k < 3; k++) out[k] = colour[i * 3 + k];
   }
 
   override get picture() {
@@ -47,8 +49,9 @@ export class ReliefSurface extends Surface {
     const box = this.dirty;
     if (!box) return;
     this.dirty = null;
-    const {width: w, height: h, colour, thick, tooth, weave, ground} = this,
+    const {width: w, height: h, thick, tooth, weave, ground} = this,
       px = this.image.data,
+      shown: Rgb = [0, 0, 0],
       deep = DEPTH_SIZE / DEPTH_MAX,
       scale = LUT_SIZE / LUT_MAX,
       far = Math.ceil(TALLEST / FALL),
@@ -88,8 +91,7 @@ export class ReliefSurface extends Surface {
           to = Math.min(y1 - 1, Math.floor(at));
         previous = at;
         if (to < from) continue; // hidden behind the paint in front of it
-        const j = i * 3,
-          left = x > x0 ? tall[i - 1] : th,
+        const left = x > x0 ? tall[i - 1] : th,
           right = x < x1 - 1 ? tall[i + 1] : th,
           up = y > y0 ? tall[i - w] : th,
           down = y < last - 1 ? tall[i + w] : th;
@@ -97,11 +99,11 @@ export class ReliefSurface extends Surface {
           shade = Math.min(1, Math.max(0, shadow[i] - th) * 1.6) * SHADE,
           light = (1 + slope * 0.3 + ((tooth[i] - 0.5) * weave) / (1 + th * 2.5)) * (1 - shade),
           shine = slope > 0.25 && !shade ? (slope - 0.25) * 34 : 0,
-          cover = 1 - Math.exp(-thick[i] * 9),
-          clear = this.mediumAt(i);
+          cover = 1 - Math.exp(-thick[i] * 9);
+        this.shownAt(i, shown);
         const rgb = [0, 0, 0];
         for (let k = 0; k < 3; k++) {
-          const q = DEPTH[Math.min(DEPTH_SIZE, ((ground[k] + (colour[j + k] + GEL[k] * clear - ground[k]) * cover) * deep) | 0)] * scale;
+          const q = DEPTH[Math.min(DEPTH_SIZE, ((ground[k] + (shown[k] - ground[k]) * cover) * deep) | 0)] * scale;
           rgb[k] = LUT[q > LUT_SIZE ? LUT_SIZE : q | 0] * light + shine;
         }
         for (let row = from; row <= to; row++) {

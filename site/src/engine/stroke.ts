@@ -2,7 +2,8 @@ import type {ToolPart} from '../data/hold.ts';
 import type {Brush} from './brush.ts';
 import type {Surface} from './surface.ts';
 
-const BEND_MOST = 6; // most contacts that one is split into where the brush turns
+const BEND_MOST = 6, // most contacts that one is split into where the brush turns
+  BODY_SPLIT = 2; // contacts made out of one with body paint, whose furrows would show every contact as a notch
 
 /* One stroke in progress: turns pointer positions into evenly spaced contacts. */
 export class Stroke {
@@ -40,13 +41,15 @@ export class Stroke {
     return (this.angle = a);
   }
 
-  /** One contact, or several where the brush turns: its outer bristles then travel further than its centre. */
+  /** One contact, or several: with body paint, and where the brush turns, because its outer bristles then travel further
+      than its centre. */
   #contact(x: number, y: number, vx: number, vy: number, press: number) {
     const {spacing, width} = this.brush.tool,
       before = this.angle,
       angle = this.#angleFor(vx, vy),
       turn = this.fixedAngle == null && before != null && this.angle != null ? angle - before : 0,
-      count = Math.min(BEND_MOST, Math.max(1, Math.round(1 + (Math.abs(turn) * width) / 2 / spacing)));
+      least = !this.surface.parts && this.brush.hasBody ? BODY_SPLIT : 1,
+      count = Math.min(BEND_MOST, Math.max(least, Math.round(1 + (Math.abs(turn) * width) / 2 / spacing)));
     for (let i = count - 1; i >= 0; i--) {
       const back = (i / count) * spacing;
       this.brush.touch(this.surface, x - vx * back, y - vy * back, angle - (turn * i) / count, press, this.part, {

@@ -84,6 +84,15 @@ Clear medium is oil with nothing to say. Paint mixed into it stops hiding things
 - **Two glazes are stronger than one**, if the first is dry.
 - About four parts of medium to one of paint is a good start. Strong paints such as Phthalo Blue want nine.
 
+## Impasto
+
+Impasto medium has the opposite temperament: a stiff paste with no colour and excellent posture. Mix it into paint and the strokes stand up, keep the furrows of the brush, and are hard to smooth over.
+
+- **Up to equal parts, the colour stays the same.** You get more paint, not paler paint.
+- **Beyond that it turns transparent**, because there is hardly any pigment left to do the hiding. Alone, it is clear.
+- **It sits on wet paint** where firm paint would skate off. A white highlight stays white, more or less.
+- **Gloss varnish loves it.** Ridges are where the glints live.
+
 ## Varnish
 
 The painting is finished. (It is. Put the brush down.) Varnish gives it one surface:
@@ -131,7 +140,7 @@ Welcome backstage. The jokes thin out here, because the numbers bite. The code i
 - Absorption is the square root of K/S from the Kubelka-Munk theory, `(1 - R) / sqrt(2R)` for a linear reflectance R. Mixing is an average of it weighted by thickness.
 - The square root was chosen by comparing powers of K/S with spectral.js 3.0.0 on 14 pairs of paints: the mean difference in hue path is 1.4 (OKLab x 100), against 2.6 for the absorbance used before. That reference is a calculation too, not a measurement of these paints. Averaging K/S itself would make dark paints far too strong.
 - To draw, `DEPTH` turns absorption into absorbance, the light is added, and `LUT` gives the screen value.
-- What a mix is made of is stored as one share per paint (`PARTS` in `colour.ts`: 13 paints, liquid white, one entry for paint lifted from the canvas, and clear medium). Shares are averaged with the same weights as the colour, so they agree with it. Every bristle has them. A surface has them only after `recordParts()`, which the palette calls and the canvas does not, because of the memory. They never change the paint itself.
+- What a mix is made of is stored as one share per paint (`PARTS` in `colour.ts`: 13 paints, liquid white, one entry for paint lifted from the canvas, clear medium and impasto medium). Shares are averaged with the same weights as the colour, so they agree with it. Every bristle has them. A surface has them only after `recordParts()`, which the palette calls and the canvas does not, because of the memory. They never change the paint itself.
 - `describeMix` turns shares into amount and effect. Effect is a paint's share of the absorption of the mix: this is how the studio shows colour strength.
 
 ### Surfaces and sizes
@@ -157,6 +166,16 @@ Welcome backstage. The jokes thin out here, because the numbers bite. The code i
 - A bristle needs no extra number: its share is in `Brush.parts`. Paint lifted from the canvas counts as canvas paint, except for the medium in it.
 - On the palette and in the drawings of the tools nothing shows through, so it is drawn in its own colour (`GEL`, `inBulk`). That is only for show.
 - New entries of `PARTS` go at the end. `currentParts` widens brushes and palettes stored with fewer.
+
+### Impasto medium
+
+- `impasto` is a mix key with absorption 0, averaged in like a paint, so mixing needs no rule. Whoever shows a mix (`inBulk`) or lays it on the canvas (`Brush.touch`) takes the medium out again, with `pasteScale` and `pasteClear` in `colour.ts`. Up to a share of 0.5 the paint hides as usual. Above that it becomes transparent, and only then uses `Surface.medium`.
+- **The canvas does not record it.** What stays is thickness, and thickness was there already. So the canvas needs no memory for it, paintings are saved as before, and paint lifted from a thick stroke counts as ordinary canvas paint.
+- `body` in `Brush.touch` goes from 0 to 1 at a share of 0.5. The `BODY_` numbers at the top of `brush.ts` say what it does: the brush holds and lays more, it grips wet paint better, less of the paint below shows in it, and it is dragged less. They were chosen by eye.
+- `BODY_THICK` is 4 because saved thickness ends at 4.09 (`THICK_STEPS` in `saves/packing.ts`). Thicker paint would come back flatter after a reload.
+- `Brush.furrow` gives neighbouring bristles about the same amount to lay, so a stroke has furrows and not noise. It uses its own numbers (`apart`), so it does not change other strokes.
+- `Stroke` makes two contacts out of one with body paint (`BODY_SPLIT`), or every contact would show as a notch. So these strokes take about twice as long to calculate.
+- On the palette it only mixes. The paint gets its body on the canvas.
 
 ### Varnish
 

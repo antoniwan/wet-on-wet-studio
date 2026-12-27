@@ -1,5 +1,5 @@
 import {BOARD, CORNER, FAR, PAINT_FRAGMENT, PAINT_VERTEX, SIDE_FRAGMENT, SIDE_VERTEX} from './board-shaders.ts';
-import {GEL} from './colour.ts';
+import type {Rgb} from './colour.ts';
 import type {ReliefSurface} from './relief.ts';
 
 const RISE = 4.4, // px that one unit of thickness stands up
@@ -142,7 +142,7 @@ export class Board {
 
   /** Sends the paint that changed: its colour, and its thickness averaged with its neighbours, as wet paint levels a little. */
   #send() {
-    const {width: w, height: h, colour, thick, dirty} = this.#surface,
+    const {width: w, height: h, thick, dirty} = this.#surface,
       gl = this.#gl;
     if (!dirty) return;
     this.#surface.dirty = null;
@@ -150,7 +150,8 @@ export class Board {
       y0 = Math.max(0, dirty[1] - 1),
       x1 = Math.min(w, dirty[2] + 1),
       y1 = Math.min(h, dirty[3] + 1),
-      out = this.#sent;
+      out = this.#sent,
+      shown: Rgb = [0, 0, 0];
     let o = 0;
     for (let y = y0; y < y1; y++)
       for (let x = x0, i = y * w + x0; x < x1; x++, i++, o += 4) {
@@ -160,10 +161,10 @@ export class Board {
           d = y < h - 1 ? w : 0,
           sides = thick[i + l] + thick[i + r] + thick[i + u] + thick[i + d],
           corners = thick[i + l + u] + thick[i + r + u] + thick[i + l + d] + thick[i + r + d];
-        const clear = this.#surface.mediumAt(i);
-        out[o] = colour[i * 3] + GEL[0] * clear;
-        out[o + 1] = colour[i * 3 + 1] + GEL[1] * clear;
-        out[o + 2] = colour[i * 3 + 2] + GEL[2] * clear;
+        this.#surface.shownAt(i, shown);
+        out[o] = shown[0];
+        out[o + 1] = shown[1];
+        out[o + 2] = shown[2];
         out[o + 3] = (thick[i] * 4 + sides * 2 + corners) / 16;
       }
     gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, x1 - x0, y1 - y0, gl.RGBA, gl.FLOAT, out.subarray(0, o));
