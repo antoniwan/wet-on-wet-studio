@@ -30,7 +30,12 @@ export const MEDIUM = 'medium';
 /** The colour is how it looks on the palette and the brush. On the canvas it has none. */
 export const CLEAR_MEDIUM: Paint = {name: 'Clear medium', hex: '#dcc078'};
 
+/** The key of the impasto medium: a stiff paste without pigment. It gives paint body, so that strokes stand up. */
+export const IMPASTO = 'impasto';
+/** The colour is how it looks on the palette and the brush. On the canvas it has none. */
+export const IMPASTO_MEDIUM: Paint = {name: 'Impasto medium', hex: '#d3cfc2'};
+
 /** Everything that can go into a mix. */
-export type MixKey = PaintKey | typeof LIQUID | typeof MEDIUM;
+export type MixKey = PaintKey | typeof LIQUID | typeof MEDIUM | typeof IMPASTO;
 /** How many parts of each paint. The order is the order in which they are added up. */
 export type Mix = Partial<Record<MixKey, number>>;

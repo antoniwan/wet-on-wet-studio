@@ -6,7 +6,7 @@ const RIDGE = 1.8, // px: how wide the pushed paint lies around the point
   SOFT = 0.5, // px over which the wall of the groove rises
   BEHIND = 3, // how fast the paint left beside the point ends behind it
   LEAST = 0.0005, // less paint than this is not worth moving
-  MOST = 2.2; // thickness that a ridge can reach
+  MOST = 4; // thickness that a ridge can reach. Saved paintings hold no more than 4.09
 const meanParts = new Float32Array(COUNT); // working space
 
 /** Pushes a blunt point into the wet paint: what was under it now lies around it. Along a stroke, the next contact pushes

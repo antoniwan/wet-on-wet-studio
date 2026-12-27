@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import {TOOL_PARTS} from '../data/hold.ts';
 import {SHORTCUTS} from '../data/keys.ts';
-import {CLEAR_MEDIUM, PAINTS} from '../data/paints.ts';
+import {CLEAR_MEDIUM, IMPASTO_MEDIUM, PAINTS} from '../data/paints.ts';
 import type {DemoLesson} from '../lessons/demo.ts';
 import {CHANGES, VERSION} from '../data/version.ts';
 import {TOOLS} from '../data/tools.ts';
@@ -134,6 +134,14 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
             {CLEAR_MEDIUM.name} makes paint transparent. Dry the painting, mix about four parts of the medium with one part of paint, and
             brush it on: the dry paint shows through, coloured by the glaze. More medium gives a weaker colour. Dry each glaze before the
             next one. On wet paint, a glaze mixes with the paint.
+          </dd>
+        </div>
+        <div>
+          <dt>Impasto</dt>
+          <dd>
+            {IMPASTO_MEDIUM.name} thickens paint, so that strokes stand up and show the marks of the brush or knife. Mix up to equal parts
+            of the medium and paint: the colour stays the same. More medium than paint makes it transparent. Thick strokes show best with
+            gloss varnish.
           </dd>
         </div>
         <div>

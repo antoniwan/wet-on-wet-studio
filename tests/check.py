@@ -326,6 +326,19 @@ def check_glaze(b, url):
     p.close()
 
 
+def check_impasto(b, url):
+    """Impasto medium makes a stroke of the same paint thicker, which the light shows, and the painting keeps it."""
+    p = Page(b, url); p.dip('one', 'red'); p.stroke(); flat = p.pixels(); p.click('#undo'); p.click('#wash')
+    for c in ('impasto', 'red'): p.click(f'[data-c="{c}"]')
+    p.wait(100); assert re.fullmatch(r'(Impasto medium 50%, Bright Red 50%|Bright Red 50%, Impasto medium 50%)', p.page.get_attribute('#mix', 'title')), p.page.get_attribute('#mix', 'title')
+    p.stroke(); thick = p.pixels(); assert thick != flat, 'the medium made no difference'; p.page.screenshot(path=OUT / 'impasto.png')
+    p.wait(SETTLE + 1500); p.go(); assert p.pixels() == thick, 'the painting looks different after a reload'
+    assert 'Impasto medium' in p.page.get_attribute('#mix', 'title'), 'the brush lost the medium in a reload'
+    p.click('#undo'); p.click('#redo'); assert p.pixels() == thick, 'redo after a reload'
+    p.click('#dry'); far = max(abs(x - y) / 400 for x, y in zip(p.pixels(), thick)); assert far < 6, f'drying changed the stroke by {far}'
+    p.click('#save'); p.page.wait_for_selector('#dshot[open]'); p.click('[data-v="gloss"]'); p.wait(300); p.page.keyboard.press('Escape'); p.pixels(); p.page.screenshot(path=OUT / 'impasto-gloss.png'); p.close()
+
+
 def check_saves(b, url):
     p = Page(b, url); p.click('#open'); p.wait(300); assert 'No paintings yet' in p.page.inner_text('#paintings'), 'an empty Paintings screen does not say so'; p.click('#gclose')
     p.dip('one', 'red'); p.stroke(); first = p.pixels(); p.wait(SETTLE); p.go(); assert p.pixels() == first, 'painting was not kept after reload'
@@ -738,8 +751,8 @@ def check_board(b, url):
         for dy in (6, 22): p.click('#wash'); m.click(pile['x'] + pile['width'] / 2, pile['y'] - dy); p.wait(200); assert mix() == 'Bright Red 100%', f'a tap {dy} px above the name of a pile gave {mix()}'
         r = p.page.locator('#pal').bounding_box(); at = lambda x, y: (r['x'] + x * r['width'], r['y'] + y * r['height'])
         shot = lambda: (p.page.mouse.move(5, 5), p.wait(300), p.page.locator('#pal').screenshot())[2]; clean = shot()
-        m.move(*at(.35, .75)); m.down(); m.move(*at(.6, .8), steps=5); p.wait(300); m.up(); mixed = shot(); assert mixed != clean, 'a stroke on the palette does not show'
-        p.click('#wash'); m.click(*at(.45, .77)); p.wait(200); assert load() > 0 and 'Bright Red' in mix(), f'a tap on the stroke gave {mix()}'
+        m.move(*at(.62, .75)); m.down(); m.move(*at(.87, .8), steps=5); p.wait(300); m.up(); mixed = shot(); assert mixed != clean, 'a stroke on the palette does not show'
+        p.click('#wash'); m.click(*at(.72, .77)); p.wait(200); assert load() > 0 and 'Bright Red' in mix(), f'a tap on the stroke gave {mix()}'
         used = shot(); p.click('#scrape'); assert shot() != used; p.click('#scrape'); assert shot() == used, 'the palette did not come back'
         # the flat view shows the same paint, the brush works in it, and the choice is kept
         p.click('#wash'); p.click('#solid'); p.wait(300); assert p.page.locator('.solid').count() == 0 and p.page.locator('canvas#pal').count() == 1 and shot() != used
@@ -918,7 +931,7 @@ def run_checks(source):
     check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
         lessons = [pool.submit(paint_lesson, source, i) for i in range(len(list((ROOT / 'site/src/lessons/demos').glob('*.ts'))))]
-        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_drying, check_varnish, check_drawing, check_wiping, check_glaze, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_feedback), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
+        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_drying, check_varnish, check_drawing, check_wiping, check_glaze, check_impasto, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_feedback), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
         grids = {}
         for f in lessons: grid, times = f.result(); grids |= grid; print('\n'.join(times))
         if '--accept' in sys.argv: GOLDEN.write_text(json.dumps(grids, separators=(',', ':')) + '\n'); print('recorded a new reference')

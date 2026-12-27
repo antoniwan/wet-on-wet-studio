@@ -8,7 +8,7 @@ export {
   difference,
   fromAbsorbance,
   inBulk,
-  MEDIUM_PART,
+  laidColour,
   mix,
   paintName,
   PARTS,
