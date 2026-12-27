@@ -64,6 +64,11 @@ Every odd thing in this studio has a reason. Some of the reasons are even good. 
 - **MIT license, credited to antoniwan.** The owner's choice.
 - **The documents are whimsical, the studio is not.** The owner asked for both (2026-12-26 and 2026-12-25). The interface, the lessons and the pages in `site/` keep to plain technical language.
 
+## Why the labels are not `title`
+
+- **`title` is the most native label there is, and it makes you wait** about half a second or more. No browser lets a page change that. The owner asked for labels as quick and as native as possible (2026-12-27), so the page only says when, and the browser's own popover and anchor positioning do the where.
+- **The newer `interestfor` attribute was left on the shelf.** It opens a popover on hover without any script, but it needs one popover for every button, and we did not count on it in Safari and Firefox.
+
 ## Things we left out on purpose
 
 After the review: colour matching as a separate exercise, a reference photo, strokes without holding the button, a small mirrored view, notes per painting, and the mouse wheel for pressure (a touchpad would change it by accident).
@@ -96,5 +101,6 @@ It all happened very quickly. The short version, up to 2026-12-26:
 20. **Tools in groups**, at the owner's request: always in a logical order, also when new ones arrive. Everybody's keys moved, except the one of the 2-inch brush. See entry 18 for how long that promise lasted.
 21. **Charcoal and toned canvases**, so that a painting can start with a drawing. Charcoal is stored as a thin film of wet paint and not as a layer of its own: it smudges, dries, undoes and saves like the rest, and older versions can open it.
 22. **Impasto medium**, from the list of what was missing after the full studio plan. It stands beside the clear medium and disagrees with it about everything.
+23. **A bristle flat, an angled brush and a rigger, and a key per group.** Ten number keys were taken, so a key now picks a group and steps through it. Letters were the other idea, but `W`, `R`, `C`, `V` and `Z` already work here, and nobody remembers fourteen letters.
 
 From version 1.0.0 on, [CHANGELOG.md](../CHANGELOG.md) tells the story.

@@ -39,7 +39,7 @@ export function Header({zen, onZen, onUnsaved, onPaintings, onNew, onSave, onHel
           id="dry"
           icon="dry"
           label="Dry the paint"
-          title="Dry the paint: new paint does not mix with dry paint"
+          aria-description="New paint does not mix with dry paint"
           disabled={player.playing}
           onClick={() => studio.dryCanvas()}
         />
@@ -52,7 +52,8 @@ export function Header({zen, onZen, onUnsaved, onPaintings, onNew, onSave, onHel
         icon={zen ? 'zenOff' : 'zen'}
         label="Zen mode"
         aria-pressed={zen}
-        title={zen ? 'Leave zen mode (Z or Esc)' : 'Zen mode: show only the canvas, the brush and the palette (Z)'}
+        aria-description={zen ? 'Show everything again' : 'Show only the canvas, the brush and the palette'}
+        aria-keyshortcuts={zen ? 'Z Escape' : 'Z'}
         onClick={onZen}
       />
     );
@@ -61,7 +62,7 @@ export function Header({zen, onZen, onUnsaved, onPaintings, onNew, onSave, onHel
       <header ref={element} className="zen" {...focus}>
         {unsaved}
         {player.playing ? (
-          <Button id="stop" kind="quiet" icon="stop" title="Stop the demo (Esc)" onClick={() => player.stop()}>
+          <Button id="stop" kind="quiet" icon="stop" aria-keyshortcuts="Escape" onClick={() => player.stop()}>
             Stop demo
           </Button>
         ) : (

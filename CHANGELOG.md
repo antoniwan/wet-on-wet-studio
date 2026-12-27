@@ -2,13 +2,33 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
-## 3.6.1 (2026-12-27)
+## 3.8.1 (2026-12-27)
 
 Repaired:
 
 - Fast strokes with the wide brushes fell behind the hand, most of all when blending wet paint. The canvas now draws only the area that the brush touched
 - A long stroke could stop for a moment while the painting was saved. Saving now waits for the end of the stroke
 - Undo steps take less memory, so more of them are kept
+
+## 3.8.0 (2026-12-27)
+
+New:
+
+- Every icon and tool shows a label as soon as the pointer is on it: its name, what it does and its key. The keyboard focus shows it too. A tap with a finger does not
+- Guides, Finished step, Wash, Reload, Mix it yourself and Reset palette now say what they do in their label
+
+## 3.7.0 (2026-12-27)
+
+New:
+
+- No. 10 bristle flat, a stiff brush. The marks of its bristles stay visible in the paint
+- 5/8-inch angled brush, with bristles that are longer at one corner. A light touch paints a narrow line, and more pressure makes the mark wider, for petals, leaves and sharp edges
+- No. 4 rigger, a thin brush with long hairs, for branches and other long lines. It holds enough paint for a line across the canvas, and pressure sets the width of the line
+- Help explains the three brushes
+
+Changed:
+
+- The new brushes are in the groups of the number keys: 2 also selects the bristle flat and the angled brush, and 3 the rigger
 
 ## 3.6.0 (2026-12-27)
 
@@ -48,7 +68,7 @@ New:
 Changed:
 
 - A number key now selects a group of tools: the tool of the group that you used last, and with the same key again the next one. Shift with the key goes back
-- On a phone, the tools are in two rows
+- The tools are in two rows. On most phones, the Brush tab shows the brush settings without the summary of the brush. Wash and Reload are in the Lesson and Palette tabs
 
 Saved paintings:
 

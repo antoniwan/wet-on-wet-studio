@@ -105,7 +105,7 @@ The pantry. `site/src/data/` holds values and their types only: no functions, no
 | `version.ts` | The version, read from `package.json`, and the address of the changelog |
 | `lessons/` | Texts, kits, holds and guides of each lesson, free painting, and the list of supplies |
 
-- Order matters. `PARTS` in `engine/colour.ts` sets the order in which mixes are recorded, and the order inside a mix sets the order in which it is added up. Changing either can change the paint slightly. The order inside `TOOLS` does not matter: `TOOL_GROUPS` sets the order everywhere, from wide to narrow in each group, and `GROUP_KEYS` gives each group a number key by its place.
+- Order matters. `PARTS` in `engine/colour.ts` sets the order in which mixes are recorded, and the order inside a mix sets the order in which it is added up. Changing either can change the paint slightly. The order inside `TOOLS` does not matter: `TOOL_GROUPS` sets the order everywhere, from wide to narrow in each group, and `GROUP_KEYS` gives each group a number key by its place. `Hand.groups` is what the row and the keys use: the same groups, with all tools or only some. An empty group is not drawn, and the keys of the others stay.
 - A step's `actions` are its instructions in order, and `check` says what the canvas should look like before the next step. They must name what the demo does and a learner cannot guess: where to paint, how many rows, when to reload or wash the brush. The guides must cover the area that the demo paints.
 - A demo is code, so it is in `lessons/demos/`. `lessons/index.ts` joins it to its step by the step's `id`.
 - A number that only one calculation uses stays beside that calculation, for example how fast a shadow falls in `relief.ts`.
@@ -236,5 +236,6 @@ The inspector. `tests/check.py` builds the site and then runs everything in Chro
 - choosing paints: the limit, closing without a change, restoring, a reload, and the paints of a lesson
 - the palette in 3D at five window sizes: names, taps on piles, strokes, reset, changing to the flat view and back, and a lost graphics processor. It runs on slow software drawing, so it says nothing about speed. All other checks run without 3D
 - the palette, the brushes and undo after a reload, also with full or blocked storage; painting the previous steps with and without the learner's paint; zoom with two fingers and the wheel; pen, palm and eraser, with simulated events
+- labels: every icon and tool shows one as soon as the pointer is on it, inside the window, at four sizes, in zen mode and in a dialog; none during a stroke or after a tap; the keyboard focus
 - the feedback dialog: the address it opens, the text it keeps, and its messages. GitHub itself is not contacted
 - no page errors and no requests to other sites
