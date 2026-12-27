@@ -20,7 +20,11 @@ The media query for compact screens is in `css/layout.css`, `css/bench.css` and 
 
 Paintings and New canvas come first, and a line separates them from the buttons for the current canvas (`check_header` in `tests/check.py`). The Paintings button is always there, because it is the way back from a lesson.
 
-**Charcoal** has two parts, Tip and Side, in place of Full, Corner and Edge. Picking it up selects the tip, and the next brush starts with Full. Wash is off, and the palette politely declines it with a message.
+**Charcoal** has two parts, Tip and Side, in place of Full, Corner, Edge and Handle. Picking it up selects the tip, and the next brush starts with Full. Wash is off, and the palette politely declines it with a message.
+
+**Handle** is a fourth part beside Full, Corner and Edge, and only brushes have it. The side view turns the brush around, and the contact view shows one point. The load and the mounds stay as they are, because the paint is at the other end. Another brush, or a lesson step, starts with Full. The eraser of a pen still wipes with the bristles.
+
+**The rag** holds no paint, so Wash is off and the palette says why.
 
 **Dry the paint** is beside Redo, because it acts on the whole canvas and is an undo step. It dries everything at once. If nothing is wet, it says so.
 

@@ -2,12 +2,24 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
-## 3.9.0 (2026-12-27)
+## 3.10.0 (2026-12-27)
 
 New:
 
 - Point at a colour in a lesson step to see on the canvas where it goes. The area is shown in the colour of the paint, or with stripes for a clean brush, and an outline of the tool repeats the strokes of the demo. Nothing is painted. With a finger, tap the colour: it is loaded, and its area shows for three seconds. With a keyboard, the area shows while the colour has the focus
 - "Lesson colours" in Help explains it
+
+## 3.9.0 (2026-12-27)
+
+New:
+
+- Cotton rag, beside the sponge. It wipes wet paint off, down to the canvas or the dry paint, to correct a mistake or to make light areas in a dark layer. Light pressure leaves some paint. Corner wipes a small area, and a tap lifts one uneven patch
+- Handle, beside Full, Corner and Edge, turns a brush around to scratch lines into wet paint with the end of its handle, for example for grass, twigs and hair. The canvas or the dry paint shows in the line, and the paint lies beside it. A larger brush and more pressure make a wider line. The brush keeps its paint. The H key does the same
+- "Cotton rag" and "Scratching" in Help explain them
+
+Changed:
+
+- The key 5 now selects the sponge and the rag
 
 ## 3.8.0 (2026-12-27)
 

@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {TOOL_PARTS} from '../data/hold.ts';
 import {SHORTCUTS} from '../data/keys.ts';
 import {CLEAR_MEDIUM, IMPASTO_MEDIUM, PAINTS} from '../data/paints.ts';
 import {MOST_PAINTS} from '../data/palette.ts';
@@ -87,6 +88,22 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
           <dd>
             Tap to print its texture, for example for leaves, foam and clouds. It turns at every tap. A light pressure prints fewer parts.
             When it is clean, it lifts wet paint.
+          </dd>
+        </div>
+        <div>
+          <dt>{TOOLS.rag.name}</dt>
+          <dd>
+            Wipes wet paint off, down to the canvas or the dry paint. Use it to correct a mistake, or to make light areas in a dark layer.
+            Light pressure leaves some paint. Select Corner for small areas. A tap lifts one uneven patch. It always has a clean side, so
+            you do not wash it.
+          </dd>
+        </div>
+        <div>
+          <dt>Scratching</dt>
+          <dd>
+            Select {TOOL_PARTS.handle} to turn the brush in your hand around and scratch lines into wet paint with the end of its handle,
+            for example for grass, twigs and hair. The canvas or the dry paint shows in the line, and the paint lies beside it. A larger
+            brush and more pressure make a wider line. The brush keeps its paint: select {TOOL_PARTS.full} to paint again.
           </dd>
         </div>
         <div>

@@ -1,7 +1,7 @@
 import type {ToolPart} from '../data/hold.ts';
 import type {VarnishId} from '../data/varnish.ts';
 import {CHARCOAL} from '../data/tools.ts';
-import {isStick, type Brush} from '../engine/index.ts';
+import {isCloth, isStick, type Brush} from '../engine/index.ts';
 import {CANVAS, LESSON_START, STARTS, type Size, type StartKey} from '../data/canvas.ts';
 import {LIQUID, MEDIUM, type Mix, type PaintKey} from '../data/paints.ts';
 import {demoOps, type Op} from '../lessons/demo.ts';
@@ -91,7 +91,11 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
 
   /** Something worth saying before a stroke with this brush, or nothing. */
   get strokeAdvice() {
-    const {brush, kit, tool} = this.hand;
+    const {brush, kit, tool, part} = this.hand;
+    if (isCloth(tool) || part === 'handle')
+      return this.painting.surface.wet
+        ? ''
+        : `There is no wet paint on the canvas. The ${part === 'handle' ? 'handle' : 'rag'} does not change dry paint.`;
     if (this.painting.surface.varnish) return 'New paint removes the varnish. Undo brings it back.';
     if (isStick(tool)) {
       const {most} = CHARCOAL;
@@ -129,7 +133,7 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
   }
 
   wash() {
-    if (isStick(this.hand.tool)) return;
+    if (isStick(this.hand.tool) || isCloth(this.hand.tool)) return;
     this.hand.wash();
     this.say('Brush washed and dried');
   }
@@ -145,6 +149,10 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
   /** Loads the brush from the palette. False where there is no paint. */
   takePaint(x: number, y: number) {
     if (this.player.playing || !this.canMix()) return true;
+    if (isCloth(this.hand.tool)) {
+      this.say(`${this.hand.brush.tool.name} holds no paint. Select a brush, a knife or the sponge to load paint.`);
+      return true;
+    }
     const {brush} = this.hand,
       paint = this.palette.take(x, y, DIP * (this.hand.part === 'corner' ? SMALL_DIP : 1), brush.room);
     if (paint) this.hand.load(paint);

@@ -52,7 +52,7 @@ export function placesOf(kit: Kit, strokes: StrokeOp[]): {places: Timed[]; ms: n
         d = Math.hypot(x1 - x0, y1 - y0),
         steps = Math.max(1, Math.round(d / spacing));
       for (let s = 0; s <= steps; s++) {
-        if (fixed == null && follow) angle = followAngle(angle, x1 - x0, y1 - y0);
+        if (fixed == null && follow && part !== 'handle') angle = followAngle(angle, x1 - x0, y1 - y0);
         add(x0 + ((x1 - x0) * s) / steps, y0 + ((y1 - y0) * s) / steps);
         ms += d / steps / speed;
       }
