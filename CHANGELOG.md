@@ -17,6 +17,12 @@ Changed:
 - The tools are in two rows
 - On most phones, the Brush tab shows the brush settings without the summary of the brush. Wash and Reload are in the Lesson and Palette tabs
 
+## 3.3.1 (2026-12-27)
+
+Repaired:
+
+- The Privacy page now says that the visit counter records your region and city, not only your country, and that it receives the title of the page
+
 ## 3.3.0 (2026-12-27)
 
 Changed:
