@@ -2,6 +2,22 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
+## 3.4.0 (2026-12-27)
+
+New:
+
+- Five paints: Ultramarine Blue, Burnt Sienna, Burnt Umber, Quinacridone Magenta and Cerulean Blue
+- Paints, a button below the palette, to choose which paints are set out, up to 13 of the 18. With fewer paints, the piles stand further apart. The palette starts with the same 13 paints as before, so choose the new ones there
+- In a lesson, Paints can set out the paints of that lesson. With "Mix it yourself" on, the line below the palette says which paint of the step is not set out
+
+Changed:
+
+- On phones, the text below the flat palette has more room
+
+Saved paintings:
+
+- Every older painting opens as before, and the paint on the palette and the brushes is kept
+
 ## 3.3.1 (2026-12-27)
 
 Repaired:

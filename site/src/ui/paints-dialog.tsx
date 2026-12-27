@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import type {PaintKey} from '../data/paints.ts';
+import {LIQUID_WHITE, type PaintKey} from '../data/paints.ts';
 import {MOST_PAINTS, PALETTE} from '../data/palette.ts';
 import {ABSORPTION, cssColour, mix, paintName} from '../engine/index.ts';
 import {Button} from './components/button.tsx';
@@ -41,8 +41,8 @@ export function PaintsDialog({onClose}: {onClose: () => void}) {
       }
     >
       <p>
-        Choose the paints for the palette, up to {MOST_PAINTS}. Fewer paints stand further apart. Liquid white and the medium are always set
-        out.
+        Choose the paints for the palette, up to {MOST_PAINTS}. Fewer paints stand further apart. {LIQUID_WHITE.name} and mediums are always
+        set out.
       </p>
       <div className="presets">
         <Button type="button" onClick={() => setChosen(PALETTE.standard)}>

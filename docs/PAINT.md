@@ -121,7 +121,7 @@ Welcome backstage. The jokes thin out here, because the numbers bite. The code i
 - Absorption is the square root of K/S from the Kubelka-Munk theory, `(1 - R) / sqrt(2R)` for a linear reflectance R. Mixing is an average of it weighted by thickness.
 - The square root was chosen by comparing powers of K/S with spectral.js 3.0.0 on 14 pairs of paints: the mean difference in hue path is 1.4 (OKLab x 100), against 2.6 for the absorbance used before. That reference is a calculation too, not a measurement of these paints. Averaging K/S itself would make dark paints far too strong.
 - To draw, `DEPTH` turns absorption into absorbance, the light is added, and `LUT` gives the screen value.
-- What a mix is made of is stored as one share per paint (`PARTS` in `colour.ts`: 13 paints, liquid white, one entry for paint lifted from the canvas, and clear medium). Shares are averaged with the same weights as the colour, so they agree with it. Every bristle has them. A surface has them only after `recordParts()`, which the palette calls and the canvas does not, because of the memory. They never change the paint itself.
+- What a mix is made of is stored as one share per paint (`PARTS` in `colour.ts`: the 18 paints, liquid white, one entry for paint lifted from the canvas, and clear medium). Shares are averaged with the same weights as the colour, so they agree with it. Every bristle has them. A surface has them only after `recordParts()`, which the palette calls and the canvas does not, because of the memory. They never change the paint itself.
 - `describeMix` turns shares into amount and effect. Effect is a paint's share of the absorption of the mix: this is how the studio shows colour strength.
 
 ### Surfaces and sizes
@@ -146,7 +146,7 @@ Welcome backstage. The jokes thin out here, because the numbers bite. The code i
 - What shows is `under x (1 - cover x (1 - medium)) + colour x cover`. Without medium this is ordinary hiding. With only medium it is `under`. `flat` and `render` both use it, so drying a glaze does not change it.
 - A bristle needs no extra number: its share is in `Brush.parts`. Paint lifted from the canvas counts as canvas paint, except for the medium in it.
 - On the palette and in the drawings of the tools nothing shows through, so it is drawn in its own colour (`GEL`, `inBulk`). That is only for show.
-- New entries of `PARTS` go at the end. `currentParts` widens brushes and palettes stored with fewer.
+- New entries of `PARTS` go at the end, whatever their place in `PAINTS`, or a stored brush would wake up holding another colour. `currentParts` widens brushes and palettes stored with fewer.
 
 ### Varnish
 
@@ -188,10 +188,11 @@ All randomness comes from `engine/random.ts`, and it is not random at all: the s
 ### Loading from the palette
 
 - A tap takes one load (`DIP` in `studio/hand.ts`, 0.32) from the pile or mix under it, and the paint gets lower. The paint removed is 15% of what the brush gains, so that a pile lasts for several loads. A pile below 35% is filled up first. A tap where there is no paint makes a brush mark.
+- `Palette.piles` says where each pile stands. It follows from the paints set out (`Palette.setOut`): two rows of 5 to 7, liquid white first in the second. A new choice clears those two rows and leaves the mixes in front of them. `restore()` undoes it, like a reset.
 - With Corner selected, a tap takes an eighth of a load (`SMALL_DIP`), for the bossy paints.
 - A stroke moves paint as it does on the canvas. Liquid white picked up on the palette thins the paint on the brush.
 - Recording the mix makes a contact on the palette about three times slower than on the canvas (1.7 ms against 0.5 ms for the 2-inch brush, measured in headless Chrome on Linux).
-- `reset()` keeps the old paint, about 26 MB, until the palette is used again. The button then reads "Restore palette".
+- `reset()` keeps the old paint, about 35 MB, until the palette is used again. The button then reads "Restore palette".
 
 ### The pictures on this page
 
