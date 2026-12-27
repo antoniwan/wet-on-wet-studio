@@ -353,7 +353,7 @@ def check_screens(b, url):
         p.close()
     # on a phone, every step shows its demo button and the first two brushes to load
     p = Page(b, url, viewport={'width': 390, 'height': 664}, has_touch=True, is_mobile=True, device_scale_factor=2)
-    for i, lesson in enumerate(('lake', 'dusk')):
+    for i, lesson in enumerate(('lake', 'dusk', 'cabin', 'falls', 'wave')):
         if i: p.page.locator('#chg').scroll_into_view_if_needed(); p.page.tap('#chg')
         p.page.tap(f'[data-l="{lesson}"]')
         while True:

@@ -2,11 +2,20 @@ import {FREE, LESSON_DATA} from '../data/lessons/index.ts';
 import type {Kit, Lesson} from '../data/lessons/common.ts';
 import {LIQUID} from '../data/paints.ts';
 import type {DemoLesson, DemoScript} from './demo.ts';
+import {cabinDemos} from './demos/cabin.ts';
 import {duskDemos} from './demos/dusk.ts';
+import {fallsDemos} from './demos/falls.ts';
 import {lakeDemos} from './demos/lake.ts';
+import {waveDemos} from './demos/wave.ts';
 
 /** By lesson id, then by step id. */
-export const DEMOS: Record<string, Record<string, DemoScript>> = {lake: lakeDemos, dusk: duskDemos};
+export const DEMOS: Record<string, Record<string, DemoScript>> = {
+  lake: lakeDemos,
+  dusk: duskDemos,
+  cabin: cabinDemos,
+  falls: fallsDemos,
+  wave: waveDemos,
+};
 
 /** Every lesson, each step joined to its demo by id. A step without one has `demo` undefined. */
 export const LESSONS: DemoLesson[] = LESSON_DATA.map(lesson => ({

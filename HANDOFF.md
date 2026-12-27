@@ -14,7 +14,7 @@ It is meant for a MacBook touchpad, a mouse on Windows 11, and a finger on an iP
 
 - **Paint:** eight tools, thirteen paints and liquid white, on a canvas of 2400 x 1800 pixels, in five sizes. Undo and redo.
 - **Palette:** in 3D or flat, and it says what each mix is made of.
-- **Lessons:** Mountain lake (10 steps) and Evening glow (6 steps), with demos, guides, finished-step pictures, remedies and a print page. Free painting besides.
+- **Lessons:** Mountain lake (10 steps), Evening glow (6), Winter cabin (10), Forest waterfall (11) and Ocean wave (10), with demos, guides, finished-step pictures, remedies and a print page. Free painting besides.
 - **Paintings:** as many as the browser will hold, with names, folders, sorting and picture download. The palette, the brushes and the last undo steps survive a reload.
 - **Room to work:** panels that close, zen mode, zoom, and layouts for phone, touchpad and mouse.
 - **Pens:** pressure, palm rejection, and an eraser end that is a clean brush. Read "Not verified" before promising this to anyone.
@@ -32,6 +32,7 @@ How it got here, and why it is the way it is: [docs/DECISIONS.md](docs/DECISIONS
 
 Things we believe but have not seen with our own eyes.
 
+- The lessons Winter cabin, Forest waterfall and Ocean wave, painted by a person. Only their demos have been run.
 - Safari, Firefox, and any real device. Touch and phone sizes were simulated in Chrome.
 - Speed and memory on the owner's devices, also of the palette in 3D. The canvas needs about four times the memory it did before the resolution was doubled. An iPhone could run out.
 - How many paintings each browser can hold. A painting takes about 22 MB (35 MB while it is open), plus its picture. Safari can delete site data after seven days of Safari use without a visit.

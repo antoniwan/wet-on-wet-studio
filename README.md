@@ -17,14 +17,18 @@ It is free, there is no account, and your paintings stay in your own browser.
 - **921 bristles**, shared among six brushes and two knives. Each one remembers its own paint. [Meet them](docs/BRUSHES.md).
 - **13 paints and a pot of liquid white**, which mix like paint: blue and yellow make green, not grey sludge. [Here is how](docs/PAINT.md).
 - **A palette** where piles stand up, shrink as you use them, and tell you what is in the mess you just made.
-- **Two guided paintings**, Mountain lake and Evening glow. The teacher paints on *your* canvas, with the same brushes you have. No video, no camera tricks.
+- **Five guided paintings**: Mountain lake, Evening glow, Winter cabin, Forest waterfall and Ocean wave. The teacher paints on *your* canvas, with the same brushes you have. No video, no camera tricks.
 - **Free painting**, for when you want to ignore the teacher.
 
 | Mountain lake | Evening glow |
 |---|---|
 | ![A snowy mountain behind a lake with evergreens](site/public/images/lake.jpg) | ![Dark trees against an orange and violet sky](site/public/images/dusk.jpg) |
 
-Both pictures were painted by the lesson demos. No photograph was harmed, or used.
+| Winter cabin | Forest waterfall | Ocean wave |
+|---|---|---|
+| ![A log cabin with a snowy roof between evergreens](site/public/images/cabin.jpg) | ![A waterfall between dark rocks in a green forest](site/public/images/falls.jpg) | ![A green wave breaking on a beach at dusk](site/public/images/wave.jpg) |
+
+All five pictures were painted by the lesson demos. No photograph was harmed, or used.
 
 ## Set up your own easel
 
@@ -43,7 +47,7 @@ Open the address it prints. That's the whole ceremony. `npm run build` checks th
 
 `CHROME=/path/to/chrome` uses an installed Chrome.
 
-Then **look at the pictures** in `tests/out/`: `lake-*.jpg` and `dusk-*.jpg` are the lesson steps, `screen-*.png` the interface. A test can tell you that the mountain changed. It cannot tell you that the mountain now looks like a tooth.
+Then **look at the pictures** in `tests/out/`: `lake-*.jpg`, `dusk-*.jpg`, `cabin-*.jpg`, `falls-*.jpg` and `wave-*.jpg` are the lesson steps, `screen-*.png` the interface. A test can tell you that the mountain changed. It cannot tell you that the mountain now looks like a tooth.
 
 ## The tour
 

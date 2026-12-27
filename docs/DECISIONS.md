@@ -49,7 +49,7 @@ Every odd thing in this studio has a reason. Some of the reasons are even good. 
 
 ## Names and words
 
-- **Sky First.** After the liquid white, both lessons start with the sky. The old name, Wet-on-wet studio, had an unwanted double meaning. The logo is one brush stroke in the shape of an S, in the colours of a sky.
+- **Sky First.** After the liquid white, the first two lessons start with the sky, and most later ones do too (Forest waterfall starts with the light behind the trees). The old name, Wet-on-wet studio, had an unwanted double meaning. The logo is one brush stroke in the shape of an S, in the colours of a sky.
 - **The old name lives on** in the earlier web addresses, the Vercel project, the GitHub repository and the storage names. Web searches found no painting app called Sky First. No trademark search was made.
 - **The full name is used in** page titles, descriptions, link previews and structured data. The header, and the start screen on a first visit, show it with the logo, with "Oil Painting" in a lighter italic (the owner's request). A phone header has no room for a name, so a phone shows it only on that start screen. The home screen icon uses the short name.
 - **The page does not use Bob Ross's name, likeness or quotes.** Neither should the documents, however tempting the trees.
@@ -80,5 +80,6 @@ It all happened very quickly. The short version, up to 2026-12-26:
 12. **The name, the logo, the privacy, legal and credits pages, search basics, Send feedback and version numbers.**
 13. **Paintings and New canvas side by side in the header.** A phone user did not find the way back after choosing a lesson, and suggested this.
 14. **A round of weak spots chosen by the owner**: the palette, brushes and last undo steps survive a reload, the canvas zooms, "Paint previous steps" can keep your own paint, pens and palms get along, the mist is tapped instead of dragged, and the reflections of Evening glow follow the hills.
+15. **Three more lessons**: Winter cabin, Forest waterfall and Ocean wave. The owner asked for the spirit of television wet-on-wet painting. The scenes and the words are our own, and each lesson teaches what the first two do not: buildings cut with a knife, water falling over rock, and light inside a wave.
 
 From version 1.0.0 on, [CHANGELOG.md](../CHANGELOG.md) tells the story.

@@ -42,9 +42,11 @@ Its bristles sit in little bunches along an arc. Tap with the corner for clouds,
 
 ### 5. The No. 6 filbert
 
-*Between engagements.*
+*Employed at last.*
 
-A small oval brush with good manners and a firm load of paint. Neither lesson uses it. It is in the jar for free painting: rocks, trunks, fence posts, anything about half an inch wide. It would love to hear from you.
+A small oval brush with good manners and a firm load of paint. It spent two whole lessons waiting in the jar. Then Winter cabin needed a tree trunk and four fence posts, and it has not stopped talking about it.
+
+**Give it:** trunks, posts, anything about half an inch wide. **Keep it away from:** the sky. It would try.
 
 ### 6. The No. 2 script liner
 
@@ -58,7 +60,7 @@ Long thin lines and your signature. It needs thinned paint, because thin sticks 
 
 *The big eraser that isn't one.*
 
-Two inches of steel. It lays a slab of paint, and when it is clean it lifts most of what it passes over, about 85% in one pass. Mountain lake sends you to it when the sky has gone wrong. No step starts with it, and it prefers being the hero.
+Two inches of steel. It lays a slab of paint, and when it is clean it lifts most of what it passes over, about 85% in one pass. Mountain lake sends you to it when the sky has gone wrong. Winter cabin uses it for a whole snowy roof in one stroke, and Forest waterfall to clear the way for the water. It still prefers being the hero.
 
 ### 8. The No. 5 knife
 

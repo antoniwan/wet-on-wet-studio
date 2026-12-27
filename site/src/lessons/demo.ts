@@ -118,6 +118,93 @@ export function band(D: Demo, k: number, y: number, amp: number, press: number) 
     D.line(p, press);
   }
 }
+/** Short crisscross strokes at each place, `size` px to each side. A new load, or a wash, after every six. */
+export function crosses(D: Demo, kit: number, places: readonly Point[], press: number, size: number) {
+  places.forEach(([x, y], i) => {
+    if (i % 6 === 0) D.kit(kit);
+    D.line(
+      [
+        [x - size, y - size * 0.7],
+        [x + size, y + size * 0.7],
+        [x + size, y - size * 0.7],
+        [x - size, y + size * 0.7],
+      ],
+      press,
+    );
+  });
+}
+/** A sky in crisscross strokes, from `base` up to the top edge. `pick` gives the kit for a place, the lightest colour first. Kit `clean` blends it. */
+export function crossSky(D: Demo, base: number, kits: number, clean: number, pick: (x: number, y: number) => number) {
+  const rows = (gap: number) => {
+    const places: Point[] = [];
+    for (let y = base, r = 0; y > -20; y -= gap * 0.8, r++)
+      for (let i = 0; i * gap < 1260; i++) {
+        const x = i * gap + (r % 2) * gap * 0.5;
+        places.push([(r % 2 ? 1230 - x : x - 30) + D.jitter(8), y + D.jitter(8)]);
+      }
+    return places;
+  };
+  const paint = rows(62);
+  for (let k = 0; k < kits; k++)
+    crosses(
+      D,
+      k,
+      paint.filter(([x, y]) => Math.min(kits - 1, Math.max(0, pick(x, y))) === k),
+      0.52,
+      36,
+    );
+  crosses(D, clean, rows(56), 0.4, 46);
+  // long, light strokes last. They rise and fall a little, so that they leave no level bands
+  for (let y = base - 10, i = 0; y > 0; y -= 34, i++) {
+    const p: Point[] = [];
+    for (let x = -30; x <= 1230; x += 90) p.push([x, y + 14 * Math.sin(x / 190 + i * 1.7)]);
+    D.kit(clean);
+    D.line(i % 2 ? p.reverse() : p, 0.3);
+  }
+}
+/** A thin bank of cloud: a flat zigzag with little pressure, thinner at both ends. */
+export function wisp(D: Demo, x: number, y: number, half: number, high: number, rise: number, press: number) {
+  const p: Point[] = [];
+  for (let t = -1, i = 0; t <= 1; t += 26 / half, i++)
+    p.push([x + t * half + D.jitter(8), y - t * rise + (i % 2 ? 1 : -1) * high * (1 - t * t) * D.random()]);
+  D.line(p, press, {part: 'corner'});
+}
+/** A line that gets thinner, made of thin strokes side by side: `w0` px wide at the start and `w1` at the end. */
+export function taper(D: Demo, pts: readonly Point[], w0: number, w1: number, press = 0.6) {
+  const n = Math.max(1, Math.round(Math.max(w0, w1) / 2.4)),
+    last = pts.length - 1;
+  for (let i = 0; i < n; i++) {
+    const t = n > 1 ? i / (n - 1) - 0.5 : 0;
+    D.reload();
+    D.line(
+      pts.map(([x, y], j) => {
+        const [a, b] = [pts[Math.max(0, j - 1)], pts[Math.min(last, j + 1)]],
+          l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+          w = (w0 + ((w1 - w0) * j) / last) * t;
+        return [x - ((b[1] - a[1]) / l) * w, y + ((b[0] - a[0]) / l) * w] as Point;
+      }),
+      press,
+    );
+  }
+}
+/** One level row in two halves, each with a full brush. They overlap at a different place in every row. */
+export function halves(D: Demo, kit: number, y: number, press: number, options: HoldOptions = {}) {
+  const middle = 600 + D.jitter(200);
+  for (const [edge, end] of [
+    [-30, middle + 40],
+    [1230, middle - 40],
+  ]) {
+    D.kit(kit);
+    D.line(
+      [
+        [edge, y],
+        [end, y],
+      ],
+      press,
+      options,
+    );
+  }
+}
 export function cloud(D: Demo, cx: number, cy: number, w: number, h: number) {
   const n = 5,
     lob: [x: number, y: number, rw: number, rh: number][] = [];

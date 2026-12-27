@@ -2,6 +2,20 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
+## 1.3.0 (2026-12-26)
+
+New:
+
+- Three lessons, each with a demo, guides, remedies and tips for real paint:
+  - Winter cabin, 10 steps: an evening sky with thin clouds, snow on evergreens, a cabin painted with the knife, a bare tree and a fence
+  - Forest waterfall, 11 steps: light between trees, ledges of rock, falling water, foam, ripples and a near tree
+  - Ocean wave, 10 steps: evening clouds, a wave with light in the water, foam, wet sand and beach grass
+
+Changed:
+
+- The start screen shows the lessons in smaller pictures, so that all of them fit in one row on a computer
+- The list of lessons in the lesson panel has smaller pictures, so that all of them fit on a phone
+
 ## 1.2.0 (2026-12-26)
 
 - The site counts visits with Stats, a counter that sets no cookies and never sees your paintings. The Privacy page says what it receives.
