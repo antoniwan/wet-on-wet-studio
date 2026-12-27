@@ -1,7 +1,7 @@
 import type {ToolPart} from '../data/hold.ts';
 import type {Kit} from '../data/lessons/common.ts';
 import {TOOLS, type ToolId} from '../data/tools.ts';
-import {Brush, isKnife, type BrushPaint, type PaintSample} from '../engine/index.ts';
+import {Brush, canHold, type BrushPaint, type PaintSample} from '../engine/index.ts';
 import {isReadyOnly} from '../lessons/index.ts';
 import {Observable} from '../observable.ts';
 import type {SettingsStore} from './settings.ts';
@@ -71,10 +71,11 @@ export class Hand extends Observable {
       this.#lastLoad = null;
       this.kit = null;
     }
-    if (isKnife(tool) && this.part === 'edge') this.part = 'full';
+    if (!canHold(tool, this.part)) this.part = 'full';
     this.notify();
   }
   hold(part: ToolPart) {
+    if (!canHold(this.tool, part)) return;
     this.part = part;
     this.notify();
   }

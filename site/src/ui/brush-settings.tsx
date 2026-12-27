@@ -3,7 +3,7 @@ import {CANVAS} from '../data/canvas.ts';
 import {ANGLE, PRESSURE, TOOL_PARTS} from '../data/hold.ts';
 import {TOOL_KEYS} from '../data/keys.ts';
 import {TOOL_GROUPS, TOOL_ORDER, TOOLS, type Tool, type ToolId} from '../data/tools.ts';
-import {isKnife} from '../engine/index.ts';
+import {canHold} from '../engine/index.ts';
 import {keysOf} from '../typed.ts';
 import {aimOf, degreesOf, halfTurn} from './aim.ts';
 import {drawBrush, drawContact, drawPressure, prepare} from './brush-drawing.ts';
@@ -16,16 +16,18 @@ import {useWatch} from './use-watch.ts';
 
 const DRAG = 130; // px to drag for the whole range of pressure
 
-function facts({width, run, follow, shape}: Tool) {
+function facts({width, run, follow, shape, deposit}: Tool) {
   const inches = width / CANVAS.inch,
     size = inches < 0.2 ? 'Fine point' : `${+inches.toFixed(1)} in wide`;
-  const turns = follow ? 'Turns with the stroke.' : shape === 'sponge' ? 'Turns at every tap.' : 'Stays level.';
+  const turns = follow ? 'Turns with the stroke.' : shape === 'sponge' || shape === 'cloth' ? 'Turns at every tap.' : 'Stays level.';
+  if (shape === 'handle') return `${size}. Scratches lines into wet paint.`;
+  if (!deposit) return `${size}. Takes wet paint off. ${turns}`;
   return `${size}. One load paints about ${Math.round(run / CANVAS.inch)} in. ${turns}`;
 }
 
 const ToolRow = memo(function ToolRow({tool, onPick}: {tool: ToolId; onPick: (tool: ToolId) => void}) {
   return (
-    <div id="tools" role="group" aria-label="Brushes, knives and sponge">
+    <div id="tools" role="group" aria-label="Tools">
       {TOOL_GROUPS.map(({name, tools}) => (
         <div key={name} role="group" aria-label={name} style={{flexGrow: tools.length}}>
           {tools.map(id => (
@@ -135,7 +137,7 @@ export function BrushSettings({onPalette}: {onPalette: () => void}) {
               data-p={part}
               aria-pressed={part === hand.part}
               className={parts.includes(part) ? 'asked' : ''}
-              disabled={part === 'edge' && isKnife(hand.tool)}
+              disabled={!canHold(hand.tool, part)}
               onClick={() => hand.hold(part)}
             >
               {TOOL_PARTS[part]}

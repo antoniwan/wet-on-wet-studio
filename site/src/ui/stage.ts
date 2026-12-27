@@ -137,7 +137,7 @@ export class Stage {
     g.transform(...layer.surface.lean(x, y), x, y);
     g.rotate(angle);
     g.beginPath();
-    if (T.shape === 'oval' || T.shape === 'sponge') g.ellipse(0, 0, w / 2 + 1, d / 2 + 1, 0, 0, 7);
+    if (['oval', 'sponge', 'cloth', 'handle'].includes(T.shape)) g.ellipse(0, 0, w / 2 + 1, d / 2 + 1, 0, 0, 7);
     else if (T.shape === 'fan' && part !== 'corner') {
       g.moveTo(-w / 2, 11);
       g.quadraticCurveTo(0, -20, w / 2, 11);

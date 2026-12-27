@@ -1,6 +1,6 @@
 import type {ToolPart} from '../data/hold.ts';
 import type {VarnishId} from '../data/varnish.ts';
-import type {Brush} from '../engine/index.ts';
+import {takesPaint, type Brush} from '../engine/index.ts';
 import {CANVAS, LESSON_START, STARTS, type Size, type StartKey} from '../data/canvas.ts';
 import {demoOps, type Op} from '../lessons/demo.ts';
 import {Course} from './course.ts';
@@ -86,6 +86,8 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
   /** Something worth saying before a stroke with this brush, or nothing. */
   get strokeAdvice() {
     const {brush, kit, tool} = this.hand;
+    if (!takesPaint(tool))
+      return this.painting.surface.wet ? '' : 'There is no wet paint on the canvas. This tool does not change dry paint.';
     if (this.painting.surface.varnish) return 'New paint removes the varnish. Undo brings it back.';
     if (brush.clean && (!kit || kit.mix)) return 'The brush is clean. It moves wet paint but adds none.';
     if (tool === 'liner' && brush.level() > 0.1 && brush.thin < 0.3)
@@ -117,6 +119,7 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
   }
 
   wash() {
+    if (!takesPaint(this.hand.tool)) return;
     this.hand.wash();
     this.say('Brush washed and dried');
   }
@@ -124,6 +127,10 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
   /** Loads the brush from the palette. False where there is no paint. */
   takePaint(x: number, y: number) {
     if (this.player.playing) return true;
+    if (!takesPaint(this.hand.tool)) {
+      this.say('This tool holds no paint. Select a brush, a knife or the sponge to load paint.');
+      return true;
+    }
     const {brush} = this.hand,
       paint = this.palette.take(x, y, DIP * (this.hand.part === 'corner' ? SMALL_DIP : 1), brush.room);
     if (paint) this.hand.load(paint);

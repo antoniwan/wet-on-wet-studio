@@ -90,5 +90,6 @@ It all happened very quickly. The short version, up to 2026-12-26:
 18. **A soft blender**, the part after that. It sits last, on key 0, so that nobody's keys moved.
 19. **Varnish**, the last part. It lives in Save picture and not in the header, because it belongs to the end of a painting and the header of a phone has no room left. It is a finish over the picture and not a layer of paint, so new paint simply removes it.
 20. **Tools in groups**, at the owner's request: always in a logical order, also when new ones arrive. Everybody's keys moved, except the one of the 2-inch brush. See entry 18 for how long that promise lasted.
+21. **A rag, and scratching with the brush handle.** Claude proposed them, because a painting could only be corrected by adding to it, and the owner said to build all of it. Scratching is a tool of its own and not a fourth way to hold every brush, because it does the same whichever brush you turn around. The rag never gets dirty: washing a rag is not what anybody came to learn.
 
 From version 1.0.0 on, [CHANGELOG.md](../CHANGELOG.md) tells the story.

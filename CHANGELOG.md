@@ -2,6 +2,14 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
+## 3.4.0 (2026-12-27)
+
+New:
+
+- Cotton rag, beside the sponge. It wipes wet paint off, down to the canvas or the dry paint, to correct a mistake or to make light areas in a dark layer. Light pressure leaves some paint. Corner wipes a small area, and a tap lifts one uneven patch
+- Brush handle, for scratching lines into wet paint, for example for grass, twigs and hair. The canvas or the dry paint shows in the line, and the paint lies beside it. More pressure makes a wider and cleaner line
+- "Cotton rag" and "Brush handle" in Help explain them
+
 ## 3.3.0 (2026-12-27)
 
 Changed:

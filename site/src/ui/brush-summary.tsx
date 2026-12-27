@@ -1,5 +1,5 @@
 import {useLayoutEffect, useRef} from 'react';
-import type {Brush} from '../engine/index.ts';
+import {takesPaint, type Brush} from '../engine/index.ts';
 import {aimOf} from './aim.ts';
 import {drawBrush, prepare} from './brush-drawing.ts';
 import {Button, IconButton} from './components/button.tsx';
@@ -14,6 +14,7 @@ const NEARLY_EMPTY = 0.2,
   THINNED = 0.35;
 
 function stateOf(brush: Brush) {
+  if (!takesPaint(brush.id)) return 'Holds no paint';
   if (brush.clean) return 'Clean';
   const level = brush.level();
   const amount = percent(Math.min(1, level));
@@ -74,7 +75,7 @@ export function BrushSummary({settingsShown, onSettings, closed, onToggle}: Summ
         <MixView brush={brush} />
       </div>
       <div id="care">
-        <Button id="wash" kind="quiet" icon="wash" title="Wash" onClick={() => studio.wash()}>
+        <Button id="wash" kind="quiet" icon="wash" title="Wash" disabled={!takesPaint(brush.id)} onClick={() => studio.wash()}>
           Wash
         </Button>
         <Button id="re" kind="quiet" icon="reload" title="Reload" disabled={!hand.canReload} onClick={() => hand.reload()}>

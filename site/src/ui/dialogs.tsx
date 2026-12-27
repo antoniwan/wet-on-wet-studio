@@ -82,6 +82,21 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
           </dd>
         </div>
         <div>
+          <dt>{TOOLS.rag.name}</dt>
+          <dd>
+            Wipes wet paint off, down to the canvas or the dry paint. Use it to correct a mistake, or to make light areas in a dark layer.
+            Light pressure leaves some paint. Select Corner for small areas. A tap lifts one uneven patch. It always has a clean side, so
+            you do not wash it.
+          </dd>
+        </div>
+        <div>
+          <dt>{TOOLS.handle.name}</dt>
+          <dd>
+            Scratches lines into wet paint, for example for grass, twigs and hair. The canvas or the dry paint shows in the line, and the
+            paint lies beside it. More pressure makes a wider and cleaner line.
+          </dd>
+        </div>
+        <div>
           <dt>{TOOLS.blend.name}</dt>
           <dd>
             Use it clean, with short strokes and light pressure, to soften the edges of wet paint. It moves paint a short way in every

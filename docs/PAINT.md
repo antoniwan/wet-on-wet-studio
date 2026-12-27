@@ -110,6 +110,7 @@ Welcome backstage. The jokes thin out here, because the numbers bite. The code i
 | `colour.ts` | Absorption, mixing, and what a mix is made of |
 | `surface.ts` | Something flat with wet paint on it, and its picture |
 | `brush.ts` | The bristles, and what one contact does |
+| `scratch.ts` | What the end of a brush handle does to wet paint |
 | `stroke.ts` | Turns the path of a hand into evenly spaced contacts |
 | `light.ts` | How a slope is lit |
 | `relief.ts`, `board.ts`, `board-shaders.ts` | The palette, flat and in 3D |
@@ -162,6 +163,8 @@ Welcome backstage. The jokes thin out here, because the numbers bite. The code i
 - The bristles of a brush do not all touch at the same moment (`late`), or contacts would show as notches along the edge. The paint of a knife covers less at the rim of its mark (`KNIFE_RIM`), so its edge is smooth.
 - A bristle's mark is placed between pixels, not on the nearest one, so slanted strokes have no steps.
 - The sponge has raised parts instead of bristles, placed on three sizes of noise (`#placeSponge`). A higher part needs less pressure. A tap is one contact, turned and tilted at random (`#dabSponge`), unless the angle is set by hand.
+- A tool with `deposit` 0 holds no paint (`takesPaint`): the rag and the brush handle. What the rag lifts is gone, so it never fills up. Its points are placed on folds (`#placeCloth`), and a tap is one contact, as with the sponge. If nothing under it was wet, it marks nothing, so there is no undo step and varnish stays.
+- The brush handle has no bristles that matter: `scratch` pushes the paint under a disc to the sides and ahead, never behind, where it would fill the groove again. No paint is lost, except above the greatest thickness of a ridge.
 - The hairs of the soft blender bend aside at random at every contact (`sway` in `data/tools.ts`, up to 8 px each way), and carry paint only about 3 px. Together this spreads paint a little in all directions, where a stiff brush draws it out along the stroke. A tap with it is nine contacts in one place, without separate marks.
 - A tap without movement calls `Brush.dab`: every bristle that lands makes a short mark, used for trees and bushes. The marks differ in length and get thinner to their end. A tap is several contacts, and `ContactOptions.tap` tells `touch` how far it has come.
 

@@ -1,6 +1,6 @@
 import type {ReactNode} from 'react';
 import type {ToolId} from '../../data/tools.ts';
-import {BLADE, GROOVE, SPONGE, STEEL, WOOD, type Shades} from '../tool-colours.ts';
+import {BLADE, CLOTH, GROOVE, SPONGE, STEEL, WOOD, type Shades} from '../tool-colours.ts';
 
 /* Drawings of the tools for the row of brushes, seen from the front with the tip down. The hairs are lines in four
    tones over one filled shape. Their places are chosen once, when the page loads. */
@@ -172,6 +172,38 @@ function Sponge() {
   );
 }
 
+/** A cotton rag, bunched together, with a loose corner. */
+function Rag() {
+  const outline =
+    'M12 77C5 69 12 60 10 50C9 42 17 40 19 33C23 24 31 29 36 26C43 20 50 27 54 32C62 34 60 43 64 49C69 56 62 62 66 70C67 79 57 77 50 80C42 83 36 77 29 80C22 83 17 81 12 77Z';
+  return (
+    <>
+      <path d={outline} fill={CLOTH.body} />
+      <path d="M36 26C43 20 50 27 54 32C62 34 60 43 64 49C54 50 47 43 36 26Z" fill={CLOTH.light} />
+      <g fill="none" stroke={CLOTH.fold} strokeWidth="1.6" strokeLinecap="round">
+        <path d="M36 27C30 40 18 48 21 72M36 27C36 42 30 56 34 76M36 27C46 42 44 58 49 77M36 27C46 44 55 50 64 49M19 34C22 40 19 46 14 55" />
+      </g>
+      <path d={outline} fill="none" stroke={CLOTH.fold} strokeWidth="1.4" />
+    </>
+  );
+}
+
+/** A brush turned over: the end of its handle points down, and scratches. */
+function TurnedBrush({id}: {id: ToolId}) {
+  return (
+    <g transform={`rotate(14 ${MIDDLE} 80)`}>
+      <path d={`M${MIDDLE - 8} -8H${MIDDLE + 8}V8H${MIDDLE - 8}Z`} fill={url(id, 'steel')} />
+      <path
+        d={
+          `M${MIDDLE - 8} 7H${MIDDLE + 8}C${MIDDLE + 9} 24 ${MIDDLE + 4.5} 48 ${MIDDLE + 2.4} 78Q${MIDDLE} 83 ${MIDDLE - 2.4} 78` +
+          `C${MIDDLE - 4.5} 48 ${MIDDLE - 9} 24 ${MIDDLE - 8} 7Z`
+        }
+        fill={url(id, 'wood')}
+      />
+    </g>
+  );
+}
+
 const HAIRS = {
   two: makeHairs({hair: WHITE, top: 40, neck: 30, belly: 31, tip: 32, end: flat, count: 120, seed: 11}),
   one: makeHairs({hair: WHITE, top: 41, neck: 16, belly: 16.5, tip: 17, end: flat, count: 64, seed: 23}),
@@ -228,6 +260,8 @@ const DRAWINGS: Record<ToolId, ReactNode> = {
   k10: <Knife id="k10" half={25} neck={5} top={36} />,
   k5: <Knife id="k5" half={13} neck={3.5} top={42} />,
   sponge: <Sponge />,
+  rag: <Rag />,
+  handle: <TurnedBrush id="handle" />,
   blend: (
     <>
       <Handle id="blend" d={roundHandle(5.5, 9, 24)} />

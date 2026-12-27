@@ -1,10 +1,10 @@
 # The brushes, a field guide
 
-Ten tools live in the jar: seven brushes, two knives and a sponge that was told it could stay. The brushes and knives have 1121 bristles between them, if we agree to call the edge of a knife a row of very stiff ones. (The engine does.)
+Twelve tools live in the jar: seven brushes, two knives, a sponge that was told it could stay, a rag, and one brush that is upside down on purpose. The brushes and knives have 1121 bristles between them, if we agree to call the edge of a knife a row of very stiff ones. (The engine does.)
 
 ![Each tool's mark with the whole tool, with a corner and as taps, painted by the studio's engine on dry canvas](images/brushes.jpg)
 
-Every mark above was made by the real paint engine on dry canvas. The sponge and the soft blender arrived after the photograph, and everybody has changed seats since.
+Every mark above was made by the real paint engine on dry canvas. The sponge, the soft blender, the rag and the handle arrived after the photograph, and everybody has changed seats since.
 
 They stand in four groups, in the studio and on this page: brushes for backgrounds and blending, brushes for shapes and detail, knives, and the sponge, which is a group of one and at peace with that. In each group the widest stands first. Keys `1` to `9`, and then `0`, pick them from left to right.
 
@@ -88,15 +88,33 @@ Tap it for leaves, foam and clouds. It turns itself at every tap and lands a lit
 
 **Give it:** taps, over a dry layer if you want them crisp. **Keep it away from:** the washing-up.
 
+### 11. The cotton rag
+
+*Paints by leaving.*
+
+Everything else in the jar adds paint or pushes it around. The rag takes it away: wet paint comes off, down to the bare canvas or the dry layer. That makes it an eraser on a bad day, and on a good day a way to paint lights, by wiping them out of a dark layer. Press lightly and some paint stays in the weave. Press hard and it is gone. **Corner** is one finger in the cloth. A tap lifts one ragged patch.
+
+It holds no paint, so there is nothing to load or wash. A real rag gets dirty and must be turned to a clean side; this one always has another clean side, which is the least believable thing in the studio.
+
+**Give it:** mistakes, moons, light through trees. **Keep it away from:** hope that it will move the dry layer. It won't.
+
+### 12. The brush handle
+
+*The other end of the argument.*
+
+A blunt wooden point, about 0.1 inch wide. It scratches a line into wet paint: the canvas or the dry layer shows in the groove, and the paint it pushed out lies beside it in two small ridges. Painters call this *sgraffito*, which is Italian for "I turned the brush around". More pressure makes the line wider and cleaner.
+
+**Give it:** grass, twigs, hair, whiskers, a signature with an attitude. **Keep it away from:** thin paint, where there is little to scratch, and dry paint, where there is nothing.
+
 ## How to hold them
 
 | You choose | What it does |
 |---|---|
 | **Full** | The whole tool touches |
 | **Corner** | Only one end touches. For clouds, small shapes and tiny amounts of strong paint |
-| **Edge** | A brush turned to its thin side, for trunks. Knives do not have it: they are already an edge |
+| **Edge** | A brush turned to its thin side, for trunks. Knives do not have it: they are already an edge. The brush handle has neither Corner nor Edge |
 | **Pressure** | How many bristles arrive, and how much they leave. A light touch wakes only the longest ones. Under a knife, it leaves gaps |
-| **Angle** | Left alone, flat brushes, the filbert and the knives turn with your hand. The round, the fan, the liner and the soft blender stay level. The sponge turns at every tap |
+| **Angle** | Left alone, flat brushes, the filbert and the knives turn with your hand. The round, the fan, the liner and the soft blender stay level. The sponge and the rag turn at every tap |
 
 Lessons show how to hold the tool in blue on the brush drawing, but do not set it for you. Nobody reaches over and sets a real brush, either.
 
@@ -123,6 +141,8 @@ This is what `site/src/data/tools.ts` says, and the file wins if we disagree. Si
 | 8 | No. 10 knife | 100 px | 110 | 420 px | 0.10 | 0.85 | 1.00 | yes |
 | 9 | No. 5 knife | 46 px | 52 | 320 px | 0.10 | 0.85 | 1.00 | yes |
 | 0 | Natural sponge | 92 px | 1000 parts | 1000 px | 0.30 | 0.30 | by pressure | at every tap |
+|  | Cotton rag | 70 px | 240 points | holds none | 0.25 | 0.96 | by pressure | at every tap |
+|  | Brush handle | 6 px | 1 point | holds none | pushes aside | 0 | 1.00 | no |
 
 *Drag* is the share of colour pulled along in one pass, and *lift* the share of wet paint picked up. Pressure changes the share that lands in a tap. The soft blender has one more value, *sway*: its hairs bend up to 8 px aside.
 

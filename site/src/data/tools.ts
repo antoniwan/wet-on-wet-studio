@@ -12,20 +12,21 @@ export interface Tool {
   spacing: number;
   sway: number;
   follow: boolean;
-  shape: 'flat' | 'oval' | 'fan' | 'knife' | 'sponge';
+  shape: 'flat' | 'oval' | 'fan' | 'knife' | 'sponge' | 'cloth' | 'handle';
   dabHits: number;
 }
 
-/* Brushes, knives and the sponge, drawn to scale: a 24 by 18 inch canvas is 1200 by 900, so an inch is 50 px.
+/* Brushes, knives, the sponge, the rag and the brush handle, drawn to scale: a 24 by 18 inch canvas is 1200 by 900, so an inch is 50 px.
    Tune these before touching the maths in engine/brush.ts. Their order here does not matter: TOOL_GROUPS has it.
      width, depth   size of the bristle block, px        bristles   how many
      radius         size of one bristle's mark, px       spacing    px between contacts
-     deposit        thickness laid per pass at full load
+     deposit        thickness laid per pass at full load. 0: the tool holds no paint
      pickup         share of wet paint lifted per pass
      smear          share of colour dragged per pass
      run            px a full load lasts                 carry      px colour is dragged
      sway           px that soft bristles bend aside at each contact, at random
-     shape          flat, oval, fan, knife or sponge: how the bristles are placed. A sponge has raised parts instead
+     shape          flat, oval, fan, knife, sponge, cloth or handle: how the bristles are placed. A sponge has raised parts
+                    instead, a cloth has folds, and a handle is one blunt point that pushes paint aside
      follow         turns with the hand                  dabHits    share of bristles that land in a tap */
 const ALL = {
   two: {
@@ -181,6 +182,40 @@ const ALL = {
     shape: 'sponge',
     dabHits: 1,
   },
+  rag: {
+    name: 'Cotton rag',
+    width: 70,
+    depth: 52,
+    bristles: 240,
+    radius: 3.4,
+    deposit: 0,
+    pickup: 0.96,
+    smear: 0.25,
+    run: 0,
+    carry: 10,
+    spacing: 3,
+    sway: 0,
+    follow: false,
+    shape: 'cloth',
+    dabHits: 1,
+  },
+  handle: {
+    name: 'Brush handle',
+    width: 6,
+    depth: 6,
+    bristles: 1,
+    radius: 3,
+    deposit: 0,
+    pickup: 0,
+    smear: 0,
+    run: 0,
+    carry: 1,
+    spacing: 1,
+    sway: 0,
+    follow: false,
+    shape: 'handle',
+    dabHits: 1,
+  },
   blend: {
     name: 'Soft blender',
     width: 80,
@@ -209,7 +244,8 @@ export const TOOL_GROUPS: {name: string; tools: ToolId[]}[] = [
   {name: 'Background and blending brushes', tools: ['two', 'blend', 'one']},
   {name: 'Shape and detail brushes', tools: ['fan', 'round', 'fil', 'liner']},
   {name: 'Knives', tools: ['k10', 'k5']},
-  {name: 'Sponges', tools: ['sponge']},
+  {name: 'Sponge and rag', tools: ['sponge', 'rag']},
+  {name: 'Drawing and scratching', tools: ['handle']},
 ];
 /** The same order without the groups. TOOL_KEYS in keys.ts selects the tools in this order. */
 export const TOOL_ORDER = TOOL_GROUPS.flatMap(group => group.tools);

@@ -254,6 +254,24 @@ def check_drying(b, url):
     p.close()
 
 
+def check_wiping(b, url):
+    """The rag and the brush handle remove wet paint, hold none, and leave dry paint. Undo and a reload work as for a brush."""
+    p = Page(b, url); m = p.page.mouse; p.dip('two', 'pblue'); p.stroke(); r = p.page.locator('#cv').bounding_box()
+    def across(): m.move(r['x'] + 310, r['y'] + 160); m.down(); m.move(r['x'] + 310, r['y'] + 280, steps=10); m.up()
+    said = lambda: p.page.inner_text('#say'); painted = p.pixels()
+    for tool in ('rag', 'handle'):
+        p.click(f'[data-t="{tool}"]'); p.wait(100); assert p.page.is_disabled('#wash') and p.page.inner_text('#heldt') == 'Holds no paint'
+        p.click('[data-c="red"]'); assert 'holds no paint' in said() and p.page.get_attribute('#hand', 'data-load') == '0.0000', f'{tool} took paint from the palette'
+        across(); less = p.pixels(); assert sum(less) > sum(painted) + 40, f'{tool} did not bare the canvas'
+        p.page.screenshot(path=OUT / f'wiping-{tool}.png'); p.click('#undo'); assert p.pixels() == painted; p.click('#redo'); assert p.pixels() == less; p.click('#undo')
+    assert p.page.is_disabled('[data-p="corner"]') and p.page.is_disabled('[data-p="edge"]'), 'the handle has no corner or edge'
+    p.page.keyboard.press('c'); assert p.page.get_attribute('[data-p="full"]', 'aria-pressed') == 'true'
+    p.click('#redo'); less = p.pixels(); p.wait(SETTLE + 1500); p.go(); assert p.pixels() == less and p.page.get_attribute('[data-t="handle"]', 'aria-pressed') == 'true', 'the scratch or the tool was lost in a reload'
+    p.click('#dry'); dry = p.pixels(); across(); assert p.pixels() == dry and 'no wet paint' in said(), 'dry paint was scratched, or nothing was said'
+    p.click('#undo'); assert p.pixels() == less, 'a scratch that changed nothing became an undo step'
+    p.close()
+
+
 def check_varnish(b, url):
     """Varnish dries the painting and changes how it looks, also after a reload. New paint removes it, and Undo brings it back."""
     p = Page(b, url); m = p.page.mouse; p.dip('one', 'pblue'); p.stroke(); wet = p.pixels()
@@ -877,7 +895,7 @@ def run_checks(source):
     check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
         lessons = [pool.submit(paint_lesson, source, i) for i in range(len(list((ROOT / 'site/src/lessons/demos').glob('*.ts'))))]
-        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_drying, check_varnish, check_glaze, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_feedback), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
+        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_drying, check_varnish, check_wiping, check_glaze, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_feedback), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
         grids = {}
         for f in lessons: grid, times = f.result(); grids |= grid; print('\n'.join(times))
         if '--accept' in sys.argv: GOLDEN.write_text(json.dumps(grids, separators=(',', ':')) + '\n'); print('recorded a new reference')
