@@ -105,7 +105,7 @@ The pantry. `site/src/data/` holds values and their types only: no functions, no
 | `version.ts` | The version, read from `package.json`, and the address of the changelog |
 | `lessons/` | Texts, kits, holds and guides of each lesson, free painting, and the list of supplies |
 
-- Order matters. `PAINTS` sets the order in which mixes are recorded, `TOOLS` sets keys 1 to 8, and the order inside a mix sets the order in which it is added up. Changing any of them can change the paint slightly.
+- Order matters. `PAINTS` sets the order in which mixes are recorded, `TOOLS` sets keys 1 to 9, and the order inside a mix sets the order in which it is added up. Changing any of them can change the paint slightly.
 - A step's `actions` are its instructions in order, and `check` says what the canvas should look like before the next step. They must name what the demo does and a learner cannot guess: where to paint, how many rows, when to reload or wash the brush. The guides must cover the area that the demo paints.
 - A demo is code, so it is in `lessons/demos/`. `lessons/index.ts` joins it to its step by the step's `id`.
 - A number that only one calculation uses stays beside that calculation, for example how fast a shadow falls in `relief.ts`.
@@ -218,6 +218,7 @@ The inspector. `tests/check.py` builds the site and then runs everything in Chro
 - titles, descriptions, addresses, icons, sitemap and structured data of every page
 - `unit.ts`: data (values only, complete, every demo joined to a step), engine, palette piles, lesson data, sorting and grouping, packing
 - lesson renders compared with `golden.json`, a coarse colour grid. This detects a change in the paint, not whether it looks right. After an intended change, look at the images and run `--accept`
+- drying: dry paint under new strokes, undo, and the same look after a reload
 - painting, undo, demos and downloads; loading and mixing on the palette, pressure and angle; saving, switching, deleting and folders; one painting in two tabs; the upgrade from version 1; touch; the layout at four phone and tablet sizes and five computer sizes; closed panels and zen mode at the same sizes; the start screen, and paintings of every canvas size
 - failed, slow and blocked storage, and paintings deleted in another tab; room for the mix beside Wash at six window sizes
 - trying a stroke again after undo, undo during a stroke, palette restore, changing lessons, mixing a step's colour, pausing a demo, keyboard focus, a failed save, and the print page

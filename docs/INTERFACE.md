@@ -20,6 +20,8 @@ The media query for compact screens is in `css/layout.css`, `css/bench.css` and 
 
 Paintings and New canvas come first, and a line separates them from the buttons for the current canvas (`check_header` in `tests/check.py`). The Paintings button is always there, because it is the way back from a lesson.
 
+**Dry the paint** is beside Redo, because it acts on the whole canvas and is an undo step. It dries everything at once. If nothing is wet, it says so.
+
 Where there is little room the style sheet hides the words of a button and leaves its icon. Screen readers still read the words.
 
 ## Clearing the table

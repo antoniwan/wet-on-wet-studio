@@ -80,7 +80,7 @@ export async function unpack(stored: StoredPixels, size: Size): Promise<Pixels |
 }
 
 /** An undo step without the brush, stored like a painting but at the size of the stroke. */
-type StepPixels = Omit<UndoStep, 'held' | 'key'>;
+type StepPixels = Omit<UndoStep, 'held' | 'key' | 'dry'>;
 export type StoredStep = Omit<StepPixels, keyof Pixels> & {colour: Uint16Array; thick: Uint16Array};
 
 export const stepPixels = ({x0, y0, w, h, ground, colour, thick}: StepPixels): StoredStep => ({

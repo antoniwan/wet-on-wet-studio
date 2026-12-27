@@ -138,7 +138,8 @@ export class Keeper extends Observable implements PaintingKeeper {
     if (!this.ready) return false;
     this.#dirty = false;
     const {painting} = this,
-      {colour, thick, ground} = painting.settled,
+      {ground} = painting.settled,
+      {colour, thick} = painting.storable,
       {width, height} = painting.surface;
     const seen = this.#seen;
     let record: PaintingRecord = {

@@ -216,6 +216,26 @@ def check_painting(b, url):
     p.close()
 
 
+def check_drying(b, url):
+    """Dry paint stays as it is under new strokes. Undo makes it wet again. Drying is not stored, but a reload looks the same."""
+    p = Page(b, url); m = p.page.mouse; p.dip('one', 'red'); p.stroke(); wet = p.pixels()
+    r = p.page.locator('#cv').bounding_box()
+    def wipe(): p.click('[data-t="two"]'); p.click('#wash'); m.move(r['x'] + 300, r['y'] + 120); m.down(); m.move(r['x'] + 300, r['y'] + 330, steps=10); m.up()
+    far = lambda a, b: max(abs(x - y) / 400 for x, y in zip(a, b))   # mean levels of 255 in a block
+    p.click('#dry'); dry = p.pixels(); assert 'dry' in p.page.inner_text('#say') and far(dry, wet) < 3, 'drying changed the picture'
+    wipe(); assert p.pixels() == dry, 'a clean brush moved dry paint'
+    p.click('#dry'); assert 'no wet paint' in p.page.inner_text('#say')
+    p.click('[data-t="sponge"]'); p.click('[data-c="pblue"]'); m.click(r['x'] + 300, r['y'] + 220); over = p.pixels(); assert over != dry, 'the sponge did not paint'
+    p.page.screenshot(path=OUT / 'drying.png')
+    p.wait(SETTLE); p.go(); assert far(p.pixels(), over) < 3, 'the painting looks different after a reload'
+    assert p.page.is_disabled('#undo'), 'undo steps came back that do not fit the painting'
+    p.new_canvas('white'); p.dip('one', 'red'); p.stroke(); wet = p.pixels(); p.click('#dry'); dry = p.pixels(); wipe()   # the clean stroke is a step of its own
+    p.click('#undo'); p.click('#undo'); assert p.pixels() == wet, 'undo did not bring the wet paint back'
+    p.click('#redo'); assert p.pixels() == dry, 'redo did not dry it'
+    p.click('#undo'); wipe(); assert p.pixels() != wet, 'the paint is not wet after undo'
+    p.close()
+
+
 def check_saves(b, url):
     p = Page(b, url); p.click('#open'); p.wait(300); assert 'No paintings yet' in p.page.inner_text('#paintings'), 'an empty Paintings screen does not say so'; p.click('#gclose')
     p.dip('one', 'red'); p.stroke(); first = p.pixels(); p.wait(SETTLE); p.go(); assert p.pixels() == first, 'painting was not kept after reload'
@@ -803,7 +823,7 @@ def run_checks(source):
     check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
         lessons = [pool.submit(paint_lesson, source, i) for i in range(len(list((ROOT / 'site/src/lessons/demos').glob('*.ts'))))]
-        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_feedback), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
+        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_drying, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_feedback), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
         grids = {}
         for f in lessons: grid, times = f.result(); grids |= grid; print('\n'.join(times))
         if '--accept' in sys.argv: GOLDEN.write_text(json.dumps(grids, separators=(',', ':')) + '\n'); print('recorded a new reference')

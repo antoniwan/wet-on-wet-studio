@@ -116,6 +116,55 @@ export const tests = {
       ok(Math.abs(blue() / before - 1) < 0.05, `${id}: ${blue() / before} of the blue is left`);
     }
   },
+  'dry paint looks the same, and nothing moves it or mixes with it'() {
+    const s = new Surface(document.createElement('canvas'), 300, 200, '#ffffff', 0.05, 2),
+      look = () => {
+        s.render();
+        return s.ctx.getImageData(0, 0, s.columns, s.rows).data;
+      },
+      apart = (a: Uint8ClampedArray, b: Uint8ClampedArray) => a.reduce((most, v, i) => Math.max(most, Math.abs(v - b[i])), 0);
+    s.coat({liquid: 1}, 0.2);
+    const blue = new Brush('one');
+    blue.fill({pblue: 1, white: 2});
+    const across = (b: Brush, y: number) => {
+      const k = new Stroke(s, b);
+      k.to(40, y, 0.7);
+      k.to(260, y, 0.7);
+    };
+    across(blue, 100);
+    const wet = look();
+    s.dryOut();
+    const dry = look();
+    ok(!s.wet && apart(wet, dry) <= 12, `drying changed the picture by ${apart(wet, dry)}`);
+    for (const id of ['two', 'k10', 'sponge'] as const) {
+      const b = new Brush(id);
+      across(b, 100);
+      b.dab(s, 150, 100, null, 0.8, 'full');
+      ok(b.clean, `${id} took up dry paint`);
+    }
+    is(apart(dry, look()), 0, 'clean tools changed dry paint');
+    const yellow = new Brush('one');
+    yellow.fill({cad: 1});
+    across(yellow, 100);
+    const [r, g, b] = yellow.averageColour()!.map((v, k) => v - ABSORPTION.cad[k]);
+    ok(Math.abs(r) + Math.abs(g) + Math.abs(b) < 1e-3, 'yellow took up dry blue');
+    s.clear();
+    ok(!s.dry, 'a cleared canvas has dry paint');
+  },
+  'no two taps of the sponge are the same, and pressure fills them'() {
+    const tap = (b: Brush, press: number) => {
+      const s = new Surface(document.createElement('canvas'), 160, 160, '#ffffff', 0);
+      b.fill({red: 1});
+      b.dab(s, 80, 80, null, press, 'full');
+      return s.thick.map(t => (t > 0 ? 1 : 0));
+    };
+    const b = new Brush('sponge'),
+      [one, two, light] = [tap(b, 0.6), tap(b, 0.6), tap(b, 0.2)],
+      area = (a: Float32Array) => a.reduce((sum, v) => sum + v, 0),
+      both = one.reduce((sum, v, i) => sum + v * two[i], 0);
+    ok(both < 0.9 * area(one), `${both} of ${area(one)} px are in both marks`);
+    ok(area(light) < 0.5 * area(one), `${area(light)} px with light pressure, ${area(one)} with more`);
+  },
   'white lightens'() {
     ok(rgb(mix({red: 1, white: 3}))[1] > rgb(ABSORPTION.red)[1], 'white did not lighten red');
   },

@@ -14,6 +14,7 @@ export {
 } from './colour.ts';
 export {reseed} from './random.ts';
 export {Surface} from './surface.ts';
+export type {DryPaint} from './surface.ts';
 export {ReliefSurface} from './relief.ts';
 export {Board} from './board.ts';
 export {Brush, EDGE_DEPTH, isKnife} from './brush.ts';

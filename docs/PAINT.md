@@ -50,6 +50,15 @@ Firm paint does not like landing on thick wet paint. It skates. Thinned paint st
 
 This is why the signature comes last and is done with thinned red. Try it with firm paint, and your name will refuse to commit.
 
+## Letting it dry
+
+Real oil paint dries in days, weeks, or just after the exhibition. Here there is a button.
+
+- **Dry paint stays where it is.** No brush blends it, no knife scrapes it off, and nothing gets muddy. Regret is no longer absorbed by the sky.
+- **It keeps its colour and its ridges**, and shines a little less, which is how you can tell.
+- **New paint lies on top.** Where it is thin, the dry colour shows through. A light touch catches the ridges and misses the hollows.
+- **It does not go back**, except with Undo.
+
 ## Light
 
 Thick paint stands up, so it needs something to stand up *in*. A light shines from the top left, finds the ridges, brightens one side, darkens the other and puts a small glint on top. The weave of the cloth shows through where paint is thin.
@@ -103,6 +112,14 @@ Welcome backstage. The jokes thin out here, because the numbers bite. The code i
 - `Surface.render` lights the canvas from the top left (`light.ts`, from tables, because it runs for every pixel drawn). It uses the height of the paint averaged over 3 x 3 pixels, plus the woven cloth. The palette has its own light.
 - `Surface.grab` is 7 on the palette, so brushes load faster there than on the canvas.
 
+### Dry paint
+
+- `Surface.dry` is one layer under the wet paint: a colour and a height per pixel, as 16-bit steps. However often you dry the canvas, there is one layer, because each new one is flattened into it. For the standard canvas it takes 35 MB, and its own `tooth` 17 MB more.
+- `dryOut` stores the colour that shows (`flat`) and adds up the heights. Hiding is `1 - exp(-9 x thickness)`, so two layers hide exactly what one of their joint thickness would, and the picture stays the same apart from the highlight (`DRY_SHINE`).
+- `Brush` knows nothing about it. It meets thickness 0, which it treats as a dry surface, and a different `tooth`: filled cloth, with ridges easier to reach than hollows (`#toothOf`).
+- A `DryPaint` is never changed in place. `Painting` keeps it by reference in `settled` and in each undo step.
+- It is not stored. `Painting.storable` gives one wet layer that looks the same (`asWet`), and `Session` keeps no undo steps while there is dry paint.
+
 ### Contacts
 
 - `Brush.touch` runs for every pixel under every bristle, so it decides the speed. It reads the strength of the mark from a table, keeps colours in local variables, and writes each pixel once. Run `check_bench` in `tests/check.py` after changing it.
@@ -110,6 +127,7 @@ Welcome backstage. The jokes thin out here, because the numbers bite. The code i
 - Dragging conserves paint. A bristle starts a stroke with a copy of the paint under it, and what it still drags at the end of the stroke is dropped. A new layer hides some of what it covers, so *laying* paint does not conserve the colour below.
 - The bristles of a brush do not all touch at the same moment (`late`), or contacts would show as notches along the edge. The paint of a knife covers less at the rim of its mark (`KNIFE_RIM`), so its edge is smooth.
 - A bristle's mark is placed between pixels, not on the nearest one, so slanted strokes have no steps.
+- The sponge has raised parts instead of bristles, placed on three sizes of noise (`#placeSponge`). A higher part needs less pressure. A tap is one contact, turned and tilted at random (`#dabSponge`), unless the angle is set by hand.
 - A tap without movement calls `Brush.dab`: every bristle that lands makes a short mark, used for trees and bushes. The marks differ in length and get thinner to their end. A tap is several contacts, and `ContactOptions.tap` tells `touch` how far it has come.
 
 ### Strokes

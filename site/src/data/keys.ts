@@ -8,7 +8,7 @@ export interface Shortcut {
 }
 
 export const SHORTCUTS: Shortcut[] = [
-  {help: '1 to 8 select a tool'},
+  {help: '1 to 9 select a tool'},
   {keys: {w: 'wash'}, help: 'W washes the brush'},
   {keys: {r: 'reload'}, help: 'R reloads it'},
   {keys: {arrowup: 'pressMore', arrowdown: 'pressLess'}, help: 'the up and down arrows change the pressure'},

@@ -114,6 +114,6 @@ export class Stroke {
 
   /** Taps where the stroke stands. */
   dab(press = this.press) {
-    if (this.x != null) this.brush.dab(this.surface, this.x, this.y, this.fixedAngle ?? 0, press, this.part);
+    if (this.x != null) this.brush.dab(this.surface, this.x, this.y, this.fixedAngle, press, this.part);
   }
 }

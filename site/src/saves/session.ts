@@ -123,7 +123,7 @@ export class Session {
   }
 
   #step({held, ...stored}: StepRecord, key: string): UndoStep {
-    return {...plainPixels(stored), key, held: held && this.#held(held)};
+    return {...plainPixels(stored), key, dry: null, held: held && this.#held(held)};
   }
   #held({tool, before, after, key, was}: StoredHeld): Held {
     const {hand} = this.#parts,
@@ -162,7 +162,8 @@ export class Session {
   async #save() {
     const {hand, palette, painting, course, keeper} = this.#parts,
       stored = keeper.stored; // null while the painting itself has not been saved: that calls save() again
-    const steps = stored && !this.#noSteps ? this.#fitting(painting) : {undo: [], redo: []},
+    // dry paint is not stored, so steps from before or after it would not fit the painting
+    const steps = stored && !this.#noSteps && !painting.usesDry ? this.#fitting(painting) : {undo: [], redo: []},
       kept = new Map([...steps.undo, ...steps.redo].map(s => [s.key, s]));
     const record: SessionRecord = {
       painting: stored,

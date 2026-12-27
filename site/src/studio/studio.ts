@@ -101,6 +101,16 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
     this.hand.rememberLoad();
   }
 
+  /** Lets all paint on the canvas dry, so that the next layer does not mix with it. */
+  dryCanvas() {
+    if (this.player.playing || this.hand.live || this.#swapping) return;
+    this.say(
+      this.painting.dryOut()
+        ? 'The paint is dry. New paint does not mix with it. Drying is not saved: after a reload, all paint is wet.'
+        : 'There is no wet paint on the canvas.',
+    );
+  }
+
   wash() {
     this.hand.wash();
     this.say('Brush washed and dried');

@@ -2,7 +2,7 @@ import type {ToolPart} from '../data/hold.ts';
 import {TOOLS, type Tool} from '../data/tools.ts';
 import {cssColour, EDGE_DEPTH, isKnife, type Brush} from '../engine/index.ts';
 import type {BrushInUse} from '../studio/studio.ts';
-import {BLADE, GROOVE, STEEL, WOOD, type Shades} from './tool-colours.ts';
+import {BLADE, GROOVE, SPONGE, STEEL, WOOD, type Shades} from './tool-colours.ts';
 
 /** A drawing cleared and ready, with its size in CSS px. */
 interface Sheet {
@@ -63,7 +63,7 @@ export function drawBrush({g, w, h}: Sheet, {brush, press, part}: BrushInUse, {l
     g.rotate(CORNER_TILT);
     g.translate(-w / 2 - half * 0.7, -lineAt);
   }
-  (isKnife(brush.id) ? drawKnife : drawBristles)(g, {brush, press, part, across, half, w, h, lineAt});
+  (isKnife(brush.id) ? drawKnife : T.shape === 'sponge' ? drawSponge : drawBristles)(g, {brush, press, part, across, half, w, h, lineAt});
   g.restore();
 }
 
@@ -159,6 +159,42 @@ function drawBristles(g: CanvasRenderingContext2D, {brush, press, part, across, 
       g.lineTo(middle + side, y + lower);
       g.stroke();
     }
+  }
+}
+
+/** The sponge, cut through: its raised parts are the points that hold paint. */
+function drawSponge(g: CanvasRenderingContext2D, {brush, press, part, across, half, h, w, lineAt}: SideView) {
+  const middle = w / 2,
+    high = h * 0.5 * (1 - 0.25 * press),
+    top = lineAt - high,
+    wide = half * (1 + 0.08 * press),
+    size = (brush.tool.radius * half * 2) / brush.tool.width;
+  g.fillStyle = SPONGE.body;
+  g.beginPath();
+  g.moveTo(middle - wide * 0.94, lineAt - 5);
+  g.bezierCurveTo(middle - wide * 1.15, top + high * 0.3, middle - wide * 0.7, top - 2, middle - wide * 0.3, top + 3);
+  g.bezierCurveTo(middle, top - 7, middle + wide * 0.4, top - 3, middle + wide * 0.62, top + 5);
+  g.bezierCurveTo(middle + wide * 1.1, top + high * 0.2, middle + wide * 1.1, lineAt - high * 0.4, middle + wide * 0.94, lineAt - 5);
+  g.fill();
+  for (let i = 0; i < brush.load.length; i++) {
+    // the points at the front hold paint, and the rest show the inside
+    const x = middle + (across[i] / ((part === 'edge' ? brush.tool.depth : brush.tool.width) / 2)) * wide * 0.92;
+    if (i % 4 === 0) {
+      const y = top + high * (0.18 + 0.6 * ((brush.uneven[i] * 7.3) % 1));
+      g.fillStyle = i % 8 ? SPONGE.pore : SPONGE.light;
+      g.beginPath();
+      g.ellipse(middle + (x - middle) * 0.9, y, size * 0.9, size * 0.6, 0, 0, 7);
+      g.fill();
+    }
+    const down = brush.touches(i, press, part),
+      end = down ? lineAt : lineAt - 2 - (brush.reach[i] - press) * 8,
+      load = Math.min(1, brush.load[i]);
+    g.strokeStyle = load < 0.02 ? SPONGE.light : bristleColour(brush, i);
+    g.lineWidth = Math.max(1.5, size);
+    g.beginPath();
+    g.moveTo(x, end - 4 - load * high * 0.3);
+    g.lineTo(x, end);
+    g.stroke();
   }
 }
 

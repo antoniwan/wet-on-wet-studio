@@ -1,10 +1,10 @@
 # The brushes, a field guide
 
-Eight tools live in the jar: six brushes and two knives. Between them they have 921 bristles, if we agree to call the edge of a knife a row of very stiff ones. (The engine does.)
+Nine tools live in the jar: six brushes, two knives and a sponge that was told it could stay. The brushes and knives have 921 bristles between them, if we agree to call the edge of a knife a row of very stiff ones. (The engine does.)
 
 ![Each tool's mark with the whole tool, with a corner and as taps, painted by the studio's engine on dry canvas](images/brushes.jpg)
 
-Every mark above was made by the real paint engine on dry canvas. Keys `1` to `8` pick the tools in this order.
+Every mark above was made by the real paint engine on dry canvas. The sponge arrived after the photograph. Keys `1` to `9` pick the tools in this order.
 
 ## The residents
 
@@ -70,6 +70,14 @@ Smaller, with crisp edges. Press hard and it lays solid rock. Barely touch, and 
 
 **Give it:** peaks, snow, water lines. **Keep it away from:** your nerves. The light touch takes practice.
 
+### 9. The natural sponge
+
+*A thousand raised parts, no handle, no plan.*
+
+Tap it for leaves, foam and clouds. It turns itself at every tap and lands a little crooked, so no two marks match. Press lightly for a few specks and firmly for nearly the whole sponge. Washed, it lifts wet paint instead of leaving any.
+
+**Give it:** taps, over a dry layer if you want them crisp. **Keep it away from:** the washing-up.
+
 ## How to hold them
 
 | You choose | What it does |
@@ -78,7 +86,7 @@ Smaller, with crisp edges. Press hard and it lays solid rock. Barely touch, and 
 | **Corner** | Only one end touches. For clouds, small shapes and tiny amounts of strong paint |
 | **Edge** | A brush turned to its thin side, for trunks. Knives do not have it: they are already an edge |
 | **Pressure** | How many bristles arrive, and how much they leave. A light touch wakes only the longest ones. Under a knife, it leaves gaps |
-| **Angle** | Left alone, flat brushes, the filbert and the knives turn with your hand. The round, the fan and the liner stay level |
+| **Angle** | Left alone, flat brushes, the filbert and the knives turn with your hand. The round, the fan and the liner stay level. The sponge turns at every tap |
 
 Lessons show how to hold the tool in blue on the brush drawing, but do not set it for you. Nobody reaches over and sets a real brush, either.
 
@@ -103,6 +111,7 @@ This is what `site/src/data/tools.ts` says, and the file wins if we disagree. Si
 | 6 | No. 2 script liner | 4 px | 9 | 700 px | 0.06 | 0.03 | 1.00 | no |
 | 7 | No. 10 knife | 100 px | 110 | 420 px | 0.10 | 0.85 | 1.00 | yes |
 | 8 | No. 5 knife | 46 px | 52 | 320 px | 0.10 | 0.85 | 1.00 | yes |
+| 9 | Natural sponge | 92 px | 1000 parts | 1000 px | 0.30 | 0.30 | by pressure | at every tap |
 
 *Drag* is the share of colour pulled along in one pass, and *lift* the share of wet paint picked up. Pressure changes the share that lands in a tap.
 

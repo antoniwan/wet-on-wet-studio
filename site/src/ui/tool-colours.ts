@@ -22,4 +22,6 @@ export const BLADE: Shades = [
   [0.54, '#b4bcc3'],
   [1, '#7c858d'],
 ];
+/** A sponge from light to dark: its raised parts, its body and its pores. */
+export const SPONGE = {light: '#f0d596', body: '#d9b364', pore: '#8a5f26'};
 export const GROOVE = '#3d444b';

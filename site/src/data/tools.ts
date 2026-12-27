@@ -11,19 +11,19 @@ export interface Tool {
   carry: number;
   spacing: number;
   follow: boolean;
-  shape: 'flat' | 'oval' | 'fan' | 'knife';
+  shape: 'flat' | 'oval' | 'fan' | 'knife' | 'sponge';
   dabHits: number;
 }
 
-/* Brushes and knives, drawn to scale: a 24 by 18 inch canvas is 1200 by 900, so an inch is 50 px.
-   Tune these before touching the maths in engine/brush.ts. Keys 1 to 8 select them in this order.
+/* Brushes, knives and the sponge, drawn to scale: a 24 by 18 inch canvas is 1200 by 900, so an inch is 50 px.
+   Tune these before touching the maths in engine/brush.ts. Keys 1 to 9 select them in this order.
      width, depth   size of the bristle block, px        bristles   how many
      radius         size of one bristle's mark, px       spacing    px between contacts
      deposit        thickness laid per pass at full load
      pickup         share of wet paint lifted per pass
      smear          share of colour dragged per pass
      run            px a full load lasts                 carry      px colour is dragged
-     shape          flat, oval, fan or knife: how the bristles are placed
+     shape          flat, oval, fan, knife or sponge: how the bristles are placed. A sponge has raised parts instead
      follow         turns with the hand                  dabHits    share of bristles that land in a tap */
 const ALL = {
   two: {
@@ -152,6 +152,22 @@ const ALL = {
     spacing: 2,
     follow: true,
     shape: 'knife',
+    dabHits: 1,
+  },
+  sponge: {
+    name: 'Natural sponge',
+    width: 92,
+    depth: 74,
+    bristles: 1000,
+    radius: 0.9,
+    deposit: 0.5,
+    pickup: 0.3,
+    smear: 0.3,
+    run: 1000,
+    carry: 20,
+    spacing: 3,
+    follow: false,
+    shape: 'sponge',
     dabHits: 1,
   },
 } satisfies Record<string, Tool>;

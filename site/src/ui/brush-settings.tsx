@@ -15,15 +15,16 @@ import {useWatch} from './use-watch.ts';
 
 const DRAG = 130; // px to drag for the whole range of pressure
 
-function facts({width, run, follow}: Tool) {
+function facts({width, run, follow, shape}: Tool) {
   const inches = width / CANVAS.inch,
     size = inches < 0.2 ? 'Fine point' : `${+inches.toFixed(1)} in wide`;
-  return `${size}. One load paints about ${Math.round(run / CANVAS.inch)} in. ${follow ? 'Turns with the stroke.' : 'Stays level.'}`;
+  const turns = follow ? 'Turns with the stroke.' : shape === 'sponge' ? 'Turns at every tap.' : 'Stays level.';
+  return `${size}. One load paints about ${Math.round(run / CANVAS.inch)} in. ${turns}`;
 }
 
 const ToolRow = memo(function ToolRow({tool, onPick}: {tool: ToolId; onPick: (tool: ToolId) => void}) {
   return (
-    <div id="tools" role="group" aria-label="Brushes and knives">
+    <div id="tools" role="group" aria-label="Brushes, knives and sponge">
       {keysOf(TOOLS).map((id, i) => (
         <button
           key={id}

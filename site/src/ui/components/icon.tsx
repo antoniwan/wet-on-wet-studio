@@ -27,6 +27,7 @@ import {
   QuestionIcon,
   StopIcon,
   WarningIcon,
+  WindIcon,
   DropIcon,
   XIcon,
 } from '@phosphor-icons/react';
@@ -37,6 +38,7 @@ const ICONS = {
   close: XIcon,
   down: CaretDownIcon,
   download: DownloadSimpleIcon,
+  dry: WindIcon,
   feedback: ChatTextIcon,
   finished: ImageIcon,
   fit: MagnifyingGlassMinusIcon,

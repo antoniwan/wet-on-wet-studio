@@ -5,12 +5,18 @@ import {apart, noise, random} from './random.ts';
 
 const RISE = 1.5, // px that one unit of thickness stands up, for the light
   THREAD = 2.5, // width of a thread of the cloth, px
+  DRY_SHINE = 0.45, // highlight on dry paint, as a share of the highlight on wet paint
   SHINE_DARK = 14, // how much a highlight adds, of 255: to black paint, and per unit of value to lighter paint
   SHINE_LIGHT = 0.12;
 
 /** How much of the ground paint hides, by its thickness from 0 to 1. */
 const COVER_SIZE = 4096,
   COVER = Float32Array.from({length: COVER_SIZE + 1}, (_, i) => 1 - Math.exp((-i / COVER_SIZE) * 9));
+
+function coverOf(thick: number) {
+  const at = (thick * COVER_SIZE) | 0;
+  return COVER[at < COVER_SIZE ? at : COVER_SIZE];
+}
 
 const DEEP = DEPTH_SIZE / DEPTH_MAX,
   SCALE = LUT_SIZE / LUT_MAX;
@@ -23,6 +29,23 @@ function shade(a: number, dim: number, shine: number) {
     lit = (value + shine * (SHINE_DARK + SHINE_LIGHT * value) + 0.5) | 0;
   return lit < 255 ? lit : 255;
 }
+
+/** Paint that has dried. It keeps its colour and height, and no tool moves it or mixes with it. Never changed in place, so
+    undo can keep it without a copy. */
+export interface DryPaint {
+  colour: Uint16Array; // absorption r, g, b, in steps of 1 / DRY_COLOUR
+  height: Uint16Array; // thickness, in steps of 1 / DRY_HEIGHT
+}
+const DRY_COLOUR = 4600,
+  DRY_HEIGHT = 16000,
+  STEPS = 65535, // the most that fits
+  WET = 0.004; // thinner paint than this counts as none
+
+/* How a dry layer takes paint, on the scale of `tooth`: a tool skips what is higher. */
+const FILM = 0.28, // a smooth film: a light touch covers it
+  FILLS = 7, // how fast paint fills the cloth, by its height
+  HOLLOW = 5, // how much harder a hollow between two ridges is to reach, by its depth
+  AROUND = 3; // px: a ridge is higher than the mean this far around it
 
 /** x0, y0, x1, y1, in pixels */
 export type Box = [number, number, number, number];
@@ -65,6 +88,7 @@ export class Surface {
   readonly element: HTMLCanvasElement;
   readonly ctx: CanvasRenderingContext2D;
   readonly weave: number;
+  #dry: DryPaint | null = null;
   colour!: Float32Array; // absorption r, g, b
   thick!: Float32Array;
   tooth!: Float32Array;
@@ -109,6 +133,7 @@ export class Surface {
     this.#heights = this.#pixels = undefined;
     this.tooth = tooth;
     this.breaks = breaks;
+    this.#dry = null;
   }
 
   /** Starts recording what the paint is mixed from: one share per entry of PARTS, for every pixel. */
@@ -136,11 +161,104 @@ export class Surface {
     this.redrawAll();
   }
 
+  /** Removes all paint, also dry paint. */
   clear() {
+    this.dry = null;
     this.thick.fill(0);
     this.parts?.fill(0);
     this.#flood(this.ground);
     this.redrawAll();
+  }
+
+  /** The dry paint under the wet paint, or null. */
+  get dry() {
+    return this.#dry;
+  }
+  set dry(dry: DryPaint | null) {
+    if (dry === this.#dry) return;
+    this.#dry = dry;
+    this.tooth = dry ? this.#toothOf(dry) : this.#cloth.tooth;
+    this.redrawAll();
+  }
+
+  /** Is there any wet paint? */
+  get wet() {
+    return this.thick.some(v => v > WET);
+  }
+
+  /** Dries all paint. The picture stays the same, except that dry paint shines less. */
+  dryOut() {
+    const {colour, height} = this.flat();
+    const dry: DryPaint = {colour: new Uint16Array(colour.length), height: new Uint16Array(height.length)};
+    for (let i = 0; i < colour.length; i++) dry.colour[i] = Math.min(STEPS, colour[i] * DRY_COLOUR + 0.5);
+    for (let i = 0; i < height.length; i++) dry.height[i] = Math.min(STEPS, height[i] * DRY_HEIGHT + 0.5);
+    this.colour.set(colour);
+    this.thick.fill(0);
+    this.dry = dry;
+  }
+
+  /** The colour that shows at every pixel, as absorption, and the height of all paint there, wet and dry. */
+  flat(wet: {colour: Float32Array; thick: Float32Array; dry: DryPaint | null} = this) {
+    const {dry} = wet,
+      {ground} = this,
+      colour = new Float32Array(wet.colour.length),
+      height = new Float32Array(wet.thick.length);
+    for (let i = 0, j = 0; i < height.length; i++) {
+      const thick = wet.thick[i],
+        cover = coverOf(thick);
+      for (let k = 0; k < 3; k++, j++) {
+        const under = dry ? dry.colour[j] / DRY_COLOUR : ground[k];
+        colour[j] = under + (wet.colour[j] - under) * cover;
+      }
+      height[i] = thick + (dry ? dry.height[i] / DRY_HEIGHT : 0);
+    }
+    return {colour, height};
+  }
+
+  /** The same picture as one layer of wet paint. */
+  asWet(paint: {colour: Float32Array; thick: Float32Array; dry: DryPaint | null}) {
+    const {colour, height} = this.flat(paint);
+    for (let i = 0, j = 0; i < height.length; i++) {
+      const cover = Math.max(WET, coverOf(height[i]));
+      // the ground will show through this layer once more, so its paint has to differ more from the ground
+      for (let k = 0; k < 3; k++, j++) colour[j] = Math.max(0, this.ground[k] + (colour[j] - this.ground[k]) / cover);
+    }
+    return {colour, thick: height};
+  }
+
+  /** Dry paint fills the cloth, and its own ridges catch paint before its hollows do. */
+  #toothOf({height}: DryPaint) {
+    const {columns: w, rows: h} = this,
+      {tooth: cloth} = this.#cloth,
+      far = Math.round(AROUND * this.density),
+      size = 2 * far + 1,
+      across = new Float32Array(w * h), // mean of each row, then of each column
+      out = new Float32Array(w * h),
+      clamp = (v: number, most: number) => (v < 0 ? 0 : v > most ? most : v);
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      let sum = 0;
+      for (let x = -far; x <= far; x++) sum += height[row + clamp(x, w - 1)];
+      for (let x = 0; x < w; x++) {
+        across[row + x] = sum / size;
+        sum += height[row + clamp(x + far + 1, w - 1)] - height[row + clamp(x - far, w - 1)];
+      }
+    }
+    const sums = new Float64Array(w);
+    for (let y = -far; y <= far; y++) for (let x = 0, row = clamp(y, h - 1) * w; x < w; x++) sums[x] += across[row + x];
+    for (let y = 0; y < h; y++) {
+      const row = y * w,
+        next = clamp(y + far + 1, h - 1) * w,
+        last = clamp(y - far, h - 1) * w;
+      for (let x = 0; x < w; x++) {
+        const i = row + x,
+          own = height[i] / DRY_HEIGHT,
+          hollow = sums[x] / size / DRY_HEIGHT - own;
+        out[i] = FILM + (cloth[i] - FILM) * Math.exp(-own * FILLS) + hollow * HOLLOW;
+        sums[x] += across[next + x] - across[last + x];
+      }
+    }
+    return out;
   }
 
   #flood([red, green, blue]: Rgb) {
@@ -186,13 +304,17 @@ export class Surface {
   #smooth(x0: number, y0: number, x1: number, y1: number) {
     const {columns: w, rows: h, thick, weave} = this,
       {thread, number} = this.#cloth,
+      dry = this.#dry?.height,
       heights = (this.#heights ??= new Float32Array(w * h)),
       rise = RISE * this.density;
     for (let y = y0; y < y1; y++) {
       const u = y ? -w : 0,
         d = y < h - 1 ? w : 0;
       // the sum of the pixel above, twice this one and the one below, for the column to the left, this one and the next
-      const column = (i: number) => thick[i + u] + 2 * thick[i] + thick[i + d],
+      const column = (i: number) => {
+          const wet = thick[i + u] + 2 * thick[i] + thick[i + d];
+          return dry ? wet + (dry[i + u] + 2 * dry[i] + dry[i + d]) / DRY_HEIGHT : wet;
+        },
         start = y * w;
       let here = column(start + x0),
         left = x0 ? column(start + x0 - 1) : here;
@@ -214,7 +336,8 @@ export class Surface {
     this.dirty = null;
     const {columns: w, rows: h, colour, thick, ground} = this,
       px = (this.#pixels ??= new Uint32Array(this.image.data.buffer)),
-      [ground0, ground1, ground2] = ground;
+      dry = this.#dry;
+    let [ground0, ground1, ground2] = ground;
     const x0 = Math.max(0, box[0] - 2), // the light on a pixel depends on the paint up to 2 px away
       y0 = Math.max(0, box[1] - 2),
       x1 = Math.min(w, box[2] + 2),
@@ -224,11 +347,17 @@ export class Surface {
       const u = y ? -w : 0,
         d = y < h - 1 ? w : 0;
       for (let x = x0, i = y * w + x0; x < x1; x++, i++) {
-        const covering = (thick[i] * COVER_SIZE) | 0,
-          cover = COVER[covering < COVER_SIZE ? covering : COVER_SIZE],
+        const cover = coverOf(thick[i]),
           {dim, shine} = lightOn((heights[i + (x < w - 1 ? 1 : 0)] - heights[i - (x ? 1 : 0)]) / 2, (heights[i + d] - heights[i + u]) / 2),
-          j = i * 3,
-          bright = shine * cover,
+          j = i * 3;
+        let glossy = cover;
+        if (dry) {
+          ground0 = dry.colour[j] / DRY_COLOUR;
+          ground1 = dry.colour[j + 1] / DRY_COLOUR;
+          ground2 = dry.colour[j + 2] / DRY_COLOUR;
+          glossy += (1 - cover) * coverOf(dry.height[i] / DRY_HEIGHT) * DRY_SHINE;
+        }
+        const bright = shine * glossy,
           red = shade(ground0 + (colour[j] - ground0) * cover, dim, bright),
           green = shade(ground1 + (colour[j + 1] - ground1) * cover, dim, bright),
           blue = shade(ground2 + (colour[j + 2] - ground2) * cover, dim, bright);

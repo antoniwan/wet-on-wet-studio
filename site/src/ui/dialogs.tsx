@@ -72,6 +72,20 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
           <dd>Tap the canvas without moving to make one brush mark, for example for trees and bushes.</dd>
         </div>
         <div>
+          <dt>Sponge</dt>
+          <dd>
+            Tap to print its texture, for example for leaves, foam and clouds. It turns at every tap. A light pressure prints fewer parts.
+            When it is clean, it lifts wet paint.
+          </dd>
+        </div>
+        <div>
+          <dt>Drying</dt>
+          <dd>
+            Dry the paint (the button beside Redo) dries all paint on the canvas. New paint then goes on top and does not mix with it, and
+            brushes and knives do not move it. Undo makes it wet again. Drying is not saved: after a reload, all paint is wet.
+          </dd>
+        </div>
+        <div>
           <dt>Zoom</dt>
           <dd>
             On a touch screen, spread two fingers on the canvas to enlarge it, and move them to see another part. On a touchpad, pinch to
