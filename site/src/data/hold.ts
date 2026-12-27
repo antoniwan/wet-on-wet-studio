@@ -2,6 +2,8 @@
 
 /** The parts of a tool that can touch the canvas, with the names of their buttons. */
 export const TOOL_PARTS = {full: 'Full', corner: 'Corner', edge: 'Edge'};
+/** The same for a stick of charcoal, which has no edge. */
+export const STICK_PARTS = {corner: 'Tip', full: 'Side'};
 export type ToolPart = keyof typeof TOOL_PARTS;
 
 export interface Range {

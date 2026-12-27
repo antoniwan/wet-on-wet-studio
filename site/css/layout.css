@@ -151,6 +151,13 @@ header .divider {
     gap: 8px 0;
   }
 }
+/* the palette needs the height more than the drawings: below 300 px of width it has no paint names */
+@media (min-width: 941px) and (min-height: 521px) and (max-height: 620px) {
+  #bench {
+    grid-template-rows: auto 196px minmax(0, 1fr);
+    gap: 4px 0;
+  }
+}
 
 @media (max-width: 940px), (max-height: 520px) {
   header {
