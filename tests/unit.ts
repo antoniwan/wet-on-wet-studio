@@ -15,11 +15,15 @@ import {
   CANVAS_KEY,
   cssColour,
   describeMix,
+  FIXED,
   enlarge,
   mix,
-  PARTS,
+  OLD_SLOTS,
+  readMixes,
   reseed,
+  shareOf,
   shares,
+  SLOTS,
   strength,
   Stroke,
   Surface,
@@ -90,7 +94,7 @@ export const tests = {
     for (const {name, hex} of [...Object.values(PAINTS), LIQUID_WHITE, CLEAR_MEDIUM])
       ok(name && /^#[0-9a-f]{6}$/.test(hex), `${name}: ${hex}`);
     is(PALETTE.rows.flat().sort(), keysOf(PAINTS).sort(), 'paints on the palette');
-    is([...PARTS].sort(), [LIQUID, CANVAS_KEY, ...PALETTE.mediums, ...keysOf(PAINTS)].sort(), 'parts of a mix');
+    ok(FIXED.length + MOST_PAINTS < SLOTS, 'a mix has no room for all that can be set out');
     ok(PALETTE.standard.length <= MOST_PAINTS, 'too many paints to begin with');
     const fields = Object.keys(TOOLS.two);
     for (const id of keysOf(TOOLS)) is(Object.keys(TOOLS[id]), fields, `fields of ${id}`);
@@ -225,7 +229,7 @@ export const tests = {
   },
   'clear medium is moved and lifted with the paint, in the same share'() {
     const s = new Surface(document.createElement('canvas'), 300, 200, '#ffffff', 0, 2),
-      held = (b: Brush) => b.averageParts()[PARTS.indexOf(MEDIUM)],
+      held = (b: Brush) => shareOf(b.averageParts(), MEDIUM),
       lying = () => s.medium!.reduce((sum, m, i) => sum + m * s.thick[i], 0) / s.thick.reduce((sum, t) => sum + t, 0),
       across = (b: Brush) => {
         const k = new Stroke(s, b);
@@ -251,22 +255,46 @@ export const tests = {
     across(blue);
     ok(lying() < 0.6, `paint without medium did not lower its share: ${lying()}`);
   },
-  'mixes stored with fewer entries are still read'() {
+  'mixes stored without a list of their paints are still read'() {
     const b = new Brush('one');
     b.fill({red: 1, white: 1});
-    const now = b.snapshot(),
-      n = b.load.length,
-      old = PARTS.indexOf(MEDIUM), // before clear medium and the paints added after it
-      parts = new Float32Array(n * old);
-    for (let i = 0; i < n; i++) parts.set(now.parts.subarray(i * PARTS.length, i * PARTS.length + old), i * old);
-    b.wash();
-    b.parts.fill(0);
-    b.restore({...now, parts});
-    is(
-      [...b.averageParts()].map(v => Math.round(v * 100)),
-      [...shares({red: 1, white: 1})].map(v => Math.round(v * 100)),
-      'shares',
-    );
+    const {slots, parts: now, ...rest} = b.snapshot(),
+      n = b.load.length;
+    for (const old of [OLD_SLOTS.indexOf(MEDIUM), OLD_SLOTS.length]) {
+      const parts = new Float32Array(n * old);
+      for (let i = 0; i < n; i++) slots!.forEach((key, k) => (parts[i * old + OLD_SLOTS.indexOf(key)] = now[i * SLOTS + k]));
+      b.wash();
+      b.restore({...rest, parts});
+      is(
+        (['red', 'white', 'liquid'] as const).map(key => Math.round(shareOf(b.averageParts(), key) * 100)),
+        [50, 50, 0],
+        `shares, stored with ${old}`,
+      );
+    }
+    const unknown = readMixes(new Float32Array([0.25, 0.75]), 1, ['red', 'no longer sold' as MixKey]);
+    is([shareOf(unknown, 'red'), shareOf(unknown, CANVAS_KEY)], [0.25, 0.75], 'a paint that this version does not know');
+  },
+  'a mix can hold any paints of the library, and drops the smallest when it is full'() {
+    const b = new Brush('one'),
+      all = keysOf(PAINTS);
+    b.fill({[all[0]]: 1}, 0.01);
+    for (const key of all) b.add({colour: ABSORPTION[key], ...shares({[key]: 1})}, 0.05);
+    const {parts, slots} = b.averageParts(),
+      total = parts.reduce((sum, v) => sum + v, 0),
+      last = all[all.length - 1];
+    ok(slots.length <= SLOTS && Math.abs(total - 1) < 0.001, `${slots.length} paints, together ${total}`);
+    ok(shareOf({parts, slots}, last) > 0.02, 'the newest paint is not in the mix');
+    ok(all.length < SLOTS || shareOf({parts, slots}, CANVAS_KEY) > 0, 'what was dropped does not count as other paint');
+  },
+  'a brush brings its paint to a palette that does not have it'() {
+    const p = newPalette(['white', 'red']),
+      b = new Brush('one');
+    b.fill({magenta: 1});
+    for (let i = 0; i < 40; i++) b.touch(p.surface, 300 + i * 3, 400, 0, 0.8, 'full');
+    const found = p.at(330, 400)!;
+    ok(shareOf(found, 'magenta') > 0.95, `share of the paint brought: ${shareOf(found, 'magenta')}`);
+    is(b.slots, p.surface.slots, 'paints of the brush and the palette');
+    ok(shareOf(p.at(p.piles[0].x, p.piles[0].y)!, 'white') > 0.99, 'the piles are recorded as something else');
   },
   'varnish changes dark colours in the order matte, satin, gloss, and new paint removes it'() {
     const s = new Surface(document.createElement('canvas'), 120, 120, '#ffffff', 0),
@@ -357,7 +385,7 @@ export const tests = {
   },
   'liquid white thins, firm paint thickens'() {
     const b = new Brush('liner'),
-      dip = (key: MixKey) => b.add({colour: ABSORPTION[key], parts: shares({[key]: 1})}, 0.3);
+      dip = (key: MixKey) => b.add({colour: ABSORPTION[key], ...shares({[key]: 1})}, 0.3);
     dip('red');
     dip('liquid');
     const thin = b.thin;
@@ -493,10 +521,10 @@ export const tests = {
     const p = newPalette(),
       {thick, colour, width} = p.surface,
       mixed = 400 * width + 500,
-      own = () => p.piles.filter(({key, x, y}) => p.at(x, y)!.parts[PARTS.indexOf(key)] > 0.99).length;
+      own = () => p.piles.filter(({key, x, y}) => shareOf(p.at(x, y)!, key) > 0.99).length;
     thick[mixed] = 2;
     colour[mixed * 3] = 3;
-    p.surface.parts![mixed * PARTS.length] = 1;
+    p.surface.parts![mixed * SLOTS + p.surface.slots.indexOf('white')] = 1;
     const before = thick.slice();
     p.setOut(['white', 'ultra', 'bsienna', 'umber']);
     is([p.paints, thick[mixed], own()], [['white', 'bsienna', 'ultra', 'umber'], 2, p.piles.length], 'the new palette');
@@ -510,10 +538,7 @@ export const tests = {
     const next = newPalette(['white', 'magenta']);
     next.load(kept);
     is(next.paints, ['white', 'magenta'], 'the choice after loading paint from before it');
-    ok(
-      next.surface.thick[mixed] === 2 && next.at(next.piles[1].x, next.piles[1].y)!.parts[PARTS.indexOf('magenta')] > 0.99,
-      'the paint loaded',
-    );
+    ok(next.surface.thick[mixed] === 2 && shareOf(next.at(next.piles[1].x, next.piles[1].y)!, 'magenta') > 0.99, 'the paint loaded');
   },
   'the added paints mix as their pigments do'() {
     const grey = rgb(mix({ultra: 1, bsienna: 1, white: 8})),
@@ -536,8 +561,8 @@ export const tests = {
     b.fill({cad: 1});
     for (let i = 0; i < 60; i++) b.touch(s, 40 + i * 3, 62, 0, 0.6, 'full');
     const colour = b.averageColour(),
-      parts = b.averageParts(),
-      again = mix(Object.fromEntries(PARTS.flatMap((k, i) => (k === CANVAS_KEY ? [] : [[k, parts[i]]]))));
+      {parts, slots} = b.averageParts(),
+      again = mix(Object.fromEntries(slots.flatMap((k, i) => (k === CANVAS_KEY ? [] : [[k, parts[i]]]))));
     ok(colour, 'the brush is clean');
     ok(parts.filter(v => v > 0.002).length === 3, `parts ${parts}`);
     colour.forEach((v, k) => ok(Math.abs(v - again[k]) < 0.1, `colour ${colour}, from the parts ${again}`));

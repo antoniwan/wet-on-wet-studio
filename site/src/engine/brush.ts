@@ -2,11 +2,25 @@ import type {ToolPart} from '../data/hold.ts';
 import type {Kit} from '../data/lessons/common.ts';
 import type {Mix} from '../data/paints.ts';
 import {TOOLS, type Tool, type ToolId} from '../data/tools.ts';
-import {CANVAS_PART, currentParts, LIQUID_PART, MEDIUM_PART, mix, PARTS, shares, type Rgb} from './colour.ts';
+import {mix, type Rgb} from './colour.ts';
 import {noise, random} from './random.ts';
+import {
+  CANVAS_PART,
+  FIXED,
+  LIQUID_PART,
+  MEDIUM_PART,
+  moveParts,
+  present,
+  readMixes,
+  shares,
+  SLOTS,
+  withPaints,
+  type Mixes,
+  type Slots,
+} from './slots.ts';
 import type {Surface} from './surface.ts';
 
-const COUNT = PARTS.length;
+const COUNT = SLOTS;
 const MAX_LOAD = 1.2,
   MAX_THICK = 2.2,
   CLEAN = 0.015, // average load below which a brush counts as clean
@@ -38,6 +52,7 @@ const liftedParts = new Float32Array(COUNT), // working space for one bristle, r
 export interface BrushPaint {
   colour: Float32Array;
   parts: Float32Array;
+  slots?: Slots; // missing on brushes stored before version 3.5.0
   load: Float32Array;
   thin: number;
 }
@@ -51,9 +66,8 @@ export interface ContactOptions {
   move?: readonly [number, number];
 }
 /** Some paint: its colour and what it is mixed from. */
-export interface PaintSample {
+export interface PaintSample extends Mixes {
   colour: Rgb;
-  parts: Float32Array;
 }
 
 /** Strength of a bristle's mark, by the distance from its centre as a share of its reach. */
@@ -76,6 +90,7 @@ export class Brush {
   readonly late: Float32Array; // when it touches, as a share of the way between two contacts
   readonly colour: Float32Array; // paint held
   readonly parts: Float32Array; // what that paint is mixed from, as shares
+  slots = FIXED; // the paints that the shares stand for: see slots.ts
   readonly load: Float32Array;
   readonly dragging: Uint8Array; // which bristles are dragging canvas paint, apart from their load
   thin = 0; // 0 firm paint, about 1 inky
@@ -189,14 +204,17 @@ export class Brush {
 
   wash() {
     this.load.fill(0);
+    this.parts.fill(0);
+    this.slots = FIXED;
     this.dragging.fill(0);
     this.thin = 0;
   }
 
   /** Fills a clean brush with a mix, {paintKey: parts}. */
-  fill(parts: Mix, amount = 1, thin = 0) {
-    const c = mix(parts),
-      held = shares(parts);
+  fill(paint: Mix, amount = 1, thin = 0) {
+    const c = mix(paint),
+      {parts: held, slots} = shares(paint);
+    this.slots = slots;
     this.dragging.fill(0);
     this.thin = thin;
     for (let i = 0; i < this.load.length; i++) {
@@ -207,8 +225,10 @@ export class Brush {
   }
 
   /** Mixes some paint, {colour, parts}, into what is already there. Liquid white and clear medium thin the paint. */
-  add({colour: c, parts}: PaintSample, amount: number) {
-    const total = this.level();
+  add({colour: c, ...sample}: PaintSample, amount: number) {
+    this.#admit(present(sample));
+    const parts = moveParts(sample, this.slots),
+      total = this.level();
     this.thin = (this.thin * total + (parts[LIQUID_PART] + parts[MEDIUM_PART]) * Math.max(THINS, this.thin) * amount) / (total + amount);
     for (let i = 0; i < this.load.length; i++) {
       const held = this.load[i],
@@ -218,6 +238,20 @@ export class Brush {
       for (let k = 0; k < COUNT; k++) this.parts[i * COUNT + k] = (this.parts[i * COUNT + k] * held + parts[k] * more) / sum;
       this.load[i] = Math.min(MAX_LOAD, sum);
     }
+  }
+
+  /** Makes room for these paints in the record of what the brush holds. */
+  #admit(keys: Slots) {
+    this.#useSlots(withPaints(this.slots, keys, () => this.averageParts().parts));
+  }
+  #useSlots(to: Slots) {
+    const {slots} = this;
+    if (to === slots) return;
+    for (const parts of [this.parts, this.#dragParts]) {
+      const moved = moveParts({parts, slots}, to);
+      if (moved !== parts) parts.set(moved);
+    }
+    this.slots = to;
   }
 
   /** Loads as a lesson kit asks: washed, then filled if the kit has paint. */
@@ -259,20 +293,22 @@ export class Brush {
     return s > 0.02 * this.load.length ? (a.map(v => v / s) as Rgb) : null;
   }
 
-  /** What the paint held is mixed from, as shares in the order of PARTS. */
-  averageParts() {
+  /** What the paint held is mixed from, as shares. */
+  averageParts(): Mixes {
     const a = new Float32Array(COUNT),
       total = this.load.reduce((s, v) => s + v, 0) || 1;
     for (let i = 0; i < this.load.length; i++) for (let k = 0; k < COUNT; k++) a[k] += (this.parts[i * COUNT + k] * this.load[i]) / total;
-    return a;
+    return {parts: a, slots: this.slots};
   }
 
   snapshot(): BrushPaint {
-    return {colour: this.colour.slice(), parts: this.parts.slice(), load: this.load.slice(), thin: this.thin};
+    return {colour: this.colour.slice(), parts: this.parts.slice(), slots: this.slots, load: this.load.slice(), thin: this.thin};
   }
   restore(s: BrushPaint) {
     this.colour.set(s.colour);
-    this.parts.set(currentParts(s.parts, this.load.length));
+    const {parts, slots} = readMixes(s.parts, this.load.length, s.slots);
+    this.parts.set(parts);
+    this.slots = slots;
     this.load.set(s.load);
     this.thin = s.thin;
     this.dragging.fill(0);
@@ -329,6 +365,11 @@ export class Brush {
 
   /** One contact with the surface. */
   touch(surface: Surface, x: number, y: number, angle: number, press: number, part: ToolPart, {tap, share = 1, move}: ContactOptions = {}) {
+    if (surface.parts && surface.slots !== this.slots) {
+      // both have to use the same list
+      surface.admit(present(this));
+      this.#useSlots(surface.slots);
+    }
     const T = this.tool,
       knife = T.shape === 'knife',
       sponge = T.shape === 'sponge',

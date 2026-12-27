@@ -35,10 +35,11 @@ interface SessionRecord {
   painting: {id: string; updated: number} | null;
   lesson: string;
   step: number;
-  /** what the hand holds. Versions before 3.1.0 stop at a tool that they do not know. They look for `hand`, so they do not
+  /** what the hand holds. Older versions stop at brushes that they cannot read. They look for the names below, so they do not
       find this, and start with clean brushes. */
-  holding: HandState;
-  /** the same, as those versions stored it */
+  inHand: HandState;
+  /** the same, as versions from 3.1.0 to 3.4.0 stored it, and those before them */
+  holding?: HandState;
   hand?: HandState;
   /** keys in the store STEPS, the oldest first */
   undo: string[];
@@ -103,7 +104,7 @@ export class Session {
       if (kept && untouched) {
         const {record} = kept,
           kits = course.id === record.lesson && course.index === record.step ? course.step?.kits : undefined;
-        hand.restore(record.holding ?? record.hand, kits, key => this.#object(key));
+        hand.restore(record.inHand ?? record.holding ?? record.hand!, kits, key => this.#object(key));
         if (kept.palette) palette.load(kept.palette);
       }
       const stored = keeper.stored,
@@ -190,7 +191,7 @@ export class Session {
       painting: stored,
       lesson: course.id,
       step: course.index,
-      holding: hand.state(course.step?.kits, this.#key),
+      inHand: hand.state(course.step?.kits, this.#key),
       undo: steps.undo.map(s => s.key),
       redo: steps.redo.map(s => s.key),
       dry: dry && this.#key(dry),

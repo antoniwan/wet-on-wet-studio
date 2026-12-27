@@ -1,8 +1,9 @@
 import type {Mix} from '../data/paints.ts';
 import {VARNISHES, type VarnishId} from '../data/varnish.ts';
-import {absorb, DEPTH, DEPTH_MAX, DEPTH_SIZE, mix, LUT, LUT_MAX, LUT_SIZE, PARTS, type Rgb} from './colour.ts';
+import {absorb, DEPTH, DEPTH_MAX, DEPTH_SIZE, mix, LUT, LUT_MAX, LUT_SIZE, type Rgb} from './colour.ts';
 import {lightOn} from './light.ts';
 import {apart, noise, random} from './random.ts';
+import {FIXED, moveParts, SLOTS, withPaints, type Slots} from './slots.ts';
 
 const RISE = 1.5, // px that one unit of thickness stands up, for the light
   THREAD = 2.5, // width of a thread of the cloth, px
@@ -105,6 +106,7 @@ export class Surface {
   ground!: Rgb; // colour under the paint, as absorption: set it with setGround
   grab = 1; // how eagerly a brush loads from here
   parts: Float32Array | null = null; // what each pixel's paint is mixed from, if recorded: see recordParts
+  slots = FIXED; // the paints that the shares in `parts` stand for: see slots.ts
   dirty: Box | null = null; // box to redraw
   span: Box | null = null; // box painted since the owner last cleared it
 
@@ -142,9 +144,21 @@ export class Surface {
     this.#dry = null;
   }
 
-  /** Starts recording what the paint is mixed from: one share per entry of PARTS, for every pixel. */
+  /** Starts recording what the paint is mixed from: SLOTS shares for every pixel. */
   recordParts() {
-    return (this.parts = new Float32Array(this.columns * this.rows * PARTS.length));
+    return (this.parts = new Float32Array(this.columns * this.rows * SLOTS));
+  }
+  /** Makes room in the record for these paints. */
+  admit(keys: Slots) {
+    const {parts, slots, thick} = this;
+    if (!parts) return;
+    this.slots = withPaints(slots, keys, () => {
+      const held = new Float32Array(SLOTS);
+      for (let p = 0; p < thick.length; p++) if (thick[p] > 0) for (let k = 0; k < SLOTS; k++) held[k] += parts[p * SLOTS + k] * thick[p];
+      return held;
+    });
+    const moved = moveParts({parts, slots}, this.slots);
+    if (moved !== parts) parts.set(moved);
   }
 
   addMedium() {
@@ -177,6 +191,7 @@ export class Surface {
     this.varnish = null;
     this.thick.fill(0);
     this.parts?.fill(0);
+    this.slots = FIXED;
     this.medium = null;
     this.#flood(this.ground);
     this.redrawAll();

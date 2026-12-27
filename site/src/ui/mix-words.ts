@@ -1,4 +1,4 @@
-import type {Rgb} from '../engine/index.ts';
+import type {PaintSample, Rgb} from '../engine/index.ts';
 import {CANVAS_KEY, describeMix, difference, paintName, type PartKey} from '../engine/index.ts';
 import {percent} from './numbers.ts';
 
@@ -9,8 +9,8 @@ export const partName = (key: PartKey | typeof OTHER) => (key === OTHER ? 'Other
 export const share = (v: number) => (v < 0.01 ? '<1%' : percent(v));
 
 /** A mix in words, for example "Titanium White 80%, Phthalo Blue 20%". */
-export const mixInWords = ({parts, colour}: {parts: Float32Array; colour: Rgb}) =>
-  describeMix(parts, colour)
+export const mixInWords = ({colour, ...mix}: PaintSample) =>
+  describeMix(mix, colour)
     .map(p => `${partName(p.key)} ${share(p.amount)}`)
     .join(', ');
 

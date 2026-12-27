@@ -1,4 +1,5 @@
-import {DEPTH, DEPTH_MAX, DEPTH_SIZE, GEL, LUT, LUT_MAX, LUT_SIZE, MEDIUM_PART, PARTS} from './colour.ts';
+import {DEPTH, DEPTH_MAX, DEPTH_SIZE, GEL, LUT, LUT_MAX, LUT_SIZE} from './colour.ts';
+import {MEDIUM_PART, SLOTS} from './slots.ts';
 import type {Board} from './board.ts';
 import {Surface} from './surface.ts';
 
@@ -32,7 +33,7 @@ export class ReliefSurface extends Surface {
 
   /** Share of clear medium in the paint of a pixel. */
   mediumAt(i: number) {
-    return this.parts ? this.parts[i * PARTS.length + MEDIUM_PART] : 0;
+    return this.parts ? this.parts[i * SLOTS + MEDIUM_PART] : 0;
   }
 
   override get picture() {

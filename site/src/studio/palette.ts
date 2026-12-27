@@ -1,6 +1,6 @@
 import {MOST_PAINTS, PALETTE} from '../data/palette.ts';
 import {LIQUID, type MixKey, type PaintKey} from '../data/paints.ts';
-import {ABSORPTION, PARTS, ReliefSurface, shares, type Rgb} from '../engine/index.ts';
+import {ABSORPTION, ReliefSurface, shareOf, shares, SLOTS, type Mixes, type Rgb} from '../engine/index.ts';
 import type {PaintLoad} from './hand.ts';
 import {AMOUNT, pileShape} from './pile-shape.ts';
 import type {SettingsStore} from './settings.ts';
@@ -8,10 +8,9 @@ import type {SettingsStore} from './settings.ts';
 const {width: WIDTH, height: HEIGHT, first, columns, down} = PALETTE;
 
 /** All the paint on the palette. */
-export interface PaletteState {
+export interface PaletteState extends Mixes {
   thick: Float32Array;
   colour: Float32Array;
-  parts: Float32Array;
   /** the paints that are set out */
   paints: readonly PaintKey[];
 }
@@ -55,8 +54,7 @@ const REACH = 40, // a tap this close to a pile takes from the pile
   LOW = 0.35; // a pile lower than this share of a new one is filled up before paint is taken
 
 const PAINTS_END = first.y + down + REACH; // the two rows of paints end here
-const COUNT = PARTS.length,
-  SHAPES: ReturnType<typeof pileShape>[] = [];
+const SHAPES: ReturnType<typeof pileShape>[] = [];
 
 /* The mixing palette: a second wet surface, with a pile of every paint. Height is the amount of paint. */
 export class Palette {
@@ -116,7 +114,7 @@ export class Palette {
   /** The live paint. Copy it before anything changes it. */
   state(): PaletteState {
     const {thick, colour} = this.surface;
-    return {thick, colour, parts: this.#parts, paints: this.#paints};
+    return {thick, colour, parts: this.#parts, slots: this.surface.slots, paints: this.#paints};
   }
   /** Shows the paint of an earlier visit. If other paints were chosen since, they are set out. */
   load(state: PaletteState) {
@@ -126,13 +124,20 @@ export class Palette {
   }
   #remember() {
     const {thick, colour} = this.surface;
-    this.#before = {thick: thick.slice(), colour: colour.slice(), parts: this.#parts.slice(), paints: this.#paints};
+    this.#before = {
+      thick: thick.slice(),
+      colour: colour.slice(),
+      parts: this.#parts.slice(),
+      slots: this.surface.slots,
+      paints: this.#paints,
+    };
   }
-  #show({thick, colour, parts, paints}: PaletteState) {
+  #show({thick, colour, parts, slots, paints}: PaletteState) {
     this.#arrange(settable(paints));
     this.surface.thick.set(thick);
     this.surface.colour.set(colour);
     this.#parts.set(parts);
+    this.surface.slots = slots;
     this.#addMediums();
     this.touched = true;
     this.surface.redrawAll();
@@ -146,6 +151,7 @@ export class Palette {
     this.surface.thick.fill(0, 0, WIDTH * (PAINTS_END + 1));
     this.surface.mark(0, 0, WIDTH, PAINTS_END + 1);
     this.#arrange(paints);
+    this.surface.admit(paints);
     for (const pile of this.piles) if (pile.y < PAINTS_END) this.#putOut(pile);
   }
   /** Puts out each medium in the place of the paint there, if it has none: a palette from before version 3.0.0. */
@@ -153,7 +159,7 @@ export class Palette {
     for (const pile of this.piles) {
       if (!PALETTE.mediums.includes(pile.key)) continue;
       const found = this.#sum(pile.x, pile.y, REACH);
-      if (found.amount * found.parts[PARTS.indexOf(pile.key)] > LEAST) continue;
+      if (found.amount * shareOf(found, pile.key) > LEAST) continue;
       this.#each(pile.x, pile.y, REACH, p => (this.surface.thick[p] = 0));
       this.#putOut(pile);
     }
@@ -193,7 +199,7 @@ export class Palette {
       spot: [number, number, number] = pile ? [pile.x, pile.y, REACH] : [x, y, SPOT];
     this.#each(...spot, p => (this.surface.thick[p] *= 1 - share));
     this.#changed(spot[0], spot[1]);
-    return {colour: found.colour, parts: found.parts, amount: pile ? load : (load * share * found.amount) / wanted};
+    return {...found, amount: pile ? load : (load * share * found.amount) / wanted};
   }
 
   /** What the paint at one point is mixed from, or null. */
@@ -205,13 +211,13 @@ export class Palette {
   #sum(x: number, y: number, radius: number): PaintLoad {
     const {thick, colour} = this.surface,
       parts = this.#parts,
-      found: PaintLoad = {amount: 0, colour: [0, 0, 0], parts: new Float32Array(COUNT)};
+      found: PaintLoad = {amount: 0, colour: [0, 0, 0], parts: new Float32Array(SLOTS), slots: this.surface.slots};
     this.#each(x, y, radius, p => {
       const t = thick[p];
       if (t < 0.02) return;
       found.amount += t;
       for (let k = 0; k < 3; k++) found.colour[k] += colour[p * 3 + k] * t;
-      for (let k = 0; k < COUNT; k++) found.parts[k] += parts[p * COUNT + k] * t;
+      for (let k = 0; k < SLOTS; k++) found.parts[k] += parts[p * SLOTS + k] * t;
     });
     const total = found.amount || 1;
     found.colour = found.colour.map(v => v / total) as Rgb;
@@ -239,14 +245,15 @@ export class Palette {
       {thick, colour} = this.surface,
       parts = this.#parts,
       own = ABSORPTION[key],
-      ownParts = shares({[key]: 1}),
       shape = (SHAPES[index] ??= pileShape(index));
+    this.surface.admit([key]);
+    const {parts: ownParts} = shares({[key]: 1}, this.surface.slots);
     this.#each(x, y, REACH, (p, dx, dy) => {
       const more = shape(dx, dy);
       if (more <= 0) return;
       const f = more / (thick[p] + more);
       for (let k = 0; k < 3; k++) colour[p * 3 + k] += (own[k] - colour[p * 3 + k]) * f;
-      for (let k = 0; k < COUNT; k++) parts[p * COUNT + k] += (ownParts[k] - parts[p * COUNT + k]) * f;
+      for (let k = 0; k < SLOTS; k++) parts[p * SLOTS + k] += (ownParts[k] - parts[p * SLOTS + k]) * f;
       thick[p] += more;
     });
     this.#changed(x, y);

@@ -1,5 +1,6 @@
 import {CLEAR_MEDIUM, LIQUID, LIQUID_WHITE, MEDIUM, PAINTS, type Mix, type MixKey} from '../data/paints.ts';
 import {keysOf} from '../typed.ts';
+import {CANVAS_KEY, type Mixes, type PartKey} from './slots.ts';
 
 /* Colour is stored as absorption: the square root of K/S, the ratio of light absorbed to light scattered in the
    Kubelka-Munk theory of paint, for red, green and blue. Mixing two paints is a weighted average of it. That behaves
@@ -51,42 +52,11 @@ export const DEPTH = Float32Array.from({length: DEPTH_SIZE + 1}, (_, i) => -Math
 
 export const cssColour = (a: RgbLike) => 'rgb(' + [0, 1, 2].map(i => Math.round(255 * toSrgb(reflection(a[i])))).join(',') + ')';
 
-/** Every paint that a mix can hold, in a fixed order, and paint lifted from the canvas, whose own mix is not recorded. A mix
-    is stored as one share per entry, so the places are fixed: add new entries at the end, whatever the order of PAINTS. See
-    currentParts. */
-export const CANVAS_KEY = 'canvas';
-export type PartKey = MixKey | typeof CANVAS_KEY;
-export const PARTS: PartKey[] = [
-  ...(['white', 'pblue', 'prus', 'black', 'vandyke', 'sienna', 'crimson', 'red', 'indian', 'cad', 'ochre', 'sap', 'pgreen'] as const),
-  LIQUID,
-  CANVAS_KEY,
-  MEDIUM, // since version 3.0.0
-  ...(['ultra', 'bsienna', 'umber', 'magenta', 'cerulean'] as const), // since version 3.4.0
-];
-export const CANVAS_PART = PARTS.indexOf(CANVAS_KEY);
-export const LIQUID_PART = PARTS.indexOf(LIQUID);
-export const MEDIUM_PART = PARTS.indexOf(MEDIUM);
-
-/** Shares for `count` mixes that may have been stored when PARTS had fewer entries. */
-export function currentParts(parts: Float32Array, count: number) {
-  const before = parts.length / count;
-  if (before === PARTS.length) return parts;
-  const out = new Float32Array(count * PARTS.length);
-  for (let i = 0; i < count; i++) out.set(parts.subarray(i * before, (i + 1) * before), i * PARTS.length);
-  return out;
-}
-
-/** {paintKey: parts} as shares that add up to 1, in the order of PARTS. */
-export function shares(parts: Mix) {
-  const out = new Float32Array(PARTS.length);
-  let total = 0;
-  for (const key of keysOf(parts)) total += parts[key]!;
-  for (const key of keysOf(parts)) out[PARTS.indexOf(key)] = parts[key]! / (total || 1);
-  return out;
-}
-
 /** Mean absorption: how strongly one part of a paint darkens or colours a mix. White is near 0, black near 8. */
 export const strength = (a: RgbLike) => (a[0] + a[1] + a[2]) / 3;
+
+/** The order in which equal amounts are named. */
+const ORDER: PartKey[] = [...keysOf(PAINTS), LIQUID, CANVAS_KEY, MEDIUM];
 
 /** One paint in a mix. */
 export interface MixPart<Key = PartKey> {
@@ -99,24 +69,24 @@ export interface MixPart<Key = PartKey> {
 /** What a mix is made of, largest amount first: Amounts add up to 1. `effect` is each
     part's share of the absorption of the mix, so a little of a strong paint can have a large effect.
     @param colour the mix's own absorption, from which the colour of the canvas paint in it follows */
-export function describeMix(parts: Float32Array, colour: ArrayLike<number> & Iterable<number>): MixPart[] {
+export function describeMix({parts, slots}: Mixes, colour: ArrayLike<number> & Iterable<number>): MixPart[] {
   let total = 0;
   for (const v of parts) total += v;
   if (!(total > 0)) return [];
   const rest = [...colour],
     list: MixPart[] = [];
-  PARTS.forEach((key, i) => {
+  slots.forEach((key, i) => {
     const amount = parts[i] / total;
     if (key !== CANVAS_KEY) for (let k = 0; k < 3; k++) rest[k] -= ABSORPTION[key][k] * amount;
-    if (amount > 0.005)
-      list.push({key, amount, effect: 0, colour: key === CANVAS_KEY ? rest.map(v => Math.max(0, v / amount)) : ABSORPTION[key]});
+    if (amount > 0.005) list.push({key, amount, effect: 0, colour: key === CANVAS_KEY ? [] : ABSORPTION[key]});
   });
+  for (const p of list) if (p.key === CANVAS_KEY) p.colour = rest.map(v => Math.max(0, v / p.amount)); // what the other paints leave
   const absorbed = list.reduce((sum, p) => sum + p.amount * strength(p.colour), 0);
   for (const p of list) {
     p.effect = (p.amount * strength(p.colour)) / (absorbed || 1);
     if (p.key === MEDIUM) p.colour = GEL;
   }
-  return list.sort((a, b) => Math.round((b.amount - a.amount) * 1000)); // equal amounts keep their order
+  return list.sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key)).sort((a, b) => Math.round((b.amount - a.amount) * 1000)); // equal amounts keep their order
 }
 
 /** Mixes {paintKey: parts} into one absorption. */

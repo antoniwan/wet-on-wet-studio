@@ -69,7 +69,7 @@ export function BrushSummary({settingsShown, onSettings, closed, onToggle}: Summ
           {words && `This step: ${words}`}
         </p>
       </div>
-      <div id="mix" title={mixInWords({parts: brush.averageParts(), colour: brush.averageColour() ?? [0, 0, 0]})}>
+      <div id="mix" title={mixInWords({...brush.averageParts(), colour: brush.averageColour() ?? [0, 0, 0]})}>
         {target && <CompareView brush={brush} target={target} />}
         <MixView brush={brush} />
       </div>

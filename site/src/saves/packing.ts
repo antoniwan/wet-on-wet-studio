@@ -2,7 +2,7 @@ import {CANVAS, type Size} from '../data/canvas.ts';
 import type {PaintKey} from '../data/paints.ts';
 import {PALETTE} from '../data/palette.ts';
 import {VARNISHES, type VarnishId} from '../data/varnish.ts';
-import {currentParts, enlarge, fromAbsorbance, type DryPaint} from '../engine/index.ts';
+import {enlarge, fromAbsorbance, readMixes, type DryPaint, type Slots} from '../engine/index.ts';
 import type {Pixels, UndoStep} from '../studio/painting.ts';
 import type {PaletteState} from '../studio/palette.ts';
 
@@ -152,7 +152,12 @@ export const plainPixels = ({colour, thick, medium, varnish = null, ...place}: S
 export interface StoredPalette {
   colour: Uint16Array;
   thick: Uint16Array;
-  parts: Uint8Array;
+  /** the shares of each mix. Versions before 3.5.0 cannot read them. They look for `parts`, do not find it, and begin with
+      a new palette */
+  mixes?: Uint8Array;
+  slots?: Slots; // the paints that the shares in `mixes` stand for
+  /** the shares, as those versions stored them */
+  parts?: Uint8Array;
   paints?: readonly PaintKey[]; // missing before version 3.4.0
 }
 function shares(parts: Float32Array) {
@@ -160,15 +165,16 @@ function shares(parts: Float32Array) {
   for (let i = 0; i < parts.length; i++) out[i] = parts[i] * PART_STEPS + 0.5;
   return out;
 }
-export const packPalette = ({colour, thick, parts, paints}: PaletteState): StoredPalette => ({
+export const packPalette = ({colour, thick, parts, slots, paints}: PaletteState): StoredPalette => ({
   colour: steps(colour, COLOUR_STEPS),
   thick: steps(thick, PILE_STEPS),
-  parts: shares(parts),
+  mixes: shares(parts),
+  slots,
   paints,
 });
-export const unpackPalette = ({colour, thick, parts, paints = PALETTE.standard}: StoredPalette): PaletteState => ({
+export const unpackPalette = ({colour, thick, parts, mixes = parts, slots, paints = PALETTE.standard}: StoredPalette): PaletteState => ({
   colour: plain(colour, COLOUR_STEPS),
   thick: plain(thick, PILE_STEPS),
-  parts: currentParts(plain(parts, PART_STEPS), thick.length),
+  ...readMixes(plain(mixes!, PART_STEPS), thick.length, slots),
   paints,
 });
