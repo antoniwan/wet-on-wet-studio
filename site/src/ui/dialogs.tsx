@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {SHORTCUTS} from '../data/keys.ts';
-import {CLEAR_MEDIUM, PAINTS} from '../data/paints.ts';
+import {CLEAR_MEDIUM, IMPASTO_MEDIUM, PAINTS} from '../data/paints.ts';
 import {MOST_PAINTS} from '../data/palette.ts';
 import type {DemoLesson} from '../lessons/demo.ts';
 import {CHANGES, VERSION} from '../data/version.ts';
@@ -48,8 +48,9 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
         <div>
           <dt>Paints</dt>
           <dd>
-            The Paints button below the palette lists all paints. Choose up to {MOST_PAINTS} to set out. With fewer paints, the piles stand
-            further apart. Lesson steps load their mixes also when a paint is not set out.
+            The Paints button below the palette has ready-made palettes and a list of all paints. Choose up to {MOST_PAINTS} paints to set
+            out. Save palette keeps your choice under a name. With fewer paints, the piles stand further apart. Lesson steps load their
+            mixes also when a paint is not set out.
           </dd>
         </div>
         <div>
@@ -97,6 +98,22 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
           </dd>
         </div>
         <div>
+          <dt>Drawing</dt>
+          <dd>
+            {TOOLS.charcoal.name} needs no paint. Use it on a dry canvas: the tip draws lines, and the side covers a wide area. More
+            pressure makes it darker. A clean brush smudges it. Fresh charcoal mixes with the paint that you put on it, so press Dry the
+            paint first to fix the drawing. You can also draw with paint: mix a dark colour with {CLEAR_MEDIUM.name.toLowerCase()} to thin
+            it, and use the {TOOLS.liner.name} or the {TOOLS.fil.name}.
+          </dd>
+        </div>
+        <div>
+          <dt>Toned canvas</dt>
+          <dd>
+            In New canvas, free painting can begin on brown or grey instead of white. On this medium value you can judge light and dark
+            colours from the first stroke. The canvas is dry. To blend paint on it, brush on {CLEAR_MEDIUM.name.toLowerCase()} first.
+          </dd>
+        </div>
+        <div>
           <dt>Drying</dt>
           <dd>
             Dry the paint (the button beside Redo) dries all paint on the canvas. New paint then goes on top and does not mix with it, and
@@ -109,6 +126,14 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
             {CLEAR_MEDIUM.name} makes paint transparent. Dry the painting, mix about four parts of the medium with one part of paint, and
             brush it on: the dry paint shows through, coloured by the glaze. More medium gives a weaker colour. Dry each glaze before the
             next one. On wet paint, a glaze mixes with the paint.
+          </dd>
+        </div>
+        <div>
+          <dt>Impasto</dt>
+          <dd>
+            {IMPASTO_MEDIUM.name} thickens paint, so that strokes stand up and show the marks of the brush or knife. Mix up to equal parts
+            of the medium and paint: the colour stays the same. More medium than paint makes it transparent. Thick strokes show best with
+            gloss varnish.
           </dd>
         </div>
         <div>

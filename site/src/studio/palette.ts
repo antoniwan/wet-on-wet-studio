@@ -42,7 +42,7 @@ function pilesFor(paints: readonly PaintKey[]): Pile[] {
     place = (key: MixKey, row: number, x: number) => ({key, x: Math.round(first.x + x), y: first.y + row * down});
   return [
     ...rows.flatMap((row, r) => row.map((key, i) => place(key, r, i * apart))),
-    ...PALETTE.mediums.map((key, i) => place(key, 2, i * spread(0).apart)),
+    ...PALETTE.mediums.map((key, i) => place(key, 2, i * PALETTE.apart)),
   ];
 }
 

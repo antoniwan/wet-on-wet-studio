@@ -20,6 +20,8 @@ The media query for compact screens is in `css/layout.css`, `css/bench.css` and 
 
 Paintings and New canvas come first, and a line separates them from the buttons for the current canvas (`check_header` in `tests/check.py`). The Paintings button is always there, because it is the way back from a lesson.
 
+**Charcoal** has two parts, Tip and Side, in place of Full, Corner and Edge. Picking it up selects the tip, and the next brush starts with Full. Wash is off, and the palette politely declines it with a message.
+
 **Dry the paint** is beside Redo, because it acts on the whole canvas and is an undo step. It dries everything at once. If nothing is wet, it says so.
 
 **Varnish** is in Save picture, below the picture, because it is the last thing that happens to a painting. Each choice is an undo step and shows at once.
@@ -45,6 +47,7 @@ The button that opens zen mode also closes it and does not move (`stays` in `tes
 `ui/start-screen.tsx` opens on the first visit and from New canvas. It asks for a lesson or free painting, the size and the surface.
 
 - Lessons are drawn for 1200 x 900 (`CANVAS`) and always use it, so the size and the surface can only be chosen for free painting.
+- The brown and the grey canvas are dry, because a coat of liquid white would hide the tone that you just chose.
 - `Painting.start` and `Painting.load` set the size of the canvas.
 - `ratioOf` in `ui/numbers.ts` gives its shape to the style sheets as `--ratio`. Nothing else in `css/` may assume 4:3 for the canvas.
 
@@ -60,10 +63,16 @@ The brush on the screen is not a picture of a brush. It is the brush.
 
 ## Choosing the paints
 
-**Paints**, below the palette, opens `ui/paints-dialog.tsx`: every paint with a swatch, alone and with white, because half of them are nearly black alone.
+**Paints**, below the palette, opens `ui/paints-dialog.tsx`, which has two views:
 
-- Up to 13 can be chosen. Then the others cannot be ticked until one is cleared, and the text above the list says so.
-- "Standard paints" and "Paints of this lesson" tick a whole set. Nothing on the palette changes before "Set out", and Restore palette takes it back until the palette is used.
+- **Palettes** comes first, because seventy tubes are a lot to meet at once: the visitor's own palettes, the paints of the open lesson, and the ready-made ones. A press chooses all paints of a palette.
+- **All paints** is the library, shelf by shelf. Every paint has a swatch, alone and with white, because half of them are nearly black alone.
+
+Some manners:
+
+- What is chosen stands at the bottom in both views, as dots and a number. At 13, the others cannot be ticked until one is cleared.
+- Nothing on the palette changes before "Set out", and Restore palette takes it back until the palette is used.
+- "Save palette" asks for a name in the same place. A name that exists already turns Save into Replace. A deleted palette can be brought back until the dialog closes.
 - A lesson step loads its mix whatever is on the palette. With "Mix it yourself" on, the line below the palette names a paint of the step that is not set out.
 
 The row of buttons below the palette is as wide as the space for the palette, not as wide as the palette, or a small phone would have no room for the words.

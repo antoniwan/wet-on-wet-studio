@@ -88,12 +88,21 @@ Tap it for leaves, foam and clouds. It turns itself at every tap and lands a lit
 
 **Give it:** taps, over a dry layer if you want them crisp. **Keep it away from:** the washing-up.
 
+### 11. The charcoal
+
+*Knows where the mountain goes. Will tell you.*
+
+A stick that needs no paint, never runs out and leaves some of itself on everything. Its tip draws lines, its side lays a tone 1.2 inches wide. It catches on the cloth, so a light touch is grainy and a firm one is dark. Any clean brush smudges it. Dry the canvas, and it holds still.
+
+**Give it:** a dry canvas, brown or grey if you like, before the first paint. **Keep it away from:** the palette, which will not have it, and fresh white, which will turn grey.
+
 ## How to hold them
 
 | You choose | What it does |
 |---|---|
 | **Full** | The whole tool touches |
 | **Corner** | Only one end touches. For clouds, small shapes and tiny amounts of strong paint |
+| **Tip** and **Side** | Charcoal only, in place of the three others. Tip for lines, Side for wide areas |
 | **Edge** | A brush turned to its thin side, for trunks. Knives do not have it: they are already an edge |
 | **Pressure** | How many bristles arrive, and how much they leave. A light touch wakes only the longest ones. Under a knife, it leaves gaps |
 | **Angle** | Left alone, flat brushes, the filbert and the knives turn with your hand. The round, the fan, the liner and the soft blender stay level. The sponge turns at every tap |
@@ -124,6 +133,8 @@ This is what `site/src/data/tools.ts` says, and the file wins if we disagree. Si
 | 9 | No. 5 knife | 46 px | 52 | 320 px | 0.10 | 0.85 | 1.00 | yes |
 | 0 | Natural sponge | 92 px | 1000 parts | 1000 px | 0.30 | 0.30 | by pressure | at every tap |
 
+Charcoal stands outside the table, having no bristles and no load: 60 px long, 7 px thick, turns with the hand.
+
 *Drag* is the share of colour pulled along in one pass, and *lift* the share of wet paint picked up. Pressure changes the share that lands in a tap. The soft blender has one more value, *sway*: its hairs bend up to 8 px aside.
 
 To retune a tool, change its values there before touching the calculations in `engine/brush.ts`, then look at the lesson pictures. The same brush paints everybody's mountains.
@@ -132,16 +143,18 @@ To add a tool, also give it a seat in `TOOL_GROUPS`: the right group, and its pl
 
 ## The paints
 
-Eighteen tubes and a pot:
+Seventy tubes and a pot. The pot is **liquid white**, the slippery coat that makes all of this possible. The tubes stand on eight shelves in **Paints**, below the palette: whites, yellows, oranges and reds, pinks and violets, blues, turquoises and greens, earths, and greys and blacks. `site/src/data/paints.ts` has them all.
 
-Titanium White, Phthalo Blue, Prussian Blue, Midnight Black, Van Dyke Brown, Dark Sienna, Alizarin Crimson, Bright Red, Indian Yellow, Cadmium Yellow, Yellow Ochre, Sap Green, Phthalo Green, Ultramarine Blue, Burnt Sienna, Burnt Umber, Quinacridone Magenta, Cerulean Blue, and **liquid white**, which is the slippery coat that makes all of this possible.
+Thirteen fit on the palette at once. The starter palette is what the lessons use: Titanium White, Cadmium Yellow, Indian Yellow, Yellow Ochre, Bright Red, Alizarin Crimson, Dark Sienna, Sap Green, Phthalo Green, Phthalo Blue, Prussian Blue, Van Dyke Brown and Midnight Black. Nobody is made to choose thirteen from seventy before breakfast, so there are 14 ready-made palettes too, and you can save your own by name.
 
-Thirteen of them fit on the palette at once, so **Paints**, below it, asks which. The first thirteen are set out until you say otherwise, because the lessons use them. The five newcomers wait in the drawer:
+A few worth meeting:
 
 - **Ultramarine Blue** is a warmer blue, on its way to violet, for skies and shadows.
 - **Burnt Sienna** and ultramarine cancel each other out politely. With white, equal parts make a quiet grey.
-- **Burnt Umber** is a plain brown for underpainting.
-- **Quinacridone Magenta** makes the clean purples and pinks that crimson only promises.
+- **Quinacridone Rose** and **Quinacridone Magenta** make the clean purples and pinks that crimson only promises.
 - **Cerulean Blue** is light and mild, for the sky near the horizon.
+- **Zinc White** and **Titanium White** differ a lot on a real canvas and very little here: see "Opaque and transparent are only labels" in [Decisions](DECISIONS.md).
+
+Each tube shows the codes of its usual pigments, such as PB29. They were compared with two makers' charts. The colours are estimates, tuned by eye, and not measured from tubes.
 
 White barely whispers. Yellow Ochre is mild. Nearly all the dark ones shout, and Midnight Black shouts loudest: use Corner, take a little, and then take less than that. Why they win every argument is in [How the paint paints](PAINT.md#why-blue-and-yellow-make-green).

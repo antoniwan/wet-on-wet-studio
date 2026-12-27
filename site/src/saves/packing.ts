@@ -152,13 +152,13 @@ export const plainPixels = ({colour, thick, medium, varnish = null, ...place}: S
 export interface StoredPalette {
   colour: Uint16Array;
   thick: Uint16Array;
-  /** the shares of each mix. Versions before 3.5.0 cannot read them. They look for `parts`, do not find it, and begin with
+  /** the shares of each mix. Versions before 3.7.0 cannot read them. They look for `parts`, do not find it, and begin with
       a new palette */
   mixes?: Uint8Array;
   slots?: Slots; // the paints that the shares in `mixes` stand for
   /** the shares, as those versions stored them */
   parts?: Uint8Array;
-  paints?: readonly PaintKey[]; // missing before version 3.4.0
+  paints?: readonly PaintKey[]; // missing before version 3.6.0
 }
 function shares(parts: Float32Array) {
   const out = new Uint8Array(parts.length); // a loop, because Uint8Array.from is ten times slower

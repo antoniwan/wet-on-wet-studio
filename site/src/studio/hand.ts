@@ -1,7 +1,7 @@
 import type {ToolPart} from '../data/hold.ts';
 import type {Kit} from '../data/lessons/common.ts';
 import {TOOL_GROUPS, TOOLS, type ToolId} from '../data/tools.ts';
-import {Brush, isKnife, type BrushPaint, type PaintSample} from '../engine/index.ts';
+import {Brush, isKnife, isStick, type BrushPaint, type PaintSample} from '../engine/index.ts';
 import {isReadyOnly} from '../lessons/index.ts';
 import {Observable} from '../observable.ts';
 import type {SettingsStore} from './settings.ts';
@@ -68,6 +68,9 @@ export class Hand extends Observable {
 
   pick(tool: ToolId) {
     if (tool !== this.tool) {
+      if (isStick(tool))
+        this.part = 'corner'; // its tip
+      else if (isStick(this.tool)) this.part = 'full';
       this.#lastOf.set(
         TOOL_GROUPS.findIndex(group => group.tools.includes(this.tool)),
         this.tool,

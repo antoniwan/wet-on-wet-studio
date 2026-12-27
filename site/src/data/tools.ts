@@ -12,7 +12,7 @@ export interface Tool {
   spacing: number;
   sway: number;
   follow: boolean;
-  shape: 'flat' | 'oval' | 'fan' | 'knife' | 'sponge';
+  shape: 'flat' | 'oval' | 'fan' | 'knife' | 'sponge' | 'stick';
   dabHits: number;
 }
 
@@ -25,7 +25,8 @@ export interface Tool {
      smear          share of colour dragged per pass
      run            px a full load lasts                 carry      px colour is dragged
      sway           px that soft bristles bend aside at each contact, at random
-     shape          flat, oval, fan, knife or sponge: how the bristles are placed. A sponge has raised parts instead
+     shape          flat, oval, fan, knife or sponge: how the bristles are placed. A sponge has raised parts instead.
+                    A stick has none and needs no paint: it leaves CHARCOAL, so only its width, depth, spacing and follow count
      follow         turns with the hand                  dabHits    share of bristles that land in a tap */
 const ALL = {
   two: {
@@ -198,6 +199,23 @@ const ALL = {
     shape: 'oval',
     dabHits: 1,
   },
+  charcoal: {
+    name: 'Charcoal',
+    width: 60,
+    depth: 7,
+    bristles: 150,
+    radius: 1.2,
+    deposit: 0.1,
+    pickup: 0,
+    smear: 0,
+    run: 1000,
+    carry: 1,
+    spacing: 1.5,
+    sway: 0,
+    follow: true,
+    shape: 'stick',
+    dabHits: 1,
+  },
 } satisfies Record<string, Tool>;
 
 export type ToolId = keyof typeof ALL;
@@ -212,6 +230,13 @@ export const TOOL_GROUPS: {name: string; tools: ToolId[]}[] = [
   {name: 'Line brushes', tools: ['liner']},
   {name: 'Knives', tools: ['k10', 'k5']},
   {name: 'Sponges', tools: ['sponge']},
+  {name: 'Drawing and scratching', tools: ['charcoal']},
 ];
 /** The same order without the groups. */
 export const TOOL_ORDER = TOOL_GROUPS.flatMap(group => group.tools);
+
+/** The mark of a stick of charcoal: a thin film in the wet layer, so that brushes smear it and drying fixes it. */
+export const CHARCOAL = {
+  hex: '#29282a',
+  most: 0.16, // thickness of the film at its darkest. Wet paint thicker than this takes no charcoal
+};

@@ -1,4 +1,4 @@
-import {LIQUID, MEDIUM, PAINTS, type Mix, type MixKey} from '../data/paints.ts';
+import {IMPASTO, LIQUID, MEDIUM, PAINTS, type Mix, type MixKey} from '../data/paints.ts';
 import {keysOf} from '../typed.ts';
 
 /* What paint is mixed from. There are far more paints in the library than are ever in one mix, so a mix does not have a number
@@ -14,10 +14,11 @@ export type Slots = readonly PartKey[];
 /** Shares stored for each mix: room for all that is set out on the palette, and for a few paints left from before. */
 export const SLOTS = 24;
 /** The first slots are the same in every list, because the canvas needs them and has no list. */
-export const FIXED: Slots = [CANVAS_KEY, LIQUID, MEDIUM];
+export const FIXED: Slots = [CANVAS_KEY, LIQUID, MEDIUM, IMPASTO];
 export const CANVAS_PART = FIXED.indexOf(CANVAS_KEY);
 export const LIQUID_PART = FIXED.indexOf(LIQUID);
 export const MEDIUM_PART = FIXED.indexOf(MEDIUM);
+export const IMPASTO_PART = FIXED.indexOf(IMPASTO);
 
 /** The list of every mix that was stored before lists were stored with it: up to version 3.3.1 without the last five.
     Do not change it. */
@@ -26,6 +27,7 @@ export const OLD_SLOTS: Slots = [
   LIQUID,
   CANVAS_KEY,
   MEDIUM,
+  IMPASTO,
   ...(['ultra', 'bsienna', 'umber', 'magenta', 'cerulean'] as const),
 ];
 

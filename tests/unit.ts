@@ -4,10 +4,22 @@ import * as hold from '../site/src/data/hold.ts';
 import * as keys from '../site/src/data/keys.ts';
 import {LESSON_DATA} from '../site/src/data/lessons/index.ts';
 import type {Kit} from '../site/src/data/lessons/common.ts';
-import {CLEAR_MEDIUM, LIQUID, LIQUID_WHITE, MEDIUM, PAINTS, type Mix, type MixKey, type PaintKey} from '../site/src/data/paints.ts';
-import {MOST_PAINTS, PALETTE} from '../site/src/data/palette.ts';
+import {
+  CLEAR_MEDIUM,
+  IMPASTO,
+  IMPASTO_MEDIUM,
+  LIQUID,
+  LIQUID_WHITE,
+  MEDIUM,
+  PAINTS,
+  SHELVES,
+  type Mix,
+  type MixKey,
+  type PaintKey,
+} from '../site/src/data/paints.ts';
+import {MOST_PAINTS, PAINT_SETS, PALETTE, type PaintSet} from '../site/src/data/palette.ts';
 import {SETTINGS} from '../site/src/data/storage.ts';
-import {TOOL_GROUPS, TOOL_ORDER, TOOLS} from '../site/src/data/tools.ts';
+import {CHARCOAL, TOOL_GROUPS, TOOL_ORDER, TOOLS} from '../site/src/data/tools.ts';
 import {VARNISHES, type VarnishId} from '../site/src/data/varnish.ts';
 import {
   ABSORPTION,
@@ -34,7 +46,8 @@ import {demoOps} from '../site/src/lessons/demo.ts';
 import {trace} from '../site/src/ui/guides.ts';
 import {partsOf} from '../site/src/ui/kit-words.ts';
 import {DEMOS, LESSONS} from '../site/src/lessons/index.ts';
-import {Palette} from '../site/src/studio/palette.ts';
+import {Palette, settable} from '../site/src/studio/palette.ts';
+import {SavedPalettes} from '../site/src/studio/saved-palettes.ts';
 import {FOLDERS_FROM, SORT_FROM} from '../site/src/data/paintings.ts';
 import {arrange, plan} from '../site/src/saves/arrange.ts';
 import type {PaintingRecord} from '../site/src/saves/library.ts';
@@ -91,11 +104,20 @@ export const tests = {
       ok(v === null || ['string', 'number', 'boolean'].includes(typeof v), `${path} is a ${typeof v}`);
   },
   'paints, tools, starts and the palette are complete'() {
-    for (const {name, hex} of [...Object.values(PAINTS), LIQUID_WHITE, CLEAR_MEDIUM])
+    for (const {name, hex} of [...Object.values(PAINTS), LIQUID_WHITE, CLEAR_MEDIUM, IMPASTO_MEDIUM])
       ok(name && /^#[0-9a-f]{6}$/.test(hex), `${name}: ${hex}`);
     is(PALETTE.rows.flat().sort(), keysOf(PAINTS).sort(), 'paints on the palette');
     ok(FIXED.length + MOST_PAINTS < SLOTS, 'a mix has no room for all that can be set out');
-    ok(PALETTE.standard.length <= MOST_PAINTS, 'too many paints to begin with');
+    is(SHELVES.flatMap(shelf => shelf.paints).sort(), keysOf(PAINTS).sort(), 'paints in the list');
+    is(new Set(Object.values(PAINTS).map(p => p.name)).size, keysOf(PAINTS).length, 'number of different names of paints');
+    for (const {name, paints} of PAINT_SETS)
+      is(
+        settable(paints),
+        PALETTE.rows.flat().filter(key => paints.includes(key)),
+        name,
+      );
+    for (const {name, paints} of PAINT_SETS) ok(paints.length <= MOST_PAINTS, `${name} has too many paints`);
+    is(new Set(PAINT_SETS.map(set => set.name)).size, PAINT_SETS.length, 'number of different names of palettes');
     const fields = Object.keys(TOOLS.two);
     for (const id of keysOf(TOOLS)) is(Object.keys(TOOLS[id]), fields, `fields of ${id}`);
     is([...TOOL_ORDER].sort(), keysOf(TOOLS).sort(), 'tools in the row');
@@ -260,7 +282,7 @@ export const tests = {
     b.fill({red: 1, white: 1});
     const {slots, parts: now, ...rest} = b.snapshot(),
       n = b.load.length;
-    for (const old of [OLD_SLOTS.indexOf(MEDIUM), OLD_SLOTS.length]) {
+    for (const old of [OLD_SLOTS.indexOf(MEDIUM), OLD_SLOTS.indexOf(IMPASTO), OLD_SLOTS.indexOf(IMPASTO) + 1, OLD_SLOTS.length]) {
       const parts = new Float32Array(n * old);
       for (let i = 0; i < n; i++) slots!.forEach((key, k) => (parts[i * old + OLD_SLOTS.indexOf(key)] = now[i * SLOTS + k]));
       b.wash();
@@ -295,6 +317,48 @@ export const tests = {
     ok(shareOf(found, 'magenta') > 0.95, `share of the paint brought: ${shareOf(found, 'magenta')}`);
     is(b.slots, p.surface.slots, 'paints of the brush and the palette');
     ok(shareOf(p.at(p.piles[0].x, p.piles[0].y)!, 'white') > 0.99, 'the piles are recorded as something else');
+  },
+  'impasto medium makes strokes stand up and keeps the colour, up to equal parts'() {
+    const stroke = (mix: Mix, ground: Mix | null = null) => {
+        reseed(3);
+        const s = new Surface(document.createElement('canvas'), 300, 160, '#ffffff', 0, 2);
+        if (ground) {
+          s.coat(ground, 0.4);
+          s.dryOut();
+        }
+        const b = new Brush('fil');
+        b.fill(mix);
+        const k = new Stroke(s, b);
+        k.to(40, 80, 0.7);
+        k.to(240, 80, 0.7);
+        return s;
+      },
+      height = (s: Surface) => s.thick.reduce((most, t) => Math.max(most, t), 0),
+      volume = (s: Surface) => s.thick.reduce((sum, t) => sum + t, 0),
+      middle = (s: Surface, row = 160) => {
+        const j = (row * s.columns + 280) * 3;
+        return [...s.flat().colour.subarray(j, j + 3)];
+      },
+      plain = stroke({red: 1}),
+      [some, thick] = [stroke({red: 3, impasto: 1}), stroke({red: 1, impasto: 1})];
+    ok(volume(some) > 1.5 * volume(plain) && volume(thick) > 1.3 * volume(some), `paint laid: ${[plain, some, thick].map(volume)}`);
+    // a stroke of plain paint is thin enough to let the canvas through, so compare with the paint itself
+    ok(
+      middle(thick).every((v, k) => Math.abs(v - ABSORPTION.red[k]) < 0.05),
+      `the medium changed the colour: ${middle(thick)}, not ${ABSORPTION.red}`,
+    );
+    ok(!thick.medium, 'equal parts use memory for transparency');
+    ok(height(stroke({red: 1, impasto: 1, medium: 0.1})) <= 65535 / 16000, 'paint is thicker than a saved painting can hold');
+    const ground = {ochre: 1},
+      before = middle(stroke({white: 1}, ground)),
+      clear = stroke({[IMPASTO]: 1}, ground),
+      [alone, around] = [middle(clear), middle(clear, 10)],
+      mostly = middle(stroke({white: 1, impasto: 9}, ground));
+    ok(
+      clear.thick[160 * clear.columns + 280] > 0.5 && alone.every((v, k) => Math.abs(v - around[k]) < 0.02 * around[k]),
+      `the medium alone is not clear: ${alone}, over ${around}`,
+    );
+    ok(mostly[2] > before[2] + 0.2, `a little white in much medium hides as much as white: ${mostly}, ${before}`);
   },
   'varnish changes dark colours in the order matte, satin, gloss, and new paint removes it'() {
     const s = new Surface(document.createElement('canvas'), 120, 120, '#ffffff', 0),
@@ -347,6 +411,53 @@ export const tests = {
     const [brush, soft] = [blurred('two'), blurred('blend')];
     ok(soft.left > 0.03 && soft.right > 0.03, `the edge is still sharp: ${JSON.stringify(soft)}`);
     ok(soft.far < 0.3 * brush.far, `30 px past the edge: ${soft.far} blue, and ${brush.far} with a brush`);
+  },
+  'charcoal catches on the cloth, darkens with pressure, and leaves wet paint alone'() {
+    const drawn = (press: number, part: 'corner' | 'full', coat = 0) => {
+      const s = new Surface(document.createElement('canvas'), 300, 200, '#ffffff', 0),
+        k = new Stroke(s, new Brush('charcoal'), {part});
+      if (coat) s.coat({white: 1}, coat);
+      const before = s.thick.slice();
+      k.to(80, 100, press);
+      k.to(220, 100, press);
+      return s.thick.map((v, i) => v - before[i]);
+    };
+    const sum = (a: Float32Array) => a.reduce((x, v) => x + v, 0),
+      [light, firm, side] = [drawn(0.2, 'corner'), drawn(0.9, 'corner'), drawn(0.2, 'full')];
+    ok(sum(light) > 0 && sum(firm) > 4 * sum(light), `${sum(light)} with light pressure, ${sum(firm)} with more`);
+    ok(sum(side) > 4 * sum(light), `${sum(side)} with the side, ${sum(light)} with the tip`);
+    let bare = 0;
+    for (let x = 100; x < 200; x++) if (light[100 * 300 + x] === 0) bare++;
+    ok(bare > 20 && bare < 95, `${bare} of 100 px on a light line are bare`);
+    ok(Math.max(...firm) <= CHARCOAL.most + 1e-6, 'the film is too thick');
+    is(sum(drawn(1, 'full', 0.3)), 0, 'charcoal on wet paint');
+  },
+  'a clean brush smudges charcoal, but not when it is dry, and charcoal takes no paint'() {
+    const s = new Surface(document.createElement('canvas'), 300, 300, '#ffffff', 0),
+      stick = new Brush('charcoal'),
+      line = (b: Brush, part: 'corner' | 'full', to: [number, number, number, number]) => {
+        const k = new Stroke(s, b, {part});
+        k.to(to[0], to[1], 0.7);
+        k.to(to[2], to[3], 0.7);
+      },
+      below = () => {
+        let sum = 0;
+        for (let y = 162; y < 180; y++) for (let x = 130; x < 170; x++) sum += s.thick[y * 300 + x];
+        return sum;
+      };
+    line(stick, 'full', [50, 150, 250, 150]);
+    s.dryOut();
+    const tone = s.dry;
+    line(new Brush('one'), 'full', [150, 100, 150, 200]);
+    ok(s.dry === tone && !s.wet, 'a brush moved the fixed drawing');
+    s.clear();
+    for (let x = 120; x <= 180; x += 4) line(stick, 'corner', [x, 120, x, 155]);
+    is(below(), 0, 'charcoal below the drawing');
+    line(new Brush('one'), 'full', [150, 100, 150, 200]);
+    ok(below() > 0.2, `${below()} below the drawing after a clean stroke`);
+    stick.add({colour: ABSORPTION.red, ...shares({red: 1})}, 1);
+    stick.wash();
+    ok(!stick.clean && stick.colour[0] === new Brush('charcoal').colour[0], 'the charcoal was washed or loaded');
   },
   'white lightens'() {
     ok(rgb(mix({red: 1, white: 3}))[1] > rgb(ABSORPTION.red)[1], 'white did not lighten red');
@@ -539,6 +650,22 @@ export const tests = {
     next.load(kept);
     is(next.paints, ['white', 'magenta'], 'the choice after loading paint from before it');
     ok(next.surface.thick[mixed] === 2 && shareOf(next.at(next.piles[1].x, next.piles[1].y)!, 'magenta') > 0.99, 'the paint loaded');
+  },
+  'saved palettes are kept by name, and damaged ones are left out'() {
+    const kept = {...SETTINGS},
+      saved = new SavedPalettes({get: key => kept[key], set: (key, value) => void (kept[key] = value)});
+    ok(saved.save({name: 'Sea', paints: ['ultra', 'white']}) && saved.save({name: 'Hills', paints: ['sap']}), 'not saved');
+    saved.save({name: 'Sea', paints: ['cobalt', 'white']});
+    const sea = {name: 'Sea', paints: ['white', 'cobalt']};
+    is(saved.list, [{name: 'Hills', paints: ['sap']}, sea], 'saved palettes');
+    saved.delete('Hills');
+    is(saved.list, [sea], 'after deleting one');
+    kept.palettes = [null, {name: 'No paints'}, {name: 'Sea', paints: ['white', 'no longer sold', 'cobalt']}] as unknown as PaintSet[];
+    is(saved.list, [sea], 'damaged palettes');
+    kept.palettes = {} as unknown as PaintSet[];
+    is(saved.list, [], 'something else in the setting');
+    const blocked = new SavedPalettes({get: key => SETTINGS[key], set: () => {}});
+    ok(!blocked.save(sea as PaintSet), 'says that it is kept when the browser keeps nothing');
   },
   'the added paints mix as their pigments do'() {
     const grey = rgb(mix({ultra: 1, bsienna: 1, white: 8})),
