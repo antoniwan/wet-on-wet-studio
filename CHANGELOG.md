@@ -10,6 +10,12 @@ New:
 - Brush handle, for scratching lines into wet paint, for example for grass, twigs and hair. The canvas or the dry paint shows in the line, and the paint lies beside it. More pressure makes a wider and cleaner line
 - "Cotton rag" and "Brush handle" in Help explain them
 
+## 3.3.1 (2026-12-27)
+
+Repaired:
+
+- The Privacy page now says that the visit counter records your region and city, not only your country, and that it receives the title of the page
+
 ## 3.3.0 (2026-12-27)
 
 Changed:
