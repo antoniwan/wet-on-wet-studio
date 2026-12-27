@@ -366,7 +366,7 @@ def check_paints(b, url):
     def save(name): p.click('#dpaints footer button:first-of-type'); p.page.fill('#dpaints [name="name"]', name); p.page.press('#dpaints [name="name"]', 'Enter'); p.wait(100)
     p.click('#paints'); p.click('#ready-palettes li:has-text("Seascape") button'); p.click('[data-view="paints"]'); clear('payne'); choose('cobgreen', 'peryleneb'); save('  Beach '); assert own() == ['Beach'] and p.page.is_visible('#dpaints'), own()
     p.page.screenshot(path=OUT / 'palettes-dialog.png'); set_out(); beach = out(); assert {'cobgreen', 'peryleneb', 'cobteal'} < set(beach) and 'payne' not in beach, beach
-    p.click('#wash'); p.click('[data-c="cobteal"]'); p.stroke(); p.wait(SETTLE); p.go(); assert out() == beach and p.page.get_attribute('#mix', 'title').startswith('Cobalt Teal 9'), p.page.get_attribute('#mix', 'title')
+    p.click('#wash'); p.click('[data-c="cobteal"]'); p.stroke(); p.wait(SETTLE); p.go(); p.wait(500); assert out() == beach and p.page.get_attribute('#mix', 'title').startswith('Cobalt Teal 9'), p.page.get_attribute('#mix', 'title')
     p.click('#paints'); p.click('#ready-palettes li:has-text("Zorn") button'); save('Beach'); set_out(); assert out() == ['white', 'ochre', 'cadrl', 'liquid', 'ivory', 'medium', 'impasto'], out()
     p.click('#paints'); assert own() == ['Beach']; p.click('#own-palettes .icon-button'); p.wait(100); assert own() == []; p.click('.deleted button'); p.wait(100); assert own() == ['Beach']; p.close()
 

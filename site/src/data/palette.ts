@@ -85,9 +85,9 @@ export const PALETTE = {
       'black',
     ],
   ] as PaintKey[][],
-  /** The third row, two places apart because their names stand beside them. These are always set out. The rest of the space
-      is for mixing. */
-  mediums: [MEDIUM, IMPASTO] as MixKey[],
+  /** The third row, always set out. The mediums stand two places apart because their names stand beside them. The rest of
+      the space is for mixing. */
+  mediums: [MEDIUM, null, IMPASTO] as (MixKey | null)[],
   /** The paints set out until the visitor chooses. Palettes stored before version 3.6.0 have these too. */
   standard: [
     'white',
@@ -104,7 +104,6 @@ export const PALETTE = {
     'vandyke',
     'black',
   ] as PaintKey[],
-  apart: 204, // px from one medium to the next
   first: {x: 54, y: 66}, // the centre of the first pile
   last: 666, // x of the last pile in a full row
   down: 134, // from one row to the next
