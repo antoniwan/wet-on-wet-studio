@@ -372,6 +372,7 @@ export function drawContact(
   const T = brush.tool,
     radius = Math.min(w, h) / 2 - 9,
     k = magnify(T, radius * 1.72);
+  if (radius <= 0) return; // no room
   g.save();
   g.translate(w / 2, h / 2);
   // the ring to turn the brush by

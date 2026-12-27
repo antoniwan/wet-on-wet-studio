@@ -1,8 +1,8 @@
-import {memo, useLayoutEffect, useRef} from 'react';
+import {memo, useLayoutEffect, useRef, type CSSProperties} from 'react';
 import {CANVAS} from '../data/canvas.ts';
 import {ANGLE, PRESSURE, TOOL_PARTS} from '../data/hold.ts';
-import {TOOL_KEYS} from '../data/keys.ts';
-import {TOOL_GROUPS, TOOL_ORDER, TOOLS, type Tool, type ToolId} from '../data/tools.ts';
+import {GROUP_KEYS} from '../data/keys.ts';
+import {TOOL_GROUPS, TOOLS, type Tool, type ToolId} from '../data/tools.ts';
 import {canHold} from '../engine/index.ts';
 import {keysOf} from '../typed.ts';
 import {aimOf, degreesOf, halfTurn} from './aim.ts';
@@ -28,13 +28,13 @@ function facts({width, run, follow, shape, deposit}: Tool) {
 const ToolRow = memo(function ToolRow({tool, onPick}: {tool: ToolId; onPick: (tool: ToolId) => void}) {
   return (
     <div id="tools" role="group" aria-label="Tools">
-      {TOOL_GROUPS.map(({name, tools}) => (
-        <div key={name} role="group" aria-label={name} style={{flexGrow: tools.length}}>
+      {TOOL_GROUPS.map(({name, tools}, group) => (
+        <div key={name} role="group" aria-label={name} style={{'--count': tools.length} as CSSProperties}>
           {tools.map(id => (
             <button
               key={id}
               data-t={id}
-              title={`${TOOLS[id].name} (key ${TOOL_KEYS[TOOL_ORDER.indexOf(id)]}). ${facts(TOOLS[id])}`}
+              title={`${TOOLS[id].name} (key ${GROUP_KEYS[group]}). ${facts(TOOLS[id])}`}
               aria-label={TOOLS[id].name}
               aria-pressed={id === tool}
               onClick={() => onPick(id)}

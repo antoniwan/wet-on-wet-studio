@@ -6,7 +6,7 @@ Twelve tools live in the jar: seven brushes, two knives, a sponge that was told 
 
 Every mark above was made by the real paint engine on dry canvas. The sponge, the soft blender, the rag and the handle arrived after the photograph, and everybody has changed seats since.
 
-They stand in four groups, in the studio and on this page: brushes for backgrounds and blending, brushes for shapes and detail, knives, and the sponge, which is a group of one and at peace with that. In each group the widest stands first. Keys `1` to `9`, and then `0`, pick them from left to right.
+They stand in six groups, in the studio and on this page: brushes for backgrounds and blending, brushes for shapes, brushes for lines, knives, sponge and rag, and scratching. In each group the widest stands first. Keys `1` to `6` pick a group. The same key again takes the next tool in it, and Shift goes back.
 
 ## The residents
 
@@ -132,23 +132,23 @@ This is what `site/src/data/tools.ts` says, and the file wins if we disagree. Si
 | Key | Tool | Width | Bristles | One load lasts | Drag | Lift | Share that lands in a tap | Turns with the hand |
 |---|---|---|---|---|---|---|---|---|
 | 1 | 2-inch background | 100 px | 300 | 950 px | 0.86 | 0.10 | 0.50 | yes |
-| 2 | Soft blender | 80 px | 200 | 500 px | 0.55 | 0.02 | 1.00 | no |
-| 3 | 1-inch landscape | 50 px | 130 | 700 px | 0.70 | 0.10 | 0.50 | yes |
-| 4 | No. 6 fan | 84 px | 110 | 520 px | 0.35 | 0.08 | 0.70 | no |
-| 5 | 1-inch round | 54 px | 150 | 520 px | 0.35 | 0.08 | 0.34 | no |
-| 6 | No. 6 filbert | 24 px | 60 | 420 px | 0.35 | 0.08 | 0.80 | yes |
-| 7 | No. 2 script liner | 4 px | 9 | 700 px | 0.06 | 0.03 | 1.00 | no |
-| 8 | No. 10 knife | 100 px | 110 | 420 px | 0.10 | 0.85 | 1.00 | yes |
-| 9 | No. 5 knife | 46 px | 52 | 320 px | 0.10 | 0.85 | 1.00 | yes |
-| 0 | Natural sponge | 92 px | 1000 parts | 1000 px | 0.30 | 0.30 | by pressure | at every tap |
-|  | Cotton rag | 70 px | 240 points | holds none | 0.25 | 0.96 | by pressure | at every tap |
-|  | Brush handle | 6 px | 1 point | holds none | pushes aside | 0 | 1.00 | no |
+| 1 | Soft blender | 80 px | 200 | 500 px | 0.55 | 0.02 | 1.00 | no |
+| 1 | 1-inch landscape | 50 px | 130 | 700 px | 0.70 | 0.10 | 0.50 | yes |
+| 2 | No. 6 fan | 84 px | 110 | 520 px | 0.35 | 0.08 | 0.70 | no |
+| 2 | 1-inch round | 54 px | 150 | 520 px | 0.35 | 0.08 | 0.34 | no |
+| 2 | No. 6 filbert | 24 px | 60 | 420 px | 0.35 | 0.08 | 0.80 | yes |
+| 3 | No. 2 script liner | 4 px | 9 | 700 px | 0.06 | 0.03 | 1.00 | no |
+| 4 | No. 10 knife | 100 px | 110 | 420 px | 0.10 | 0.85 | 1.00 | yes |
+| 4 | No. 5 knife | 46 px | 52 | 320 px | 0.10 | 0.85 | 1.00 | yes |
+| 5 | Natural sponge | 92 px | 1000 parts | 1000 px | 0.30 | 0.30 | by pressure | at every tap |
+| 5 | Cotton rag | 70 px | 240 points | holds none | 0.25 | 0.96 | by pressure | at every tap |
+| 6 | Brush handle | 6 px | 1 point | holds none | pushes aside | 0 | 1.00 | no |
 
 *Drag* is the share of colour pulled along in one pass, and *lift* the share of wet paint picked up. Pressure changes the share that lands in a tap. The soft blender has one more value, *sway*: its hairs bend up to 8 px aside.
 
 To retune a tool, change its values there before touching the calculations in `engine/brush.ts`, then look at the lesson pictures. The same brush paints everybody's mountains.
 
-To add a tool, also give it a seat in `TOOL_GROUPS`: the right group, and its place by width. The tests check, so nobody gets to stand at the end just because they arrived last. The keys follow the row, so its neighbours may move up one: say so in the changelog. There are ten keys and ten tools, so an eleventh needs a new idea for its key.
+To add a tool, also give it a seat in `TOOL_GROUPS`: the right group, and its place by width. The tests check, so nobody gets to stand at the end just because they arrived last. A key belongs to a group and not to a tool, so nobody's key moves when the family grows.
 
 ## The paints
 
