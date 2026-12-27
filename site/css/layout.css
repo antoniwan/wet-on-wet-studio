@@ -63,8 +63,8 @@ header .divider {
   aspect-ratio: var(--ratio);
   background: var(--canvas);
   box-shadow:
-    0 2px 4px #0003,
-    0 14px 34px #0003;
+    0 0 0 1px #0000001f,
+    0 1px 3px #0003;
 }
 #frame canvas,
 #board canvas {
@@ -170,7 +170,6 @@ header .divider {
     gap: 4px;
     margin: 0 -12px -8px;
     padding: 6px 12px;
-    background: #ebebe9;
   }
   #app {
     padding: 0 12px 8px;
@@ -225,7 +224,6 @@ header .divider {
     left: 12px;
     margin: 0;
     padding: 0;
-    background: none;
   }
   #views .button {
     gap: 6px;

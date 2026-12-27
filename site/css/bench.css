@@ -1,21 +1,7 @@
-/* The brush in use, its settings and the palette. The grey behind the brush is mid grey, so that both white and dark
-   paint show against it. */
-#hand,
-#set,
-#partrow {
-  background: var(--grey);
-  color: #fff;
-  --ink: #fff;
-  --hover: #ffffff1f;
-  --selected: var(--main);
-  --on: #a9d3f6;
-  --warn: #ffd98f;
-  --no-paint: repeating-linear-gradient(45deg, #3a3a3f 0 5px, #2b2b2f 5px 10px);
-}
+/* The brush in use, its settings and the palette. They lie on the background of the page, without a box around them. */
 #hand {
   grid-area: hand;
-  border-radius: 0 10px 10px 0;
-  padding: 12px 14px 8px 4px;
+  padding: 6px 0 4px 8px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -31,14 +17,14 @@
   height: 9px;
   margin: 5px 0 4px;
   border-radius: 5px;
-  background: #00000059;
+  background: #00000026;
   overflow: hidden;
 }
 .meter i {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #fbfaf6;
+  background: var(--ink);
 }
 #heldt {
   font-size: 15px;
@@ -69,6 +55,13 @@
 }
 .compare span {
   background: var(--no-paint);
+  border-block: 1px solid var(--paint-edge);
+}
+.compare span:first-child {
+  border-left: 1px solid var(--paint-edge);
+}
+.compare span:nth-child(2) {
+  border-right: 1px solid var(--paint-edge);
 }
 .compare small {
   font-size: 12px;
@@ -96,7 +89,11 @@
   width: 100%;
   height: 54px;
   display: block;
-  border-bottom: 2px solid #e9e7e2;
+  border-bottom: 1px solid var(--ink);
+}
+.mounds path {
+  stroke: var(--paint-edge);
+  vector-effect: non-scaling-stroke;
 }
 .mounds span {
   text-align: center;
@@ -126,8 +123,11 @@
 .effect div {
   flex: 1;
   display: flex;
-  height: 8px;
-  border-radius: 4px;
+  gap: 1px;
+  height: 12px;
+  border: 1px solid var(--paint-edge);
+  border-radius: 6px;
+  background: var(--paint-edge);
   overflow: hidden;
 }
 #care {
@@ -166,8 +166,7 @@
 #set {
   grid-area: set;
   position: relative;
-  border-radius: 10px 0 0 10px;
-  padding: 8px 6px 50px 8px;
+  padding: 4px 6px 50px 0;
   display: grid;
   /* the row must not grow with the drawings, or they keep their size when the window gets smaller */
   grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
@@ -208,8 +207,7 @@
 #partrow {
   grid-area: set;
   align-self: end;
-  border-radius: 0 0 0 10px;
-  padding-bottom: 6px;
+  padding-bottom: 2px;
   justify-content: center;
   z-index: 1;
 }
@@ -217,9 +215,6 @@
 .segments {
   display: flex;
   gap: 2px;
-  padding: 3px;
-  border-radius: 9px;
-  background: #00000038;
 }
 .segments button {
   min-height: 34px;
@@ -312,8 +307,7 @@
 
 @media (max-width: 940px), (max-height: 520px) {
   #hand {
-    border-radius: 10px;
-    padding: 4px 4px 4px 0;
+    padding: 4px 0;
     flex-direction: row;
     align-items: center;
     gap: 6px;
@@ -413,13 +407,10 @@
     padding-top: 4px;
   }
   #set {
-    border-radius: 10px 10px 0 0;
-    padding: 4px 8px 0;
+    padding: 4px 0 0;
   }
   #partrow {
     align-self: auto;
-    margin-top: -4px;
-    border-radius: 0 0 10px 10px;
   }
 }
 /* laptops with a low window */
@@ -440,7 +431,7 @@
     height: 24px;
   }
   #hand {
-    padding-top: 8px;
+    padding-top: 2px;
     gap: 2px;
   }
   #heldn {

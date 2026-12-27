@@ -2,6 +2,13 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
+## 1.4.0 (2026-12-27)
+
+Changed:
+
+- The studio has one solid background. The brush, the lesson and the buttons have no boxes around them, and the canvas and the palette are the only objects on it
+- Paint of every colour shows clearly on the brush, in the contact area, in the amounts of each paint and in "Effect on colour": it has a thin dark edge
+
 ## 1.3.0 (2026-12-26)
 
 New:
