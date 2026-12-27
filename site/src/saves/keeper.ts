@@ -4,6 +4,7 @@ import type {Course} from '../studio/course.ts';
 import type {Painting, Pixels} from '../studio/painting.ts';
 import type {Say, SettingsStore} from '../studio/settings.ts';
 import type {PaintingKeeper} from '../studio/studio.ts';
+import {knownVarnish} from './packing.ts';
 import {sizeOf, type Library, type PaintingRecord} from './library.ts';
 
 const SAVE_AFTER = 900; // ms of quiet before an autosave
@@ -138,7 +139,7 @@ export class Keeper extends Observable implements PaintingKeeper {
     if (!this.ready) return false;
     this.#dirty = false;
     const {painting} = this,
-      {colour, thick, medium, dry, ground} = painting.settled,
+      {colour, thick, medium, dry, varnish, ground} = painting.settled,
       {width, height} = painting.surface;
     const seen = this.#seen;
     let record: PaintingRecord = {
@@ -147,6 +148,7 @@ export class Keeper extends Observable implements PaintingKeeper {
       ...this.#place,
       updated: Date.now(),
       ground,
+      varnish,
       width,
       height,
       blank: !painting.touched,
@@ -301,7 +303,9 @@ export class Keeper extends Observable implements PaintingKeeper {
       size = sizeOf(record);
     if (!pixels) throw new Error('This painting could not be read');
     if (!still()) return false;
-    this.withoutSaving(() => this.painting.load({...pixels, ...size, ground: record.ground, touched: !record.blank}));
+    this.withoutSaving(() =>
+      this.painting.load({...pixels, ...size, ground: record.ground, varnish: knownVarnish(record.varnish), touched: !record.blank}),
+    );
     this.#continueFrom(record);
     this.#addPicture(record, pixels).catch(e => console.error(e));
     return true;

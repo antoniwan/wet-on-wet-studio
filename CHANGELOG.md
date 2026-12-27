@@ -2,12 +2,24 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
-## 3.2.0 (2026-12-27)
+## 3.3.0 (2026-12-27)
 
 Changed:
 
 - The tools are in four groups with a line between them: brushes for backgrounds and blending, brushes for shapes and detail, knives, and the sponge. In each group, the widest tool is first. The list of tools on a printed lesson has the same order
 - The number keys follow the new order, from left to right: 1 2-inch background, 2 soft blender, 3 1-inch landscape, 4 fan, 5 1-inch round, 6 filbert, 7 script liner, 8 No. 10 knife, 9 No. 5 knife, 0 sponge
+
+## 3.2.0 (2026-12-27)
+
+New:
+
+- Varnish for a finished painting, in Save picture: matte, satin or gloss. Gloss makes dark colours deeper and highlights brighter, matte takes the highlights away, and satin is in between. The canvas, the saved picture and the Paintings screen all show it
+- Varnish dries wet paint first. New paint removes the varnish, and Undo brings it back
+- "Varnish" in Help explains it
+
+Saved paintings:
+
+- Every older painting opens as before, without varnish
 
 ## 3.1.0 (2026-12-27)
 

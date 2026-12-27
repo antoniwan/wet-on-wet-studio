@@ -203,7 +203,7 @@ def check_painting(b, url):
     # the X, Escape and a press outside close a dialog. Selecting its text and letting go outside does not
     shown = lambda: p.page.is_visible('#dshot'); m = p.page.mouse
     p.click('#save'); p.page.wait_for_selector('#dshot[open]'); assert p.js("document.activeElement.id") == 'dshot-title', 'the title has not got the focus'
-    box = p.page.locator('#dshot .note').bounding_box(); m.move(box['x'] + 5, box['y'] + 8); m.down(); m.move(20, 400, steps=4); m.up(); assert shown(), 'selecting text closed the dialog'
+    box = p.page.locator('#varnish-note').bounding_box(); m.move(box['x'] + 5, box['y'] + 8); m.down(); m.move(20, 400, steps=4); m.up(); assert shown(), 'selecting text closed the dialog'
     m.click(20, 400); assert not shown(), 'a press outside did not close the dialog'
     p.click('#save'); p.page.keyboard.press('Escape'); p.wait(50); assert not shown(), 'Escape did not close the dialog'
     p.click('#save'); p.click('#dshot [aria-label="Close"]'); assert not shown() and p.pixels() == after, 'closing a dialog changed the painting'
@@ -252,6 +252,22 @@ def check_drying(b, url):
     p.click('#redo'); assert p.pixels() == dry, 'redo did not dry it'
     p.click('#undo'); wipe(); assert p.pixels() != wet, 'the paint is not wet after undo'
     p.close()
+
+
+def check_varnish(b, url):
+    """Varnish dries the painting and changes how it looks, also after a reload. New paint removes it, and Undo brings it back."""
+    p = Page(b, url); m = p.page.mouse; p.dip('one', 'pblue'); p.stroke(); wet = p.pixels()
+    def finish(kind): p.click('#save'); p.page.wait_for_selector('#dshot[open]'); p.click(f'[data-v="{kind}"]'); p.wait(300)
+    on = lambda: p.page.get_attribute('#varnish [aria-pressed="true"]', 'data-v')
+    p.click('#save'); p.page.wait_for_selector('#dshot[open]'); assert on() == 'none'; plain = p.page.get_attribute('#shot', 'src')
+    p.click('[data-v="gloss"]'); p.wait(300); assert on() == 'gloss' and p.page.get_attribute('#shot', 'src') != plain and p.page.get_attribute('#download', 'href') == p.page.get_attribute('#shot', 'src'), 'the picture to download has no varnish'
+    p.page.screenshot(path=OUT / 'varnish.png'); p.page.keyboard.press('Escape'); gloss = p.pixels(); assert sum(gloss) < sum(wet), 'gloss did not deepen the paint'
+    finish('matte'); p.page.keyboard.press('Escape'); matte = p.pixels(); assert sum(matte) != sum(gloss) and matte != gloss
+    p.wait(SETTLE + 1500); p.go(); assert p.pixels() == matte and p.js(RECORDS)[0]['varnish'] == 'matte', 'the varnish was not kept'
+    p.click('#undo'); assert p.pixels() == gloss, 'undo after a reload did not bring the other varnish back'
+    p.dip('one', 'red'); p.stroke(400); p.click('#save'); p.page.wait_for_selector('#dshot[open]'); assert on() == 'none', 'new paint did not remove the varnish'; p.page.keyboard.press('Escape')
+    p.click('#undo'); assert p.pixels() == gloss, 'undo did not bring the varnish back'
+    p.click('#undo'); assert p.pixels() == wet, 'undo did not make the paint wet again'; p.close()
 
 
 def check_glaze(b, url):
@@ -861,7 +877,7 @@ def run_checks(source):
     check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
         lessons = [pool.submit(paint_lesson, source, i) for i in range(len(list((ROOT / 'site/src/lessons/demos').glob('*.ts'))))]
-        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_drying, check_glaze, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_feedback), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
+        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_drying, check_varnish, check_glaze, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_feedback), pool.submit(group, check_recovery, check_mix_room), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
         grids = {}
         for f in lessons: grid, times = f.result(); grids |= grid; print('\n'.join(times))
         if '--accept' in sys.argv: GOLDEN.write_text(json.dumps(grids, separators=(',', ':')) + '\n'); print('recorded a new reference')

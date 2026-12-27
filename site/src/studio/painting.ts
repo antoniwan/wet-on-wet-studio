@@ -1,4 +1,5 @@
 import {CANVAS, STARTS, type Size, type StartKey} from '../data/canvas.ts';
+import type {VarnishId} from '../data/varnish.ts';
 import {Surface, type DryPaint} from '../engine/index.ts';
 import {Observable} from '../observable.ts';
 import type {Held} from './hand.ts';
@@ -19,10 +20,11 @@ interface Area {
   w: number;
   h: number;
 }
-/** The paint and the canvas colour under one stroke, as they were on the other side of it. */
+/** The paint, the varnish and the canvas colour under one stroke, as they were on the other side of it. */
 export interface UndoStep extends Area, Pixels {
   key: string; // names what the step holds now, which changes when it is undone or redone
   ground: string;
+  varnish: VarnishId | null;
   held: Held | null;
 }
 
@@ -35,7 +37,7 @@ const newKey = () => Date.now().toString(36) + Math.random().toString(36).slice(
    undo step needs only the rectangle its stroke touched. */
 export class Painting extends Observable {
   readonly surface: Surface;
-  settled: Pixels & {ground: string};
+  settled: Pixels & {ground: string; varnish: VarnishId | null};
   ground = CANVAS.ground;
   /** Runs after another painting, or a new one, has taken the place of this one. */
   onReplace = () => {};
@@ -52,6 +54,7 @@ export class Painting extends Observable {
       medium: null,
       ground: this.ground,
       dry: null,
+      varnish: null,
     };
   }
 
@@ -80,6 +83,17 @@ export class Painting extends Observable {
     S.span = [0, 0, S.columns, S.rows];
     this.commit();
     return true;
+  }
+
+  /** Puts varnish on, or takes it off with null, as one undo step. Wet paint is dried first. */
+  setVarnish(varnish: VarnishId | null) {
+    const S = this.surface;
+    if (varnish && S.wet) {
+      S.dryOut();
+      S.span = [0, 0, S.columns, S.rows];
+    }
+    S.varnish = varnish;
+    this.commit();
   }
 
   /** The canvas as a data URL. Not toBlob: it can stall here. */
@@ -119,13 +133,24 @@ export class Painting extends Observable {
   }
 
   /** Replaces everything with saved pixels, also with an empty history. */
-  load({colour, thick, medium, dry, ground, touched, width, height}: Pixels & Size & {ground: string; touched: boolean}) {
+  load({
+    colour,
+    thick,
+    medium,
+    dry,
+    varnish,
+    ground,
+    touched,
+    width,
+    height,
+  }: Pixels & Size & {ground: string; varnish: VarnishId | null; touched: boolean}) {
     this.surface.resize(width, height);
     this.#setGround(ground);
     this.surface.dry = dry;
     this.surface.colour.set(colour);
     this.surface.thick.set(thick);
     this.surface.medium = medium && medium.slice();
+    this.surface.varnish = this.surface.wet ? null : varnish; // versions before 3.2.0 leave it on when they paint
     this.#settleAll(touched);
   }
 
@@ -146,7 +171,7 @@ export class Painting extends Observable {
     const S = this.surface,
       box = S.span;
     S.span = null;
-    if (!box && this.settled.ground === this.ground && this.settled.dry === S.dry) return;
+    if (!box && this.settled.ground === this.ground && this.settled.dry === S.dry && this.settled.varnish === S.varnish) return;
     const [x0, y0, x1, y1] = box || [0, 0, 1, 1],
       w = x1 - x0,
       h = y1 - y0;
@@ -161,6 +186,7 @@ export class Painting extends Observable {
       medium: this.settled.medium && new Float32Array(w * h),
       ground: this.settled.ground,
       dry: this.settled.dry,
+      varnish: this.settled.varnish,
       held,
     };
     this.#eachRow(step, (from, to, at) => {
@@ -171,6 +197,7 @@ export class Painting extends Observable {
     });
     this.settled.ground = this.ground;
     this.settled.dry = S.dry;
+    this.settled.varnish = S.varnish;
     this.#undo.push(step);
     this.#redo.length = 0;
     let bytes = this.#undo.reduce((sum, s) => sum + bytesOf(s), 0);
@@ -193,6 +220,7 @@ export class Painting extends Observable {
       this.#setMedium(this.settled.medium, from, from, to);
     });
     S.dry = this.settled.dry;
+    S.varnish = this.settled.varnish;
     S.redraw([x0, y0, x1, y1]);
     S.span = null;
   }
@@ -230,6 +258,9 @@ export class Painting extends Observable {
     S.dry = step.dry;
     step.dry = this.settled.dry;
     this.settled.dry = S.dry;
+    S.varnish = step.varnish;
+    step.varnish = this.settled.varnish;
+    this.settled.varnish = S.varnish;
     step.key = newKey();
     S.redraw([x0, y0, x0 + w, y0 + h]);
     S.span = null;
@@ -268,6 +299,7 @@ export class Painting extends Observable {
     this.settled.medium = this.surface.medium && this.surface.medium.slice();
     this.settled.ground = this.ground;
     this.settled.dry = this.surface.dry;
+    this.settled.varnish = this.surface.varnish;
     this.surface.span = null;
     this.#undo.length = this.#redo.length = 0;
     this.touched = touched;

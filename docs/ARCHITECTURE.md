@@ -137,7 +137,7 @@ IndexedDB `wow-studio`, version 2:
 
 | Store | Key | Value |
 |---|---|---|
-| `paintings` | `id` | `{id, name, folder, lesson, step, reached, created, updated, ground, blank, width, height}`. Without `width` and `height`, the painting is 1200 x 900. `reached` is how many steps of the lesson were painted; older ones do not have it |
+| `paintings` | `id` | `{id, name, folder, lesson, step, reached, created, updated, ground, blank, varnish, width, height}`. Without `width` and `height`, the painting is 1200 x 900. `reached` is how many steps of the lesson were painted; older ones do not have it. `varnish` is `matte`, `satin`, `gloss` or null, and is missing before 3.2.0 |
 | `pixels` | painting id | `{colour, thick, format, density}` as Uint16Array (35 MB for the standard size), or the same with `packed: true`, gzipped (about 22 MB for a finished lesson). Older ones have Float32Array values and no `density`. If there is dry paint, all of this is one level down: `{packed: true, onDry: {...}}`. If there is clear medium in the wet paint, it is `{packed: true, glazed: {..., medium}, hasDry}` instead, with `medium` as Uint16Array |
 | `pixels` | painting id and `.dry` | The dry paint, `{colour, height}` as Uint16Array (35 MB for the standard size), or gzipped with `packed: true`. Missing if nothing is dry |
 | `pictures` | painting id | Full-size JPEG data URL for the Paintings screen |
@@ -162,6 +162,7 @@ localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself)
 - `onDry` is a locked door for versions before 2.0.0. They find no paint where they look, say that the painting could not be read, and leave it alone. They still open every painting without dry paint. The `packed: true` beside it stops them from packing it, which would write over the paint. That is why the database is still version 2.
 - `glazed` is the same door with another lock, for versions before 3.0.0, which would show a glaze as opaque paint. A painting whose glazes are all dry has no wet medium, so it is stored as `onDry`.
 - Since 3.1.0 the brushes in `wow-session` are stored as `holding`, and `hand` from older versions is still read. The older versions showed an empty page when the stored brush was a tool they had never met. Now they find nothing, shrug, and start with clean brushes and no undo steps. From 3.1.0 on, a strange tool is skipped.
+- A version before 3.2.0 shows a varnished painting without varnish, and leaves the varnish in the record when it paints on it. So varnish on a painting with wet paint is ignored when it is opened.
 - Brushes and the palette in `wow-session` that were stored before clear medium existed are widened when read. Such a palette gets a pile of medium, in place of whatever was mixed at that spot.
 - Version 1 held one painting in store `s`, key `cv`. The upgrade in `database.ts` moves it in as the first painting, in one transaction.
 - `Keeper` saves 0.9 s after the last change, when the page is hidden, and before switching. If a save fails, it shows a message and does not switch. If a painting cannot be opened, the one on the canvas stays open.

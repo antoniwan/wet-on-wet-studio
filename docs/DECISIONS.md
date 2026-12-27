@@ -88,6 +88,7 @@ It all happened very quickly. The short version, up to 2026-12-26:
 16. **Paint that dries, and a natural sponge**, first as a prototype. The owner asked about sponges, varnish and drying a layer, then said "grow it", then "Build it".
 17. **Clear medium for glazes**, the next part of that plan.
 18. **A soft blender**, the part after that. It sits last, on key 0, so that nobody's keys moved.
-19. **Tools in groups**, at the owner's request: always in a logical order, also when new ones arrive. Everybody's keys moved, except the one of the 2-inch brush. See the entry above for how long that promise lasted.
+19. **Varnish**, the last part. It lives in Save picture and not in the header, because it belongs to the end of a painting and the header of a phone has no room left. It is a finish over the picture and not a layer of paint, so new paint simply removes it.
+20. **Tools in groups**, at the owner's request: always in a logical order, also when new ones arrive. Everybody's keys moved, except the one of the 2-inch brush. See entry 18 for how long that promise lasted.
 
 From version 1.0.0 on, [CHANGELOG.md](../CHANGELOG.md) tells the story.

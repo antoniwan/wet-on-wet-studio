@@ -25,8 +25,8 @@ window.claude?.use?.('downloads').then(
   () => {},
 );
 
-/** The painting as a PNG for the visitor to download, or null if the host has taken care of it. */
-export async function savePicture({painting, keeper, course}: Studio<Keeper>): Promise<Picture | null> {
+/** The painting as a PNG. */
+export function pictureOf({painting, keeper, course}: Studio<Keeper>): Picture {
   const url = painting.picture('image/png'),
     {columns: width, rows: height} = painting.surface,
     filename =
@@ -35,6 +35,13 @@ export async function savePicture({painting, keeper, course}: Studio<Keeper>): P
         .trim()
         .replace(/\s+/g, '-')
         .toLowerCase() + '.png';
+  return {url, filename, width, height};
+}
+
+/** The same for the visitor to download, or null if the host has taken care of it. */
+export async function savePicture(studio: Studio<Keeper>): Promise<Picture | null> {
+  const picture = pictureOf(studio),
+    {url, filename} = picture;
   if (host) {
     const bytes = Uint8Array.from(atob(url.split(',')[1]), c => c.charCodeAt(0));
     try {
@@ -45,5 +52,5 @@ export async function savePicture({painting, keeper, course}: Studio<Keeper>): P
       if (/declin|cancel|denied/i.test((code || '') + (message || ''))) return null;
     }
   }
-  return {url, filename, width, height};
+  return picture;
 }

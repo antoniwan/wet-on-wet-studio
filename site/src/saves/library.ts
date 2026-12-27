@@ -1,6 +1,7 @@
 import {DATABASE} from '../data/storage.ts';
 import {CANVAS, type Size} from '../data/canvas.ts';
 import {finished, openDatabase, result, STORES} from './database.ts';
+import type {VarnishId} from '../data/varnish.ts';
 import type {DryPaint} from '../engine/index.ts';
 import type {Pixels} from '../studio/painting.ts';
 import {pack, packDry, toStore, unpack, type StoredDry, type StoredPixels} from './packing.ts';
@@ -25,6 +26,8 @@ export interface PaintingRecord {
   updated: number;
   ground: string;
   blank: boolean;
+  /** Missing on paintings from before there was varnish. */
+  varnish?: VarnishId | null;
   /** px. Missing on paintings from before sizes could be chosen. */
   width?: number;
   height?: number;
