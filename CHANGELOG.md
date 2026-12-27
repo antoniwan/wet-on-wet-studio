@@ -2,6 +2,13 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
+## 3.4.0 (2026-12-27)
+
+New:
+
+- Every icon and tool shows a label as soon as the pointer is on it: its name, what it does and its key. The keyboard focus shows it too. A tap with a finger does not
+- Guides, Finished step, Wash, Reload, Mix it yourself and Reset palette now say what they do in their label
+
 ## 3.3.1 (2026-12-27)
 
 Repaired:

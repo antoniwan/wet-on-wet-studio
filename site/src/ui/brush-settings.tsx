@@ -32,8 +32,9 @@ const ToolRow = memo(function ToolRow({tool, onPick}: {tool: ToolId; onPick: (to
             <button
               key={id}
               data-t={id}
-              title={`${TOOLS[id].name} (key ${TOOL_KEYS[TOOL_ORDER.indexOf(id)]}). ${facts(TOOLS[id])}`}
               aria-label={TOOLS[id].name}
+              aria-description={facts(TOOLS[id])}
+              aria-keyshortcuts={TOOL_KEYS[TOOL_ORDER.indexOf(id)]}
               aria-pressed={id === tool}
               onClick={() => onPick(id)}
             >

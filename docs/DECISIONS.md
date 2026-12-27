@@ -60,6 +60,11 @@ Every odd thing in this studio has a reason. Some of the reasons are even good. 
 - **MIT license, credited to antoniwan.** The owner's choice.
 - **The documents are whimsical, the studio is not.** The owner asked for both (2026-12-26 and 2026-12-25). The interface, the lessons and the pages in `site/` keep to plain technical language.
 
+## Why the labels are not `title`
+
+- **`title` is the most native label there is, and it makes you wait** about half a second or more. No browser lets a page change that. The owner asked for labels as quick and as native as possible (2026-12-27), so the page only says when, and the browser's own popover and anchor positioning do the where.
+- **The newer `interestfor` attribute was left on the shelf.** It opens a popover on hover without any script, but it needs one popover for every button, and we did not count on it in Safari and Firefox.
+
 ## Things we left out on purpose
 
 After the review: colour matching as a separate exercise, a reference photo, strokes without holding the button, a small mirrored view, notes per painting, and the mouse wheel for pressure (a touchpad would change it by accident).
