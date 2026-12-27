@@ -1,5 +1,5 @@
 import {useLayoutEffect, useRef} from 'react';
-import type {Brush} from '../engine/index.ts';
+import {isStick, type Brush} from '../engine/index.ts';
 import {aimOf} from './aim.ts';
 import {drawBrush, prepare} from './brush-drawing.ts';
 import {Button, IconButton} from './components/button.tsx';
@@ -14,6 +14,7 @@ const NEARLY_EMPTY = 0.2,
   THINNED = 0.35;
 
 function stateOf(brush: Brush) {
+  if (isStick(brush.id)) return 'Needs no paint';
   if (brush.clean) return 'Clean';
   const level = brush.level();
   const amount = percent(Math.min(1, level));
@@ -41,6 +42,7 @@ export function BrushSummary({settingsShown, onSettings, closed, onToggle}: Summ
 
   const now = studio.inUse,
     {brush} = now,
+    stick = isStick(brush.id),
     target = player.playing ? null : hand.target,
     {words, anyOff} = aimOf(studio);
   useLayoutEffect(() => {
@@ -61,9 +63,11 @@ export function BrushSummary({settingsShown, onSettings, closed, onToggle}: Summ
       />
       <div id="held">
         <h2 id="heldn">{brush.tool.name}</h2>
-        <div className="meter" aria-hidden="true">
-          <i style={{width: percent(Math.min(1, brush.level()))}} />
-        </div>
+        {!stick && (
+          <div className="meter" aria-hidden="true">
+            <i style={{width: percent(Math.min(1, brush.level()))}} />
+          </div>
+        )}
         <p id="heldt">{stateOf(brush)}</p>
         <p id="aim" className={anyOff ? 'off' : ''}>
           {words && `This step: ${words}`}
@@ -73,10 +77,10 @@ export function BrushSummary({settingsShown, onSettings, closed, onToggle}: Summ
         id="mix"
         role="group"
         aria-label="Paint on the brush"
-        aria-description={mixInWords({parts: brush.averageParts(), colour: brush.averageColour() ?? [0, 0, 0]})}
+        aria-description={stick ? undefined : mixInWords({parts: brush.averageParts(), colour: brush.averageColour() ?? [0, 0, 0]})}
       >
         {target && <CompareView brush={brush} target={target} />}
-        <MixView brush={brush} />
+        {!stick && <MixView brush={brush} />}
       </div>
       <div id="care">
         <Button
@@ -85,6 +89,7 @@ export function BrushSummary({settingsShown, onSettings, closed, onToggle}: Summ
           icon="wash"
           aria-description="Remove all paint from the brush"
           aria-keyshortcuts="W"
+          disabled={stick}
           onClick={() => studio.wash()}
         >
           Wash

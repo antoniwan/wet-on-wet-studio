@@ -1,9 +1,9 @@
-import {memo, useLayoutEffect, useRef} from 'react';
+import {memo, useLayoutEffect, useRef, type CSSProperties} from 'react';
 import {CANVAS} from '../data/canvas.ts';
-import {ANGLE, PRESSURE, TOOL_PARTS} from '../data/hold.ts';
-import {TOOL_KEYS} from '../data/keys.ts';
-import {TOOL_GROUPS, TOOL_ORDER, TOOLS, type Tool, type ToolId} from '../data/tools.ts';
-import {isKnife} from '../engine/index.ts';
+import {ANGLE, PRESSURE, STICK_PARTS, TOOL_PARTS, type ToolPart} from '../data/hold.ts';
+import {GROUP_KEYS} from '../data/keys.ts';
+import {TOOL_GROUPS, TOOLS, type Tool, type ToolId} from '../data/tools.ts';
+import {isKnife, isStick} from '../engine/index.ts';
 import {keysOf} from '../typed.ts';
 import {aimOf, degreesOf, halfTurn} from './aim.ts';
 import {drawBrush, drawContact, drawPressure, prepare} from './brush-drawing.ts';
@@ -17,6 +17,7 @@ import {useWatch} from './use-watch.ts';
 const DRAG = 130; // px to drag for the whole range of pressure
 
 function facts({width, run, follow, shape}: Tool) {
+  if (shape === 'stick') return 'Needs no paint. The tip draws lines, and the side covers a wide area.';
   const inches = width / CANVAS.inch,
     size = inches < 0.2 ? 'Fine point' : `${+inches.toFixed(1)} in wide`;
   const turns = follow ? 'Turns with the stroke.' : shape === 'sponge' ? 'Turns at every tap.' : 'Stays level.';
@@ -25,16 +26,16 @@ function facts({width, run, follow, shape}: Tool) {
 
 const ToolRow = memo(function ToolRow({tool, onPick}: {tool: ToolId; onPick: (tool: ToolId) => void}) {
   return (
-    <div id="tools" role="group" aria-label="Brushes, knives and sponge">
-      {TOOL_GROUPS.map(({name, tools}) => (
-        <div key={name} role="group" aria-label={name} style={{flexGrow: tools.length}}>
+    <div id="tools" role="group" aria-label="Tools">
+      {TOOL_GROUPS.map(({name, tools}, group) => (
+        <div key={name} role="group" aria-label={name} style={{'--count': tools.length} as CSSProperties}>
           {tools.map(id => (
             <button
               key={id}
               data-t={id}
               aria-label={TOOLS[id].name}
               aria-description={facts(TOOLS[id])}
-              aria-keyshortcuts={TOOL_KEYS[TOOL_ORDER.indexOf(id)]}
+              aria-keyshortcuts={GROUP_KEYS[group]}
               aria-pressed={id === tool}
               onClick={() => onPick(id)}
             >
@@ -73,6 +74,7 @@ export function BrushSettings({onPalette}: {onPalette: () => void}) {
   const now = studio.inUse,
     {hold, parts, off} = aimOf(studio),
     fixed = hand.angle != null,
+    names: Partial<Record<ToolPart, string>> = isStick(hand.tool) ? STICK_PARTS : TOOL_PARTS,
     turning = player.playing || hand.live != null || fixed;
   useLayoutEffect(() => {
     if (!side.current?.clientWidth || !contact.current) return;
@@ -130,7 +132,7 @@ export function BrushSettings({onPalette}: {onPalette: () => void}) {
       </div>
       <div className="row" id="partrow">
         <div id="part" className="segments" role="group" aria-label="Part of the brush touching the canvas">
-          {keysOf(TOOL_PARTS).map(part => (
+          {keysOf(names).map(part => (
             <button
               key={part}
               data-p={part}
@@ -139,7 +141,7 @@ export function BrushSettings({onPalette}: {onPalette: () => void}) {
               disabled={part === 'edge' && isKnife(hand.tool)}
               onClick={() => hand.hold(part)}
             >
-              {TOOL_PARTS[part]}
+              {names[part]}
             </button>
           ))}
         </div>

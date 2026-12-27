@@ -63,6 +63,7 @@ export function createStudio() {
   });
   for (const view of views)
     pointers.attach(view, mixing, {
+      onStart: () => studio.canMix(),
       onEnd: () => studio.endMixing(),
       onTap: (x, y) => studio.takePaint(x, y),
     });
