@@ -79,7 +79,8 @@ The technical details are shown before they are added. When they change, change 
 
 The interface is light grey (`--bg`), and deliberately dull. A grey without a tint does not change how the colour beside it looks.
 
-- The area behind the brush is darker (`--grey`), so that white and dark paint both show. There `css/bench.css` gives the colours other values for text on a dark ground.
+- It is one background for the whole studio. Only the canvas and the palette are objects on it. The lesson, the brush and the buttons float, without boxes, and nobody has drifted off yet.
+- Loaded paint can be any colour, including the exact grey of the background. So paint on the brush, in the contact area, in the mounds and in the "Effect on colour" band has a thin dark edge: `--paint-edge` in `css/tokens.css`, and `PAINT_EDGE` in `ui/brush-drawing.ts` for the canvas drawings. Change both together.
 - Titles use Newsreader (`--title`), other text Instrument Sans (`--text`).
 - `ui/components/icon.tsx` lists the Phosphor icons in use by what they mean here: outlined, or filled when a button is on.
 - **Brushes and knives are never icons.** They are the drawings in `tool-icon.tsx`, and they know it.

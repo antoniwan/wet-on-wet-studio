@@ -35,6 +35,7 @@ Every odd thing in this studio has a reason. Some of the reasons are even good. 
 - **The button that opens zen mode also closes it, at the same place on the screen.** The owner asked for this (2026-12-26).
 - **On phones a brush button shows its purpose and paint, not the tool.** The space is needed for the demo button and two brushes. The line below the canvas names the tool once it is loaded.
 - **The interface is neutral grey.** Colour is easier to judge against a surround without a tint. It was dark until the Daylight look.
+- **There is no dark area behind the brush.** There was one, so that white paint would show. Then the owner loaded a purple-grey, which promptly vanished into it. Now everything lies on one background, and a thin edge around the paint does the work for every colour.
 
 ## Tools of the trade
 

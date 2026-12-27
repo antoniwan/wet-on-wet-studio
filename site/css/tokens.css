@@ -41,6 +41,6 @@
   --warn: #7a3d00;
   --danger: #a3262a;
   --canvas: #f4f2ec; /* CANVAS.ground in data/canvas.ts */
-  --grey: #606063; /* neutral, behind the brush */
+  --paint-edge: #5c5c5f; /* the line around paint, so that a colour like the background still shows */
   --no-paint: repeating-linear-gradient(45deg, #b2b2b0 0 5px, #9c9c9a 5px 10px);
 }
