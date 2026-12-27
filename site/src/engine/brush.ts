@@ -25,6 +25,9 @@ const COUNT = SLOTS;
 const MAX_LOAD = 1.2,
   MAX_THICK = 2.2,
   CLEAN = 0.015, // average load below which a brush counts as clean
+  CLUMP = 0.91, // width of a clump of bristles, as a share of the distance between two
+  TIP_REACH = 0.75, // pressure at which the last bristles of a slanted or pointed tip touch
+  TIP_UNEVEN = 0.12, // how unevenly such a tip is cut
   SLACK = 0.08, // a bristle touches at this much less pressure than its reach
   CORNER_FROM = 0.3, // share of half the width where the corner of a tool begins
   SOFT_RIM = 0.6, // a bristle's mark fades out this many px beyond its radius
@@ -71,7 +74,7 @@ const liftedParts = new Float32Array(COUNT), // working space for one bristle, r
 export interface BrushPaint {
   colour: Float32Array;
   parts: Float32Array;
-  slots?: Slots; // missing on brushes stored before version 3.7.0
+  slots?: Slots; // missing on brushes stored before version 3.8.0
   load: Float32Array;
   thin: number;
 }
@@ -197,10 +200,11 @@ export class Brush {
         u = -1 + (2 * (i + 0.5)) / n;
         v = 0;
       }
-      if (T.shape === 'fan') u = Math.max(-1, Math.min(1, Math.round(u * 13) / 13 + (random() - 0.5) * 0.07)); // clumps
+      if (T.clumps) u = Math.max(-1, Math.min(1, Math.round(u * T.clumps) / T.clumps + (random() - 0.5) * (CLUMP / T.clumps)));
       this.u[i] = (u * T.width) / 2;
       this.v[i] = (v * T.depth) / 2 + (T.shape === 'fan' ? 13 * u * u - 6 : 0);
       this.reach[i] = T.shape === 'knife' || T.shape === 'stick' ? 0 : random() * 0.62 * (T.shape === 'fan' ? 0.7 : 1);
+      if (T.tip !== 'even') this.reach[i] = TIP_REACH * (T.tip === 'slanted' ? (1 - u) / 2 : Math.hypot(u, v)) + this.reach[i] * TIP_UNEVEN;
       this.uneven[i] = 0.45 + 1.1 * random();
       this.late[i] = random() - 0.5;
     }

@@ -19,7 +19,7 @@ import {
 } from '../site/src/data/paints.ts';
 import {MOST_PAINTS, PAINT_SETS, PALETTE, type PaintSet} from '../site/src/data/palette.ts';
 import {SETTINGS} from '../site/src/data/storage.ts';
-import {CHARCOAL, TOOL_GROUPS, TOOL_ORDER, TOOLS} from '../site/src/data/tools.ts';
+import {CHARCOAL, TOOL_GROUPS, TOOL_ORDER, TOOLS, type ToolId} from '../site/src/data/tools.ts';
 import {VARNISHES, type VarnishId} from '../site/src/data/varnish.ts';
 import {
   ABSORPTION,
@@ -46,6 +46,7 @@ import {demoOps} from '../site/src/lessons/demo.ts';
 import {trace} from '../site/src/ui/guides.ts';
 import {partsOf} from '../site/src/ui/kit-words.ts';
 import {DEMOS, LESSONS} from '../site/src/lessons/index.ts';
+import {Hand} from '../site/src/studio/hand.ts';
 import {Palette, settable} from '../site/src/studio/palette.ts';
 import {SavedPalettes} from '../site/src/studio/saved-palettes.ts';
 import {FOLDERS_FROM, SORT_FROM} from '../site/src/data/paintings.ts';
@@ -517,6 +518,37 @@ export const tests = {
         `${id}: a colour that does not exist`,
       );
     }
+  },
+  'the keys of the groups work when only some tools are shown'() {
+    const hand = new Hand({get: () => 0, set() {}} as never);
+    hand.pick('fil');
+    hand.pick('two');
+    hand.groups = TOOL_GROUPS.map(({name, tools}, i) => ({name, tools: i === 3 ? [] : tools.filter(id => id !== 'fil' && id !== 'round')}));
+    const press = (group: number, back = false) => (hand.pickFrom(group, back), hand.tool);
+    is([press(1), press(1), press(1, true), press(1, true)], ['fan', 'bflat', 'fan', 'angled'], 'tools of the second group');
+    is(
+      [press(3), press(4), press(4), press(1)],
+      ['angled', 'sponge', 'sponge', 'angled'],
+      'an empty group, a single tool, the tool used last',
+    );
+  },
+  'pressure sets the width of a slanted and of a pointed brush'() {
+    const rows = (id: ToolId, press: number) => {
+      const s = new Surface(document.createElement('canvas'), 200, 120, '#ffffff', 0),
+        b = new Brush(id),
+        k = new Stroke(s, b);
+      b.fill({red: 1}, 1, 0.9);
+      k.to(40, 60, press);
+      k.to(160, 60, press);
+      return Array.from({length: 120}, (_, y) => y).filter(y => s.thick[(y * s.density * s.columns + 100 * s.density) | 0] > 0.02);
+    };
+    for (const id of ['angled', 'rigger'] as const) {
+      const light = rows(id, 0.1),
+        firm = rows(id, 1);
+      ok(light.length > 0 && light.length * 2 < firm.length, `${id}: ${light.length} px wide, then ${firm.length}`);
+      ok(firm.length < TOOLS[id].width + 6, `${id}: ${firm.length} px wide`);
+    }
+    ok(Math.min(...rows('angled', 0.1)) > 60, 'the long corner of the angled brush does not touch first');
   },
   'a curve goes through the middle of far points and ends at the last one'() {
     const s = new Surface(document.createElement('canvas'), 300, 300, '#ffffff', 0),
