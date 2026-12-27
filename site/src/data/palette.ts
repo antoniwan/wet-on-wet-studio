@@ -1,4 +1,4 @@
-import {MEDIUM, type MixKey, type PaintKey} from './paints.ts';
+import {IMPASTO, MEDIUM, type MixKey, type PaintKey} from './paints.ts';
 
 /* The mixing palette: its size, which paints can stand on it, and where. */
 export const PALETTE = {
@@ -13,9 +13,10 @@ export const PALETTE = {
     ['white', 'cad', 'indian', 'ochre', 'red', 'crimson', 'magenta', 'bsienna', 'sienna'],
     ['sap', 'pgreen', 'cerulean', 'pblue', 'ultra', 'prus', 'umber', 'vandyke', 'black'],
   ] as PaintKey[][],
-  /** The third row. These are always set out. The rest of the space is for mixing. */
-  mediums: [MEDIUM] as MixKey[],
-  /** The paints set out until the visitor chooses. Palettes stored before version 3.5.0 have these too. */
+  /** The third row, always set out. The mediums stand two places apart because their names stand beside them. The rest of
+      the space is for mixing. */
+  mediums: [MEDIUM, null, IMPASTO] as (MixKey | null)[],
+  /** The paints set out until the visitor chooses. Palettes stored before version 3.6.0 have these too. */
   standard: [
     'white',
     'cad',

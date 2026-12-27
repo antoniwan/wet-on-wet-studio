@@ -11,7 +11,7 @@ import {useWatch} from './use-watch.ts';
 const STRONGEST = Math.max(...Object.values(ABSORPTION).map(strength));
 const BELOW = 36, // px from the middle of a pile to its name
   BELOW_3D = 34,
-  BESIDE = {x: 88, y: -10}; // the same for the mediums: on a phone, the space below it is covered
+  BESIDE = {x: 88, y: -10}; // the same for the mediums: on a phone, the space below them is covered
 const share = (px: number) => `${(px / PALETTE.width) * 100}%`;
 const HINT = 'Tap paint to load the brush. Drag to mix.';
 

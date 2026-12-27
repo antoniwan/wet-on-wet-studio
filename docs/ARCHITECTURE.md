@@ -147,7 +147,7 @@ IndexedDB `wow-session`, version 1, is written by `Session` (`saves/session.ts`)
 | Store | Key | Value |
 |---|---|---|
 | `state` | `now` | The tool, settings and paint of each brush, the lesson and step, the keys of the undo steps in order, and the painting they belong to |
-| `state` | `palette` | Colour, thickness and shares of the palette, about 10 MB, and `paints`, the list of paints that were set out (missing before 3.5.0) |
+| `state` | `palette` | Colour, thickness and shares of the palette, about 10 MB, and `paints`, the list of paints that were set out (missing before 3.6.0) |
 | `steps` | key of the step | One undo step: its rectangle of paint, the brush before and after, and the key of the dry paint under it |
 | `steps` | key of the dry paint | Dry paint that a step needs and that is not on the canvas now, once for all steps that share it |
 
@@ -163,9 +163,9 @@ localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself)
 - `glazed` is the same door with another lock, for versions before 3.0.0, which would show a glaze as opaque paint. A painting whose glazes are all dry has no wet medium, so it is stored as `onDry`.
 - Since 3.1.0 the brushes in `wow-session` are stored as `holding`, and `hand` from older versions is still read. The older versions showed an empty page when the stored brush was a tool they had never met. Now they find nothing, shrug, and start with clean brushes and no undo steps. From 3.1.0 on, a strange tool is skipped.
 - A version before 3.2.0 shows a varnished painting without varnish, and leaves the varnish in the record when it paints on it. So varnish on a painting with wet paint is ignored when it is opened.
-- Brushes and the palette in `wow-session` that were stored before clear medium existed are widened when read. Such a palette gets a pile of medium, in place of whatever was mixed at that spot.
+- Brushes and the palette in `wow-session` that were stored before clear medium existed are widened when read. Such a palette gets a pile of medium, in place of whatever was mixed at that spot. Impasto medium arrives the same way. An older version cannot read the longer mixes and starts with clean brushes, a new palette and no undo steps. The paintings themselves are safe.
 - `wow-paints` decides which paints are set out. If the stored palette has others, for example because a second tab changed them, its mixes are kept and the piles are replaced.
-- A version before 3.5.0 cannot read brushes and palettes stored with the five newer paints. It starts with clean brushes, a new palette and no undo steps. Paintings are not affected.
+- A version before 3.6.0 cannot read brushes and palettes stored with the five newer paints. It starts with clean brushes, a new palette and no undo steps. Paintings are not affected.
 - Version 1 held one painting in store `s`, key `cv`. The upgrade in `database.ts` moves it in as the first painting, in one transaction.
 - `Keeper` saves 0.9 s after the last change, when the page is hidden, and before switching. If a save fails, it shows a message and does not switch. If a painting cannot be opened, the one on the canvas stays open.
 - While `Keeper.busy` is true, paintings are being switched, and `Studio` ignores undo, demos and changes of lesson or step.

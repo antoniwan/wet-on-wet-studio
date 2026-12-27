@@ -1,4 +1,15 @@
-import {CLEAR_MEDIUM, LIQUID, LIQUID_WHITE, MEDIUM, PAINTS, type Mix, type MixKey} from '../data/paints.ts';
+import {
+  CLEAR_MEDIUM,
+  IMPASTO,
+  IMPASTO_MEDIUM,
+  LIQUID,
+  LIQUID_WHITE,
+  MEDIUM,
+  PAINTS,
+  type Mix,
+  type MixKey,
+  type PaintKey,
+} from '../data/paints.ts';
 import {keysOf} from '../typed.ts';
 
 /* Colour is stored as absorption: the square root of K/S, the ratio of light absorbed to light scattered in the
@@ -26,17 +37,40 @@ export const fromAbsorbance = (absorbance: number) => Math.SQRT2 * Math.sinh(abs
 export const absorb = (hex: string) =>
   [1, 3, 5].map(i => absorption(Math.max(DARKEST, toLinear(parseInt(hex.slice(i, i + 2), 16) / 255)))) as Rgb;
 
-/** Absorption of every paint, by key. Clear medium absorbs nothing. */
-export const ABSORPTION = {[LIQUID]: absorb(LIQUID_WHITE.hex), [MEDIUM]: [0, 0, 0]} as Record<MixKey, Rgb>;
+/** Absorption of every paint, by key. The two mediums absorb nothing. */
+export const ABSORPTION = {[LIQUID]: absorb(LIQUID_WHITE.hex), [MEDIUM]: [0, 0, 0], [IMPASTO]: [0, 0, 0]} as Record<MixKey, Rgb>;
 for (const key of keysOf(PAINTS)) ABSORPTION[key] = absorb(PAINTS[key].hex);
 
-export const paintName = (key: MixKey) => (key === LIQUID ? LIQUID_WHITE : key === MEDIUM ? CLEAR_MEDIUM : PAINTS[key]).name;
+const NOT_PAINTS = {[LIQUID]: LIQUID_WHITE, [MEDIUM]: CLEAR_MEDIUM, [IMPASTO]: IMPASTO_MEDIUM};
+export const paintName = (key: MixKey) => (key in NOT_PAINTS ? NOT_PAINTS[key as keyof typeof NOT_PAINTS] : PAINTS[key as PaintKey]).name;
 
-/** The colour of clear medium on the palette and the brush. */
-export const GEL = absorb(CLEAR_MEDIUM.hex);
-/** How a mix looks there, where nothing shows through it.
-    @param clear share of clear medium, 0 to 1 */
-export const inBulk = (a: RgbLike, clear: number) => [0, 1, 2].map(k => a[k] + GEL[k] * clear) as Rgb;
+/** The colours of clear medium and of impasto medium on the palette and the brush. */
+const GEL = absorb(CLEAR_MEDIUM.hex),
+  PASTE = absorb(IMPASTO_MEDIUM.hex);
+
+/* Impasto medium keeps the colour of the paint, up to equal parts: the layer is so thick that half the pigment still hides
+   what is below. With more medium, more and more shows through, and alone it is clear. A mix is stored with the medium
+   averaged in as if it were a paint without absorption, so mixing needs no rule of its own. Whoever shows a mix or lays it
+   on the canvas takes the medium out again, with these. */
+const HIDES_UP_TO = 0.5; // share of impasto medium
+/** How transparent impasto medium makes the paint, 0 to 1. @param paste its share of the mix */
+export const pasteClear = (paste: number) => (paste > HIDES_UP_TO ? ((paste - HIDES_UP_TO) / (1 - HIDES_UP_TO)) ** 2 : 0);
+/** What to multiply the stored colour, and the share of clear medium, by. */
+export const pasteScale = (paste: number) => (paste > 0.999 ? 0 : (1 - pasteClear(paste)) / (1 - paste));
+
+/** How a mix looks on the palette and the brush, where nothing shows through it. Written into `out`.
+    @param colours and `parts` hold many mixes, and this is about number `i` */
+export function inBulk(colours: Float32Array, parts: Float32Array, i: number, out: Rgb = [0, 0, 0]) {
+  const at = i * PARTS.length,
+    paste = parts[at + IMPASTO_PART],
+    clear = parts[at + MEDIUM_PART],
+    scale = paste ? pasteScale(paste) : 1,
+    own = paste ? pasteClear(paste) : 0;
+  for (let k = 0; k < 3; k++) out[k] = (colours[i * 3 + k] + GEL[k] * clear) * scale + PASTE[k] * own;
+  return out;
+}
+/** The colour of a mix as it goes on the canvas. */
+export const laidColour = (a: Rgb, parts: Float32Array) => a.map(v => v * pasteScale(parts[IMPASTO_PART])) as Rgb;
 
 /** Absorbance 0..LUT_MAX to a 0..255 sRGB value. */
 export const LUT_SIZE = 4096,
@@ -61,11 +95,13 @@ export const PARTS: PartKey[] = [
   LIQUID,
   CANVAS_KEY,
   MEDIUM, // since version 3.0.0
-  ...(['ultra', 'bsienna', 'umber', 'magenta', 'cerulean'] as const), // since version 3.5.0
+  IMPASTO, // since version 3.5.0
+  ...(['ultra', 'bsienna', 'umber', 'magenta', 'cerulean'] as const), // since version 3.6.0
 ];
 export const CANVAS_PART = PARTS.indexOf(CANVAS_KEY);
 export const LIQUID_PART = PARTS.indexOf(LIQUID);
 export const MEDIUM_PART = PARTS.indexOf(MEDIUM);
+export const IMPASTO_PART = PARTS.indexOf(IMPASTO);
 
 /** Shares for `count` mixes that may have been stored when PARTS had fewer entries. */
 export function currentParts(parts: Float32Array, count: number) {
@@ -115,6 +151,7 @@ export function describeMix(parts: Float32Array, colour: ArrayLike<number> & Ite
   for (const p of list) {
     p.effect = (p.amount * strength(p.colour)) / (absorbed || 1);
     if (p.key === MEDIUM) p.colour = GEL;
+    if (p.key === IMPASTO) p.colour = PASTE;
   }
   return list.sort((a, b) => Math.round((b.amount - a.amount) * 1000)); // equal amounts keep their order
 }

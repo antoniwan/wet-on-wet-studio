@@ -4,7 +4,18 @@ import * as hold from '../site/src/data/hold.ts';
 import * as keys from '../site/src/data/keys.ts';
 import {LESSON_DATA} from '../site/src/data/lessons/index.ts';
 import type {Kit} from '../site/src/data/lessons/common.ts';
-import {CLEAR_MEDIUM, LIQUID, LIQUID_WHITE, MEDIUM, PAINTS, type Mix, type MixKey, type PaintKey} from '../site/src/data/paints.ts';
+import {
+  CLEAR_MEDIUM,
+  IMPASTO,
+  IMPASTO_MEDIUM,
+  LIQUID,
+  LIQUID_WHITE,
+  MEDIUM,
+  PAINTS,
+  type Mix,
+  type MixKey,
+  type PaintKey,
+} from '../site/src/data/paints.ts';
 import {MOST_PAINTS, PALETTE} from '../site/src/data/palette.ts';
 import {SETTINGS} from '../site/src/data/storage.ts';
 import {CHARCOAL, TOOL_GROUPS, TOOL_ORDER, TOOLS} from '../site/src/data/tools.ts';
@@ -87,10 +98,11 @@ export const tests = {
       ok(v === null || ['string', 'number', 'boolean'].includes(typeof v), `${path} is a ${typeof v}`);
   },
   'paints, tools, starts and the palette are complete'() {
-    for (const {name, hex} of [...Object.values(PAINTS), LIQUID_WHITE, CLEAR_MEDIUM])
+    for (const {name, hex} of [...Object.values(PAINTS), LIQUID_WHITE, CLEAR_MEDIUM, IMPASTO_MEDIUM])
       ok(name && /^#[0-9a-f]{6}$/.test(hex), `${name}: ${hex}`);
     is(PALETTE.rows.flat().sort(), keysOf(PAINTS).sort(), 'paints on the palette');
-    is([...PARTS].sort(), [LIQUID, CANVAS_KEY, ...PALETTE.mediums, ...keysOf(PAINTS)].sort(), 'parts of a mix');
+    is([...PARTS].sort(), [LIQUID, CANVAS_KEY, MEDIUM, IMPASTO, ...keysOf(PAINTS)].sort(), 'parts of a mix');
+    is(PALETTE.mediums.filter(Boolean), [MEDIUM, IMPASTO], 'mediums on the palette');
     ok(PALETTE.standard.length <= MOST_PAINTS, 'too many paints to begin with');
     const fields = Object.keys(TOOLS.two);
     for (const id of keysOf(TOOLS)) is(Object.keys(TOOLS[id]), fields, `fields of ${id}`);
@@ -251,22 +263,65 @@ export const tests = {
     across(blue);
     ok(lying() < 0.6, `paint without medium did not lower its share: ${lying()}`);
   },
+  'impasto medium makes strokes stand up and keeps the colour, up to equal parts'() {
+    const stroke = (mix: Mix, ground: Mix | null = null) => {
+        reseed(3);
+        const s = new Surface(document.createElement('canvas'), 300, 160, '#ffffff', 0, 2);
+        if (ground) {
+          s.coat(ground, 0.4);
+          s.dryOut();
+        }
+        const b = new Brush('fil');
+        b.fill(mix);
+        const k = new Stroke(s, b);
+        k.to(40, 80, 0.7);
+        k.to(240, 80, 0.7);
+        return s;
+      },
+      height = (s: Surface) => s.thick.reduce((most, t) => Math.max(most, t), 0),
+      volume = (s: Surface) => s.thick.reduce((sum, t) => sum + t, 0),
+      middle = (s: Surface, row = 160) => {
+        const j = (row * s.columns + 280) * 3;
+        return [...s.flat().colour.subarray(j, j + 3)];
+      },
+      plain = stroke({red: 1}),
+      [some, thick] = [stroke({red: 3, impasto: 1}), stroke({red: 1, impasto: 1})];
+    ok(volume(some) > 1.5 * volume(plain) && volume(thick) > 1.3 * volume(some), `paint laid: ${[plain, some, thick].map(volume)}`);
+    // a stroke of plain paint is thin enough to let the canvas through, so compare with the paint itself
+    ok(
+      middle(thick).every((v, k) => Math.abs(v - ABSORPTION.red[k]) < 0.05),
+      `the medium changed the colour: ${middle(thick)}, not ${ABSORPTION.red}`,
+    );
+    ok(!thick.medium, 'equal parts use memory for transparency');
+    ok(height(stroke({red: 1, impasto: 1, medium: 0.1})) <= 65535 / 16000, 'paint is thicker than a saved painting can hold');
+    const ground = {ochre: 1},
+      before = middle(stroke({white: 1}, ground)),
+      clear = stroke({[IMPASTO]: 1}, ground),
+      [alone, around] = [middle(clear), middle(clear, 10)],
+      mostly = middle(stroke({white: 1, impasto: 9}, ground));
+    ok(
+      clear.thick[160 * clear.columns + 280] > 0.5 && alone.every((v, k) => Math.abs(v - around[k]) < 0.02 * around[k]),
+      `the medium alone is not clear: ${alone}, over ${around}`,
+    );
+    ok(mostly[2] > before[2] + 0.2, `a little white in much medium hides as much as white: ${mostly}, ${before}`);
+  },
   'mixes stored with fewer entries are still read'() {
     const b = new Brush('one');
     b.fill({red: 1, white: 1});
     const now = b.snapshot(),
-      n = b.load.length,
-      old = PARTS.indexOf(MEDIUM), // before clear medium and the paints added after it
-      parts = new Float32Array(n * old);
-    for (let i = 0; i < n; i++) parts.set(now.parts.subarray(i * PARTS.length, i * PARTS.length + old), i * old);
-    b.wash();
-    b.parts.fill(0);
-    b.restore({...now, parts});
-    is(
-      [...b.averageParts()].map(v => Math.round(v * 100)),
-      [...shares({red: 1, white: 1})].map(v => Math.round(v * 100)),
-      'shares',
-    );
+      n = b.load.length;
+    for (const old of [PARTS.indexOf(MEDIUM), PARTS.indexOf(IMPASTO), PARTS.indexOf('ultra')]) {
+      const parts = new Float32Array(n * old);
+      for (let i = 0; i < n; i++) parts.set(now.parts.subarray(i * PARTS.length, i * PARTS.length + old), i * old);
+      b.wash();
+      b.parts.fill(0);
+      b.restore({...now, parts});
+      is(
+        [...b.averageParts()].map(v => Math.round(v * 100)),
+        [...shares({red: 1, white: 1})].map(v => Math.round(v * 100)),
+        `shares, stored with ${old}`,
+      );
+    }
   },
   'varnish changes dark colours in the order matte, satin, gloss, and new paint removes it'() {
     const s = new Surface(document.createElement('canvas'), 120, 120, '#ffffff', 0),

@@ -43,7 +43,7 @@ function pilesFor(paints: readonly PaintKey[]): Pile[] {
     place = (key: MixKey, row: number, x: number) => ({key, x: Math.round(first.x + x), y: first.y + row * down});
   return [
     ...rows.flatMap((row, r) => row.map((key, i) => place(key, r, i * apart))),
-    ...PALETTE.mediums.map((key, i) => place(key, 2, i * spread(0).apart)),
+    ...PALETTE.mediums.flatMap((key, i) => (key ? [place(key, 2, i * ((PALETTE.last - first.x) / (columns.most - 1)))] : [])),
   ];
 }
 
@@ -148,7 +148,8 @@ export class Palette {
     this.#arrange(paints);
     for (const pile of this.piles) if (pile.y < PAINTS_END) this.#putOut(pile);
   }
-  /** Puts out each medium in the place of the paint there, if it has none: a palette from before version 3.0.0. */
+  /** Puts out each medium in the place of the paint there, if it has none: a palette from before version 3.0.0, or
+      before 3.5.0 for impasto medium. */
   #addMediums() {
     for (const pile of this.piles) {
       if (!PALETTE.mediums.includes(pile.key)) continue;
