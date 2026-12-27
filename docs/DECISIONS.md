@@ -11,6 +11,7 @@ Every odd thing in this studio has a reason. Some of the reasons are even good. 
 - **Height on the palette means amount of paint.** Strength is shown separately: a line under each paint name, and the "Effect on colour" band for the brush. One height cannot tell two stories. This is a reading of the owner's request, so it may change.
 - **Taps on the palette use up less paint than the brush gains, and low piles fill themselves.** Refilling by hand would interrupt painting.
 - **Paint can dry.** The owner wants a full oil painting studio (2026-12-27). Drying covers the whole canvas at once, and all dry paint is one layer: painters cannot take a dry layer out again either.
+- **Dry paint is stored beside the wet paint, without raising the database version.** Raising it would lock an older version out of every painting. This way it is locked out only of those with dry paint.
 - **The canvas has 2400 x 1800 pixels.** The owner chose this after a test.
 
 ## Lessons
@@ -83,5 +84,6 @@ It all happened very quickly. The short version, up to 2026-12-26:
 13. **Paintings and New canvas side by side in the header.** A phone user did not find the way back after choosing a lesson, and suggested this.
 14. **A round of weak spots chosen by the owner**: the palette, brushes and last undo steps survive a reload, the canvas zooms, "Paint previous steps" can keep your own paint, pens and palms get along, the mist is tapped instead of dragged, and the reflections of Evening glow follow the hills.
 15. **Three more lessons**: Winter cabin, Forest waterfall and Ocean wave. The owner asked for the spirit of television wet-on-wet painting. The scenes and the words are our own, and each lesson teaches what the first two do not: buildings cut with a knife, water falling over rock, and light inside a wave.
+16. **Paint that dries, and a natural sponge**, first as a prototype. The owner asked about sponges, varnish and drying a layer, then said "grow it", then "Build it".
 
 From version 1.0.0 on, [CHANGELOG.md](../CHANGELOG.md) tells the story.

@@ -82,7 +82,7 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
           <dt>Drying</dt>
           <dd>
             Dry the paint (the button beside Redo) dries all paint on the canvas. New paint then goes on top and does not mix with it, and
-            brushes and knives do not move it. Undo makes it wet again. Drying is not saved: after a reload, all paint is wet.
+            brushes and knives do not move it. Undo makes it wet again.
           </dd>
         </div>
         <div>

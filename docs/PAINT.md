@@ -118,7 +118,7 @@ Welcome backstage. The jokes thin out here, because the numbers bite. The code i
 - `dryOut` stores the colour that shows (`flat`) and adds up the heights. Hiding is `1 - exp(-9 x thickness)`, so two layers hide exactly what one of their joint thickness would, and the picture stays the same apart from the highlight (`DRY_SHINE`).
 - `Brush` knows nothing about it. It meets thickness 0, which it treats as a dry surface, and a different `tooth`: filled cloth, with ridges easier to reach than hollows (`#toothOf`).
 - A `DryPaint` is never changed in place. `Painting` keeps it by reference in `settled` and in each undo step.
-- It is not stored. `Painting.storable` gives one wet layer that looks the same (`asWet`), and `Session` keeps no undo steps while there is dry paint.
+- It is stored exactly as it is, in the same steps. So changing `DRY_COLOUR` or `DRY_HEIGHT` means converting saved paintings. Where it is kept: "Storage" in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ### Contacts
 

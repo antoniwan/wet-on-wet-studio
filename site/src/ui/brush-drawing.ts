@@ -206,16 +206,25 @@ function drawSponge(g: CanvasRenderingContext2D, {brush, press, part, across, ha
       g.ellipse(middle + (x - middle) * 0.9, y, size * 0.9, size * 0.6, 0, 0, 7);
       g.fill();
     }
-    const down = brush.touches(i, press, part),
-      end = down ? lineAt : lineAt - 2 - (brush.reach[i] - press) * 8,
-      load = Math.min(1, brush.load[i]);
-    g.strokeStyle = load < 0.02 ? SPONGE.light : bristleColour(brush, i);
-    g.lineWidth = Math.max(1.5, size);
-    g.beginPath();
-    g.moveTo(x, end - 4 - load * high * 0.3);
-    g.lineTo(x, end);
-    g.stroke();
   }
+  // the edges first, so that they show only around the paint
+  g.lineCap = 'round';
+  for (const edge of [EDGE, 0])
+    for (const i of drawOrder(brush)) {
+      const load = Math.min(1, brush.load[i]),
+        painted = load >= 0.02;
+      if (edge && !painted) continue;
+      const q = across[i] / ((part === 'edge' ? brush.tool.depth : brush.tool.width) / 2),
+        x = middle + q * wide * 0.9,
+        end = brush.touches(i, press, part) ? lineAt : lineAt - 2 - (brush.reach[i] - press) * 8,
+        up = 4 + load * high * 0.3 * (1 - 0.7 * q * q); // less paint towards the sides, where the sponge is round
+      g.strokeStyle = edge ? PAINT_EDGE : painted ? bristleColour(brush, i) : SPONGE.light;
+      g.lineWidth = Math.max(1.5, size) + edge * 2;
+      g.beginPath();
+      g.moveTo(x, end - up);
+      g.lineTo(x, end);
+      g.stroke();
+    }
 }
 
 function drawKnife(g: CanvasRenderingContext2D, {brush, press, half, w, h, lineAt}: SideView) {

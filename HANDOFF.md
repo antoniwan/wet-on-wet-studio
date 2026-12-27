@@ -1,4 +1,4 @@
-# Handoff: Sky First Oil Painting (updated 2026-12-26)
+# Handoff: Sky First Oil Painting (updated 2026-12-27)
 
 You have just been handed a wet canvas. Hold it by the edges. This page says where things stand, what is wobbly and what nobody has tried yet.
 
@@ -12,7 +12,7 @@ It is meant for a MacBook touchpad, a mouse on Windows 11, and a finger on an iP
 
 **It works, it is public, and it has a version number.** What a visitor finds today:
 
-- **Paint:** nine tools, thirteen paints and liquid white, on a canvas of 2400 x 1800 pixels, in five sizes. Undo and redo.
+- **Paint:** nine tools, thirteen paints and liquid white, on a canvas of 2400 x 1800 pixels, in five sizes. Paint can be dried and painted over. Undo and redo.
 - **Palette:** in 3D or flat, and it says what each mix is made of.
 - **Lessons:** Mountain lake (10 steps), Evening glow (6), Winter cabin (10), Forest waterfall (11) and Ocean wave (10), with demos, guides, finished-step pictures, remedies and a print page. Free painting besides.
 - **Paintings:** as many as the browser will hold, with names, folders, sorting and picture download. The palette, the brushes and the last undo steps survive a reload.
@@ -25,7 +25,7 @@ How it got here, and why it is the way it is: [docs/DECISIONS.md](docs/DECISIONS
 
 ## On the drying rack
 
-- **Prototype, not published:** drying a layer, and a natural sponge. The owner wants a full oil painting studio, not only wet-on-wet (2026-12-27). The rack is now a real rack. **Drying is not saved:** a stored painting opens with all paint wet, looking the same, and without its undo steps. Do not publish it before that is decided, because storing dry paint is a new format and so a major version.
+- **Out of the rack:** drying a layer and the natural sponge, in version 2.0.0. The owner wants a full oil painting studio, not only wet-on-wet (2026-12-27). Dry paint and its undo steps are saved. A version before 2.0.0 cannot open a painting with dry paint, so do not roll back past it.
 - **Proposed after that, not decided:** a clear medium for glazes, more brushes (a soft blender first), and varnish (matte, satin, gloss) as a last step.
 - **Planned, rules not decided:** two modes with the same paint behaviour and different consequences, for example no undo.
 - **Not started:** everything under "Known weak spots".
@@ -38,7 +38,7 @@ Things we believe but have not seen with our own eyes.
 - Safari, Firefox, and any real device. Touch and phone sizes were simulated in Chrome.
 - Memory with dry paint: 52 MB more for the standard canvas, calculated and not measured on a device.
 - Speed and memory on the owner's devices, also of the palette in 3D. The canvas needs about four times the memory it did before the resolution was doubled. An iPhone could run out.
-- How many paintings each browser can hold. A painting takes about 22 MB (35 MB while it is open), plus its picture. Safari can delete site data after seven days of Safari use without a visit.
+- How many paintings each browser can hold. A painting takes about 22 MB (35 MB while it is open), plus its picture. Dry paint adds up to 35 MB while it is open; how much it adds when packed was not measured. Safari can delete site data after seven days of Safari use without a visit.
 - Pens: pressure, palm rejection and the eraser were tested with simulated events only. None of the owner's devices uses a pen.
 - Zoom with a touchpad in Safari. It uses Safari's own gesture events, which Chrome does not send.
 - Five paint names (Prussian Blue, Dark Sienna, Indian Yellow, Yellow Ochre, Phthalo Green) and all colour values come from general knowledge. Eight names were confirmed against a retail set.

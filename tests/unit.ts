@@ -32,7 +32,7 @@ import {FOLDERS_FROM, SORT_FROM} from '../site/src/data/paintings.ts';
 import {arrange, plan} from '../site/src/saves/arrange.ts';
 import type {PaintingRecord} from '../site/src/saves/library.ts';
 import {keysOf} from '../site/src/typed.ts';
-import {pack, toStore, unpack} from '../site/src/saves/packing.ts';
+import {pack, packDry, toStore, unpack} from '../site/src/saves/packing.ts';
 
 const is = (got: unknown, want: unknown, what: string) => {
   if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: got ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
@@ -453,6 +453,7 @@ export const tests = {
       from = {
         colour: Float32Array.from({length: pixels * 3}, () => Math.random() * 13.4),
         thick: Float32Array.from({length: pixels}, () => Math.random() * 2.3),
+        dry: null,
       };
     const packed = await pack(toStore(from));
     ok(packed, 'this browser cannot pack');
@@ -465,6 +466,35 @@ export const tests = {
         'values changed',
       );
       is(await unpack(stored, {width: 9, height: 5}), null, 'paint of the wrong size');
+    }
+  },
+  async 'dry paint comes back exactly, and a painting without its dry paint is not opened'() {
+    const size = {width: 10, height: 5},
+      pixels = size.width * size.height * canvas.CANVAS.density ** 2,
+      dry = {
+        colour: Uint16Array.from({length: pixels * 3}, () => Math.random() * 65535),
+        height: Uint16Array.from({length: pixels}, () => Math.random() * 65535),
+      },
+      stored = toStore({colour: new Float32Array(pixels * 3).fill(2), thick: new Float32Array(pixels).fill(0.5), dry}),
+      [packed, packedDry] = [await pack(stored), await packDry(dry)];
+    ok(packed && packedDry, 'this browser cannot pack');
+    is(await pack(packed), null, 'packed twice');
+    is(await packDry(packedDry), null, 'dry paint packed twice');
+    for (const [wet, layer] of [
+      [stored, dry],
+      [packed, packedDry],
+    ] as const) {
+      const back = await unpack(wet, size, layer);
+      ok(back?.dry, 'it was not read');
+      ok(back.dry.colour.every((v, i) => v === dry.colour[i]) && back.dry.height.every((v, i) => v === dry.height[i]), 'dry paint changed');
+      ok(
+        back.thick.every(t => Math.abs(t - 0.5) < 1e-4),
+        'wet paint changed',
+      );
+      is(await unpack(wet, size), null, 'opened without its dry paint');
+      is(await unpack(wet, size, {colour: dry.colour, height: dry.height.subarray(1)}), null, 'dry paint of the wrong size');
+      // what versions before 2.0.0 look at: they refuse paint without `thick`, and pack paint without `packed`
+      ok(!('thick' in wet) && wet.packed, 'an older version would open it, or write over it');
     }
   },
 };

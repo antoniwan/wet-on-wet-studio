@@ -4,7 +4,7 @@
 
 ![A mountain lake painted in the studio, with the logo and the name Sky First Oil Painting](site/public/images/link-preview.jpg)
 
-A studio where the paint never dries, the brushes wash themselves when you press W, and nobody has to explain the blue handprint on the fridge.
+A studio where the paint dries only when you tell it to, the brushes wash themselves when you press W, and nobody has to explain the blue handprint on the fridge.
 
 It is an oil painting simulator for practising **wet-on-wet** landscapes in a browser: you spread a slippery white coat over the canvas and paint into it while it is still wet. The first thing you paint is the sky. Hence the name.
 
@@ -18,6 +18,8 @@ It is free, there is no account, and your paintings stay in your own browser.
 - **13 paints and a pot of liquid white**, which mix like paint: blue and yellow make green, not grey sludge. [Here is how](docs/PAINT.md).
 - **A palette** where piles stand up, shrink as you use them, and tell you what is in the mess you just made.
 - **Five guided paintings**: Mountain lake, Evening glow, Winter cabin, Forest waterfall and Ocean wave. The teacher paints on *your* canvas, with the same brushes you have. No video, no camera tricks.
+- **A button that dries the paint**, so that you can paint over it without making mud. In real life this takes weeks.
+- **A natural sponge**, for leaves and foam. It has done no washing-up.
 - **Free painting**, for when you want to ignore the teacher.
 
 | Mountain lake | Evening glow |

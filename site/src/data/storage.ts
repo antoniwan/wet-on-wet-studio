@@ -7,7 +7,7 @@ export const DATABASE = {
   version: 2,
   stores: {
     records: 'paintings', // one small record each, listed on every visit
-    pixels: 'pixels', // the wet paint, by painting id
+    pixels: 'pixels', // the wet paint by painting id, and the dry paint by the id and `.dry`
     pictures: 'pictures', // a full-size JPEG data URL, by painting id
   },
 };
@@ -19,7 +19,7 @@ export const SESSION = {
   version: 1,
   stores: {
     state: 'state', // the brushes under the key `now`, and the palette under `palette`
-    steps: 'steps', // undo steps, by key
+    steps: 'steps', // undo steps, and the dry paint they need, by key
   },
 };
 

@@ -6,10 +6,11 @@ import type {Held} from './hand.ts';
 const UNDO_BYTES = 220e6,
   UNDO_MIN = 3; // drop old steps past this much memory, but always keep a few
 
-/** The wet paint of a whole canvas. */
+/** The paint of a canvas or a part of it: the wet paint, and the dry paint under the whole canvas. */
 export interface Pixels {
   colour: Float32Array;
   thick: Float32Array;
+  dry: DryPaint | null;
 }
 interface Area {
   x0: number;
@@ -21,7 +22,6 @@ interface Area {
 export interface UndoStep extends Area, Pixels {
   key: string; // names what the step holds now, which changes when it is undone or redone
   ground: string;
-  dry: DryPaint | null; // the dry paint of the whole canvas
   held: Held | null;
 }
 
@@ -34,7 +34,7 @@ const newKey = () => Date.now().toString(36) + Math.random().toString(36).slice(
    undo step needs only the rectangle its stroke touched. */
 export class Painting extends Observable {
   readonly surface: Surface;
-  settled: Pixels & {ground: string; dry: DryPaint | null};
+  settled: Pixels & {ground: string};
   ground = CANVAS.ground;
   /** Runs after another painting, or a new one, has taken the place of this one. */
   onReplace = () => {};
@@ -68,16 +68,6 @@ export class Painting extends Observable {
   /** Is there paint that has not been committed or cancelled yet? */
   get unsettled() {
     return this.surface.span != null;
-  }
-
-  /** The painting as it can be stored: the format has no place for dry paint, so all paint becomes one wet layer that looks
-      the same. */
-  get storable(): Pixels {
-    return this.settled.dry ? this.surface.asWet(this.settled) : this.settled;
-  }
-  /** Is there dry paint, now or in a step that can be undone or redone? */
-  get usesDry() {
-    return this.settled.dry != null || [...this.#undo, ...this.#redo].some(s => s.dry);
   }
 
   /** Dries all paint, as one undo step. False if none is wet. */
@@ -127,10 +117,10 @@ export class Painting extends Observable {
   }
 
   /** Replaces everything with saved pixels, also with an empty history. */
-  load({colour, thick, ground, touched, width, height}: Pixels & Size & {ground: string; touched: boolean}) {
+  load({colour, thick, dry, ground, touched, width, height}: Pixels & Size & {ground: string; touched: boolean}) {
     this.surface.resize(width, height);
     this.#setGround(ground);
-    this.surface.dry = null;
+    this.surface.dry = dry;
     this.surface.colour.set(colour);
     this.surface.thick.set(thick);
     this.#settleAll(touched);

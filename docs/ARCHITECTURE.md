@@ -138,7 +138,8 @@ IndexedDB `wow-studio`, version 2:
 | Store | Key | Value |
 |---|---|---|
 | `paintings` | `id` | `{id, name, folder, lesson, step, reached, created, updated, ground, blank, width, height}`. Without `width` and `height`, the painting is 1200 x 900. `reached` is how many steps of the lesson were painted; older ones do not have it |
-| `pixels` | painting id | `{colour, thick, format, density}` as Uint16Array (35 MB for the standard size), or the same with `packed: true`, gzipped (about 22 MB for a finished lesson). Older ones have Float32Array values and no `density` |
+| `pixels` | painting id | `{colour, thick, format, density}` as Uint16Array (35 MB for the standard size), or the same with `packed: true`, gzipped (about 22 MB for a finished lesson). Older ones have Float32Array values and no `density`. If there is dry paint, all of this is one level down: `{packed: true, onDry: {...}}` |
+| `pixels` | painting id and `.dry` | The dry paint, `{colour, height}` as Uint16Array (35 MB for the standard size), or gzipped with `packed: true`. Missing if nothing is dry |
 | `pictures` | painting id | Full-size JPEG data URL for the Paintings screen |
 
 IndexedDB `wow-session`, version 1, is written by `Session` (`saves/session.ts`), 1 s after the last change and when the page is hidden. It is a separate database, because losing it costs little:
@@ -147,7 +148,8 @@ IndexedDB `wow-session`, version 1, is written by `Session` (`saves/session.ts`)
 |---|---|---|
 | `state` | `now` | The tool, settings and paint of each brush, the lesson and step, the keys of the undo steps in order, and the painting they belong to |
 | `state` | `palette` | Colour, thickness and shares of the palette, about 8 MB |
-| `steps` | key of the step | One undo step: its rectangle of paint and the brush before and after |
+| `steps` | key of the step | One undo step: its rectangle of paint, the brush before and after, and the key of the dry paint under it |
+| `steps` | key of the dry paint | Dry paint that a step needs and that is not on the canvas now, once for all steps that share it |
 
 - `Session` ignores its own failures. When the storage is full, `Keeper` asks it to delete the steps (`makeRoom`) and saves the painting again.
 - Undo steps are used again only if the open painting is the stored one, with the same `updated` time. A step gets a new `key` when it is undone or redone, because it then holds the other side of the change.
@@ -156,6 +158,8 @@ IndexedDB `wow-session`, version 1, is written by `Session` (`saves/session.ts`)
 localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself), `wow-palette3d` (palette in 3D), `wow-current` (open painting), `wow-panels` (which panels are open), `wow-view` (sorting and grouping).
 
 - `saves/packing.ts` stores each value in two bytes, in steps too small to see, with `format: 'absorption'` and the `density`. Older paintings hold plain numbers at one pixel per px, and the oldest have no `format` and hold absorbance. They are converted when opened: `enlarge.ts` doubles them, so they look the same but not sharper. Versions of the site from before `density` cannot open the new paintings, so do not roll back past it.
+- Dry paint has its own key because it changes seldom: `Library` writes 35 MB when you dry the canvas, and not again after every stroke. The wet and the dry paint are always written and read in one transaction. If the dry paint is missing, the painting is not opened, because it would look wrong and then be saved like that.
+- `onDry` is a locked door for versions before 2.0.0. They find no paint where they look, say that the painting could not be read, and leave it alone. They still open every painting without dry paint. The `packed: true` beside it stops them from packing it, which would write over the paint. That is why the database is still version 2.
 - Version 1 held one painting in store `s`, key `cv`. The upgrade in `database.ts` moves it in as the first painting, in one transaction.
 - `Keeper` saves 0.9 s after the last change, when the page is hidden, and before switching. If a save fails, it shows a message and does not switch. If a painting cannot be opened, the one on the canvas stays open.
 - While `Keeper.busy` is true, paintings are being switched, and `Studio` ignores undo, demos and changes of lesson or step.
@@ -218,7 +222,7 @@ The inspector. `tests/check.py` builds the site and then runs everything in Chro
 - titles, descriptions, addresses, icons, sitemap and structured data of every page
 - `unit.ts`: data (values only, complete, every demo joined to a step), engine, palette piles, lesson data, sorting and grouping, packing
 - lesson renders compared with `golden.json`, a coarse colour grid. This detects a change in the paint, not whether it looks right. After an intended change, look at the images and run `--accept`
-- drying: dry paint under new strokes, undo, and the same look after a reload
+- drying: dry paint under new strokes; undo, also after a reload; switching between paintings with dry paint, and deleting one
 - painting, undo, demos and downloads; loading and mixing on the palette, pressure and angle; saving, switching, deleting and folders; one painting in two tabs; the upgrade from version 1; touch; the layout at four phone and tablet sizes and five computer sizes; closed panels and zen mode at the same sizes; the start screen, and paintings of every canvas size
 - failed, slow and blocked storage, and paintings deleted in another tab; room for the mix beside Wash at six window sizes
 - trying a stroke again after undo, undo during a stroke, palette restore, changing lessons, mixing a step's colour, pausing a demo, keyboard focus, a failed save, and the print page

@@ -36,6 +36,7 @@ export interface DryPaint {
   colour: Uint16Array; // absorption r, g, b, in steps of 1 / DRY_COLOUR
   height: Uint16Array; // thickness, in steps of 1 / DRY_HEIGHT
 }
+// paintings are saved in these steps, so changing them means converting what is saved
 const DRY_COLOUR = 4600,
   DRY_HEIGHT = 16000,
   STEPS = 65535, // the most that fits
@@ -198,32 +199,20 @@ export class Surface {
   }
 
   /** The colour that shows at every pixel, as absorption, and the height of all paint there, wet and dry. */
-  flat(wet: {colour: Float32Array; thick: Float32Array; dry: DryPaint | null} = this) {
-    const {dry} = wet,
-      {ground} = this,
-      colour = new Float32Array(wet.colour.length),
-      height = new Float32Array(wet.thick.length);
+  flat() {
+    const {dry, ground, colour: wet, thick: film} = this,
+      colour = new Float32Array(wet.length),
+      height = new Float32Array(film.length);
     for (let i = 0, j = 0; i < height.length; i++) {
-      const thick = wet.thick[i],
+      const thick = film[i],
         cover = coverOf(thick);
       for (let k = 0; k < 3; k++, j++) {
         const under = dry ? dry.colour[j] / DRY_COLOUR : ground[k];
-        colour[j] = under + (wet.colour[j] - under) * cover;
+        colour[j] = under + (wet[j] - under) * cover;
       }
       height[i] = thick + (dry ? dry.height[i] / DRY_HEIGHT : 0);
     }
     return {colour, height};
-  }
-
-  /** The same picture as one layer of wet paint. */
-  asWet(paint: {colour: Float32Array; thick: Float32Array; dry: DryPaint | null}) {
-    const {colour, height} = this.flat(paint);
-    for (let i = 0, j = 0; i < height.length; i++) {
-      const cover = Math.max(WET, coverOf(height[i]));
-      // the ground will show through this layer once more, so its paint has to differ more from the ground
-      for (let k = 0; k < 3; k++, j++) colour[j] = Math.max(0, this.ground[k] + (colour[j] - this.ground[k]) / cover);
-    }
-    return {colour, thick: height};
   }
 
   /** Dry paint fills the cloth, and its own ridges catch paint before its hollows do. */

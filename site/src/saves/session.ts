@@ -1,6 +1,6 @@
 import {SESSION} from '../data/storage.ts';
 import type {ToolId} from '../data/tools.ts';
-import type {BrushPaint} from '../engine/index.ts';
+import type {BrushPaint, DryPaint} from '../engine/index.ts';
 import type {Hand, HandState, Held} from '../studio/hand.ts';
 import type {Painting, UndoStep} from '../studio/painting.ts';
 import type {Palette, PaletteState} from '../studio/palette.ts';
@@ -27,6 +27,8 @@ interface StoredHeld {
 }
 interface StepRecord extends StoredStep {
   held: StoredHeld | null;
+  /** key of the dry paint, or null. Missing on older steps. */
+  dry?: string | null;
 }
 interface SessionRecord {
   /** the painting that the undo steps belong to, as it was stored then, or null */
@@ -37,6 +39,9 @@ interface SessionRecord {
   /** keys in the store STEPS, the oldest first */
   undo: string[];
   redo: string[];
+  /** key of the dry paint on the canvas, which is stored with the painting. Other dry paint that a step needs is in the
+      store STEPS */
+  dry?: string | null;
 }
 export interface KeptSession {
   record: SessionRecord;
@@ -108,22 +113,33 @@ export class Session {
     palette.onChange = () => this.#later();
   }
 
-  async #restoreSteps({undo, redo}: SessionRecord, painting: Painting) {
+  async #restoreSteps({undo, redo, dry}: SessionRecord, painting: Painting) {
     const version = painting.version,
       store = this.#db!.transaction(STEPS).objectStore(STEPS),
       read = (keys: string[]) => Promise.all(keys.map(key => result<StepRecord | undefined>(store.get(key)))),
-      [before, after] = await Promise.all([read(undo), read(redo)]);
+      [before, after] = await Promise.all([read(undo), read(redo)]),
+      layers = new Map<string, DryPaint>();
+    if (dry && painting.settled.dry) this.#keepKey(layers, dry, painting.settled.dry);
+    for (const key of new Set([...before, ...after].map(s => s?.dry)))
+      if (key && !layers.has(key)) {
+        const layer = await result<DryPaint | undefined>(this.#db!.transaction(STEPS).objectStore(STEPS).get(key));
+        if (layer) this.#keepKey(layers, key, layer);
+      }
     // a step that is missing breaks the row: only the newer ones can be used
     const usable = (steps: (StepRecord | undefined)[], keys: string[]) => {
-      const from = steps.lastIndexOf(undefined) + 1;
-      return steps.slice(from).map((s, i) => this.#step(s!, keys[from + i]));
+      const from = steps.findLastIndex(s => !s || (s.dry && !layers.has(s.dry))) + 1;
+      return steps.slice(from).map((s, i) => this.#step(s!, keys[from + i], layers));
     };
     const [steps, undone] = [usable(before, undo), usable(after, redo)];
     if (painting.version === version && !painting.unsettled) this.#parts.keeper.withoutSaving(() => painting.restoreHistory(steps, undone));
   }
 
-  #step({held, ...stored}: StepRecord, key: string): UndoStep {
-    return {...plainPixels(stored), key, dry: null, held: held && this.#held(held)};
+  #keepKey(layers: Map<string, DryPaint>, key: string, layer: DryPaint) {
+    layers.set(key, layer);
+    this.#keys.set(layer, key);
+  }
+  #step({held, dry, ...stored}: StepRecord, key: string, layers: Map<string, DryPaint>): UndoStep {
+    return {...plainPixels(stored), key, dry: (dry && layers.get(dry)) || null, held: held && this.#held(held)};
   }
   #held({tool, before, after, key, was}: StoredHeld): Held {
     const {hand} = this.#parts,
@@ -162,9 +178,10 @@ export class Session {
   async #save() {
     const {hand, palette, painting, course, keeper} = this.#parts,
       stored = keeper.stored; // null while the painting itself has not been saved: that calls save() again
-    // dry paint is not stored, so steps from before or after it would not fit the painting
-    const steps = stored && !this.#noSteps && !painting.usesDry ? this.#fitting(painting) : {undo: [], redo: []},
-      kept = new Map([...steps.undo, ...steps.redo].map(s => [s.key, s]));
+    const steps = stored && !this.#noSteps ? this.#fitting(painting) : {undo: [], redo: []},
+      kept = new Map([...steps.undo, ...steps.redo].map(s => [s.key, s])),
+      {dry} = painting.settled,
+      layers = new Map([...kept.values()].flatMap(s => (s.dry && s.dry !== dry ? [[this.#key(s.dry), s.dry] as const] : [])));
     const record: SessionRecord = {
       painting: stored,
       lesson: course.id,
@@ -172,6 +189,7 @@ export class Session {
       hand: hand.state(course.step?.kits, this.#key),
       undo: steps.undo.map(s => s.key),
       redo: steps.redo.map(s => s.key),
+      dry: dry && this.#key(dry),
     };
     const {revision} = palette,
       tx = this.#db!.transaction([STATE, STEPS], 'readwrite'),
@@ -182,7 +200,8 @@ export class Session {
     if (stored) {
       const keys = store.getAllKeys();
       keys.onsuccess = () => {
-        for (const key of keys.result as string[]) if (!kept.delete(key)) store.delete(key);
+        for (const key of keys.result as string[]) if (!kept.delete(key) && !layers.delete(key)) store.delete(key);
+        for (const [key, layer] of layers) store.put(layer, key);
         for (const [key, step] of kept) if (step.key === key) store.put(this.#stored(step), key); // not undone meanwhile
       };
     }
@@ -190,21 +209,26 @@ export class Session {
     this.#palette = revision;
   }
 
-  #stored({held, ...step}: UndoStep): StepRecord {
+  #stored({held, dry, ...step}: UndoStep): StepRecord {
     return {
       ...stepPixels(step),
+      dry: dry && this.#key(dry),
       held: held && {tool: held.brush.id, before: held.before, after: held.after, key: this.#key(held), was: this.#key(held.was)},
     };
   }
 
   /** The newest steps that fit, and what was undone if there is room left. */
-  #fitting({history}: Painting) {
+  #fitting({history, settled}: Painting) {
     let bytes = 0,
       count = 0;
+    const layers = new Set([settled.dry]);
     const newest = (steps: readonly UndoStep[]) => {
       let from = steps.length;
       while (from > 0) {
-        bytes += steps[from - 1].w * steps[from - 1].h * 8;
+        const {w, h, dry} = steps[from - 1];
+        bytes += w * h * 8;
+        if (dry && !layers.has(dry)) bytes += dry.height.length * 8;
+        layers.add(dry);
         if (++count > 1 && (bytes > MOST_BYTES || count > MOST_STEPS)) break;
         from--;
       }
