@@ -431,6 +431,10 @@ LABEL = """() => { const l = document.getElementById('label'), r = l.getBounding
 MARK_ICONS = """() => { document.querySelectorAll('[data-icon]').forEach(e => delete e.dataset.icon); const top = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document; let n = 0;
   for (const e of top.querySelectorAll('button, a')) { const w = e.querySelector(':scope > span'); if (e.checkVisibility() && getComputedStyle(e).pointerEvents !== 'none' && (!e.innerText.trim() || w && w.offsetWidth <= 1)) e.dataset.icon = n++ } return n }"""
 
+# the neighbours of a control that its label covers
+COVERED = """e => { const a = document.getElementById('label').getBoundingClientRect(), group = e.closest('#tools, .kits, .nav, #care, #strip, #names, .actions, header');
+  return !group ? [] : [...group.querySelectorAll('button')].filter(o => { if (o === e || !o.checkVisibility()) return false; const r = o.getBoundingClientRect(); return Math.min(a.right, r.right) - Math.max(a.left, r.left) > 1 && Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) > 1 }).map(o => o.id || o.ariaLabel || o.innerText) }"""
+
 
 def check_labels(b, url):
     """Every icon and tool has a label the moment the pointer is over it, inside the window and beside the control."""
@@ -441,7 +445,9 @@ def check_labels(b, url):
             p.page.mouse.move(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2); l = p.js(LABEL); w, h = p.page.viewport_size.values()
             assert l and l['text'].strip(), f'{what}: {name} has no label'
             assert l['x'] >= 0 and l['y'] >= 0 and l['right'] <= w and l['bottom'] <= h, f'{what}: the label of {name} is not all in the window: {l}'
-            assert l['bottom'] <= r['y'] or l['y'] >= r['y'] + r['height'], f'{what}: the label covers {name}: {l}, {r}'
+            assert l['bottom'] <= r['y'] or l['y'] >= r['y'] + r['height'] or l['x'] >= r['x'] + r['width'] or l['right'] <= r['x'], f'{what}: the label covers {name}: {l}, {r}'
+            assert l['x'] < r['x'] + r['width'] and l['right'] > r['x'] or l['y'] < r['y'] + r['height'] and l['bottom'] > r['y'], f'{what}: the label of {name} is not in line with it: {l}, {r}'
+            assert not (over := control.evaluate(COVERED)), f'{what}: the label of {name} covers {over} beside it'
             seen.append(l['text'])
         assert not p.js("document.querySelectorAll('button[title], a[title], [role=slider][title]').length"), f'{what}: a control has a title, so the browser shows a second label'
         return seen
@@ -449,6 +455,19 @@ def check_labels(b, url):
         p = Page(b, url, viewport={'width': w, 'height': h}); at = f'{w}x{h}'; p.click('[data-l="lake"]'); p.click('#next'); sweep(p, f'lesson at {at}')
         if w <= 820: p.click('[data-view=brush]'); sweep(p, f'brush at {at}'); p.click('[data-view=palette]'); sweep(p, f'palette at {at}')
         p.click('#zen'); sweep(p, f'zen at {at}'); p.click('#zen'); p.click('#new'); assert 'Close' in sweep(p, f'dialog at {at}'); p.close()
+    # the colours of a step are a list, and the label of one stays off the others
+    for w, h in ((1512, 860), (1280, 680)):
+        p = Page(b, url, viewport={'width': w, 'height': h})
+        for i, lesson in enumerate(('lake', 'dusk', 'cabin', 'falls', 'wave')):
+            if i: p.click('#chg')
+            p.click(f'[data-l="{lesson}"]')
+            while True:
+                for kit in p.page.locator('.kit').all():
+                    kit.scroll_into_view_if_needed(); p.page.mouse.move(2, 2); kit.hover(); assert p.js(LABEL), f'{lesson}: a colour has no label'
+                    assert not (over := kit.evaluate(COVERED)), f'{lesson}, {p.page.inner_text("#steps b")}, at {w}x{h}: the label covers {over}'
+                if p.page.is_disabled('#next'): break
+                p.click('#next')
+        p.close()
     p = Page(b, url); m = p.page.mouse; tool = p.page.locator('[data-t="two"]'); beside = p.page.locator('[data-t="blend"]'); shown = lambda: p.js(LABEL)
     # from one tool to the next, the label is never see-through
     tool.hover(); assert '2-inch' in shown()['text'] and 'in wide' in shown()['text'], shown(); p.page.screenshot(path=OUT / 'label-tool.png'); p.wait(150)

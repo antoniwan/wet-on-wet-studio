@@ -103,9 +103,13 @@ button:disabled {
   outline-offset: 2px;
 }
 /* ui/hover-label.ts: the label beside the control under the pointer. The browser keeps it on the screen: below the control,
-   or above it where there is no room. */
+   or above it where there is no room.
+   Where controls stand close together, that would cover the next one. A group of them can set `anchor-name` and give the
+   same name in `--label-group`: the label then stays outside the whole group. With `--label-place: beside`, for a list, it
+   is to the right or left of its control if there is room. */
 #label {
   inset: auto;
+  position-anchor: auto; /* the control, also where there is no position-area */
   position-area: bottom;
   position-try-fallbacks: flip-block;
   margin: 6px 0;
@@ -125,6 +129,28 @@ button:disabled {
     opacity 80ms,
     overlay 80ms allow-discrete,
     display 80ms allow-discrete;
+}
+#label[data-place='outside'] {
+  position-area: none;
+  inset: anchor(var(--label-group) bottom) 0 auto;
+  justify-self: anchor-center;
+}
+#label[data-place='beside'] {
+  position-area: right;
+  position-try-fallbacks: flip-inline, --below-group, --above-group;
+  margin: 0 6px;
+}
+@position-try --below-group {
+  position-area: none;
+  inset: anchor(var(--label-group) bottom) 0 auto;
+  justify-self: anchor-center;
+  margin: 6px 0;
+}
+@position-try --above-group {
+  position-area: none;
+  inset: auto 0 anchor(var(--label-group) top);
+  justify-self: anchor-center;
+  margin: 6px 0;
 }
 #label:popover-open {
   opacity: 1;

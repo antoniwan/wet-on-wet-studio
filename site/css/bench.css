@@ -131,6 +131,8 @@
   overflow: hidden;
 }
 #care {
+  anchor-name: --care;
+  --label-group: --care;
   display: flex;
   margin-left: -10px;
 }
@@ -139,6 +141,8 @@
 }
 
 #tools {
+  anchor-name: --tools;
+  --label-group: --tools;
   grid-area: tools;
   display: flex;
   flex-wrap: wrap;
@@ -258,6 +262,8 @@
 }
 /* over the picture, which is under the pointer where there is no name */
 #names {
+  anchor-name: --names;
+  --label-group: --names;
   position: absolute;
   inset: 0;
   container-type: inline-size;

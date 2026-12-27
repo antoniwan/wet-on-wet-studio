@@ -66,6 +66,8 @@
   display: none;
 }
 .nav {
+  anchor-name: --nav;
+  --label-group: --nav;
   position: absolute;
   top: 0;
   right: 0;
@@ -142,6 +144,9 @@
   display: none;
 }
 .kits {
+  anchor-name: --kits;
+  --label-group: --kits;
+  --label-place: beside;
   grid-area: kits;
 }
 .actions {
