@@ -1,5 +1,5 @@
 import type {ToolId} from '../data/tools.ts';
-import {Brush, Stroke, type Surface} from '../engine/index.ts';
+import {Brush, isStick, Stroke, type Surface} from '../engine/index.ts';
 import type {Held} from '../studio/hand.ts';
 import type {Studio} from '../studio/studio.ts';
 import type {Stage} from './stage.ts';
@@ -15,6 +15,7 @@ const PINCH_MS = 300; // a second finger this soon means a pinch, not paint
 const PEN_CURVE = 1.4, // above 1, a pen needs less force for a medium pressure. Its full force is always full pressure
   PEN_MIN = 0.08,
   PEN_QUIET_MS = 2000, // for this long after a pen was used, a touch is taken for a palm
+  DUSTER: ToolId = 'fil', // the clean brush for charcoal
   ERASER = 5; // the number of the "button" at the other end of a pen
 
 interface Handlers {
@@ -24,8 +25,8 @@ interface Handlers {
   onTap?: (x: number, y: number) => boolean;
   /** to take back unfinished paint */
   onCancel?: () => void;
-  /** before the first contact */
-  onStart?: () => void;
+  /** before the first contact. False: the tool in hand does nothing here */
+  onStart?: () => boolean | void;
   /** enlarged by two fingers, a touchpad or the wheel */
   zoom?: Zoom;
 }
@@ -88,13 +89,13 @@ export class PointerPainter {
         return;
       }
       if (this.#studio.keeper.busy) return;
+      if (!eraser && onStart() === false) return;
       try {
         element.setPointerCapture(e.pointerId);
       } catch {
         /* it already left */
       }
       if (eraser) this.#studio.say('The eraser of the pen works as a clean brush.');
-      else onStart();
       const {hand} = this.#studio,
         [x, y] = surface.locate(...at(e)),
         press = this.#press(e),
@@ -172,8 +173,9 @@ export class PointerPainter {
     return Math.hypot(e.clientX - s.x0, e.clientY - s.y0) >= (e.timeStamp - s.t0 > SLOW_MS ? Math.min(slip, SLOW_SLIP) : slip);
   }
 
-  #cleanBrush(tool: ToolId) {
-    const brush = (this.#cleanBrushes[tool] ??= new Brush(tool));
+  #cleanBrush(inHand: ToolId) {
+    const tool = isStick(inHand) ? DUSTER : inHand,
+      brush = (this.#cleanBrushes[tool] ??= new Brush(tool));
     brush.wash();
     return brush;
   }

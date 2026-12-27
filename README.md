@@ -20,6 +20,7 @@ It is free, there is no account, and your paintings stay in your own browser.
 - **Five guided paintings**: Mountain lake, Evening glow, Winter cabin, Forest waterfall and Ocean wave. The teacher paints on *your* canvas, with the same brushes you have. No video, no camera tricks.
 - **A button that dries the paint**, so that you can paint over it without making mud. In real life this takes weeks.
 - **Clear medium**, for glazes: a stain of colour over a dry layer. Nothing to do with fortune telling.
+- **Charcoal, and canvases in brown and grey**, for people who like a plan before they ignore it. It smudges. Dry it, and it stops.
 - **Impasto medium**, for strokes that stand up and expect to be noticed.
 - **A natural sponge**, for leaves and foam. It has done no washing-up.
 - **Varnish**, matte, satin or gloss, for the moment you decide it is finished. You may be wrong. There is Undo.
