@@ -89,6 +89,27 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
           </dd>
         </div>
         <div>
+          <dt>{TOOLS.bflat.name}</dt>
+          <dd>
+            Its bristles are stiff and stand in bunches, so the marks of the bristles stay visible in the paint. Use firm paint and few
+            strokes.
+          </dd>
+        </div>
+        <div>
+          <dt>{TOOLS.angled.name}</dt>
+          <dd>
+            The bristles are longer at one corner. A light touch paints a narrow line with that corner, and more pressure makes the mark
+            wider. Change the pressure during a stroke with the up and down arrows or a pen, for example for petals and leaves.
+          </dd>
+        </div>
+        <div>
+          <dt>{TOOLS.rigger.name}</dt>
+          <dd>
+            Long hairs that hold much paint, for long lines such as branches and grass. More pressure makes the line wider. Thin the paint
+            with liquid white or clear medium first.
+          </dd>
+        </div>
+        <div>
           <dt>Drying</dt>
           <dd>
             Dry the paint (the button beside Redo) dries all paint on the canvas. New paint then goes on top and does not mix with it, and

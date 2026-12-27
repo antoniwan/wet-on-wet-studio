@@ -55,7 +55,7 @@ export function useShortcuts(studio: Studio, {toggleValues, toggleZen, leaveZen}
         else studio.undo();
       } else if (player.playing && action !== 'zen') return;
       else if (action) actions[action]();
-      else if (group >= 0) {
+      else if (hand.groups[group]?.tools.length) {
         hand.pickFrom(group, e.shiftKey);
         studio.say(TOOLS[hand.tool].name);
       }

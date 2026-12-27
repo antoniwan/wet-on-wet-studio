@@ -2,6 +2,21 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
+## 3.4.0 (2026-12-27)
+
+New:
+
+- No. 10 bristle flat, a stiff brush. The marks of its bristles stay visible in the paint
+- 5/8-inch angled brush, with bristles that are longer at one corner. A light touch paints a narrow line, and more pressure makes the mark wider, for petals, leaves and sharp edges
+- No. 4 rigger, a thin brush with long hairs, for branches and other long lines. It holds enough paint for a line across the canvas, and pressure sets the width of the line
+- Help explains the three brushes
+
+Changed:
+
+- Each number key now selects a group of tools instead of one tool: 1 background and blending brushes, 2 shape brushes, 3 line brushes, 4 knives, 5 sponge. The key selects the tool of the group that was used last. Pressing it again selects the next tool in the group, and with Shift the previous one
+- The tools are in two rows
+- On most phones, the Brush tab shows the brush settings without the summary of the brush. Wash and Reload are in the Lesson and Palette tabs
+
 ## 3.3.0 (2026-12-27)
 
 Changed:

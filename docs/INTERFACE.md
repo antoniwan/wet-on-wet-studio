@@ -55,7 +55,7 @@ The brush on the screen is not a picture of a brush. It is the brush.
 - `ui/brush-summary.tsx` and `ui/brush-settings.tsx` show `studio.inUse`: the brush in hand, or the demo's brush while a demo plays.
 - `ui/brush-drawing.ts` draws it from the bristles' own data, so colour, load and contact are what the engine uses.
 - `ui/mix-view.tsx` shows amounts as mounds and effect as a band.
-- `ui/components/tool-icon.tsx` draws the row of tools as SVG. The row has four groups with a line between them, in the order of `TOOL_GROUPS` in `data/tools.ts`. Those drawings *are* pictures: they are fixed and do not show paint. Both take the colours of wood and steel from `ui/tool-colours.ts`.
+- `ui/components/tool-icon.tsx` draws the row of tools as SVG. The groups of `TOOL_GROUPS` in `data/tools.ts` stand in that order with a line between them. There are two lines of tools, each with room for eight in up to four groups, and a group is never split. On phones up to 780 px high, the Brush tab hides the brush summary (`#hand`) to make room for the second line, so Wash and Reload are on the other two tabs. Those drawings *are* pictures: they are fixed and do not show paint. Both take the colours of wood and steel from `ui/tool-colours.ts`.
 - While a step's colour is being mixed on a wide screen, the target takes the place of the "Effect on colour" band, because the brush area is at most 300 px high.
 
 ## Dialogs

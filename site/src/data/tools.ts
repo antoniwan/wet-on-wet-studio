@@ -13,6 +13,8 @@ export interface Tool {
   sway: number;
   follow: boolean;
   shape: 'flat' | 'oval' | 'fan' | 'knife' | 'sponge';
+  clumps: number;
+  tip: 'even' | 'slanted' | 'pointed';
   dabHits: number;
 }
 
@@ -26,6 +28,9 @@ export interface Tool {
      run            px a full load lasts                 carry      px colour is dragged
      sway           px that soft bristles bend aside at each contact, at random
      shape          flat, oval, fan, knife or sponge: how the bristles are placed. A sponge has raised parts instead
+     clumps         bunches of bristles in half the width, or 0 when they are spread evenly
+     tip            which bristles touch first: even is any of them, slanted the ones at the long corner, pointed the
+                    ones in the middle. A light touch with the last two makes a narrow mark, and a firm one a wide mark
      follow         turns with the hand                  dabHits    share of bristles that land in a tap */
 const ALL = {
   two: {
@@ -43,6 +48,8 @@ const ALL = {
     sway: 0,
     follow: true,
     shape: 'flat',
+    clumps: 0,
+    tip: 'even',
     dabHits: 0.5,
   },
   one: {
@@ -60,6 +67,8 @@ const ALL = {
     sway: 0,
     follow: true,
     shape: 'flat',
+    clumps: 0,
+    tip: 'even',
     dabHits: 0.5,
   },
   round: {
@@ -77,6 +86,8 @@ const ALL = {
     sway: 0,
     follow: false,
     shape: 'oval',
+    clumps: 0,
+    tip: 'even',
     dabHits: 0.34,
   },
   fan: {
@@ -94,6 +105,8 @@ const ALL = {
     sway: 0,
     follow: false,
     shape: 'fan',
+    clumps: 13,
+    tip: 'even',
     dabHits: 0.7,
   },
   fil: {
@@ -111,6 +124,8 @@ const ALL = {
     sway: 0,
     follow: true,
     shape: 'oval',
+    clumps: 0,
+    tip: 'even',
     dabHits: 0.8,
   },
   liner: {
@@ -128,6 +143,8 @@ const ALL = {
     sway: 0,
     follow: false,
     shape: 'oval',
+    clumps: 0,
+    tip: 'even',
     dabHits: 1,
   },
   k10: {
@@ -145,6 +162,8 @@ const ALL = {
     sway: 0,
     follow: true,
     shape: 'knife',
+    clumps: 0,
+    tip: 'even',
     dabHits: 1,
   },
   k5: {
@@ -162,6 +181,8 @@ const ALL = {
     sway: 0,
     follow: true,
     shape: 'knife',
+    clumps: 0,
+    tip: 'even',
     dabHits: 1,
   },
   sponge: {
@@ -179,6 +200,8 @@ const ALL = {
     sway: 0,
     follow: false,
     shape: 'sponge',
+    clumps: 0,
+    tip: 'even',
     dabHits: 1,
   },
   blend: {
@@ -196,6 +219,65 @@ const ALL = {
     sway: 8,
     follow: false,
     shape: 'oval',
+    clumps: 0,
+    tip: 'even',
+    dabHits: 1,
+  },
+  bflat: {
+    name: 'No. 10 bristle flat',
+    width: 40,
+    depth: 9,
+    bristles: 64,
+    radius: 1.3,
+    deposit: 1.1,
+    pickup: 0.14,
+    smear: 0.4,
+    run: 420,
+    carry: 26,
+    spacing: 2,
+    sway: 0,
+    follow: true,
+    shape: 'flat',
+    clumps: 6,
+    tip: 'even',
+    dabHits: 0.85,
+  },
+  angled: {
+    name: '5/8-inch angled',
+    width: 31,
+    depth: 5,
+    bristles: 110,
+    radius: 1.2,
+    deposit: 0.55,
+    pickup: 0.05,
+    smear: 0.22,
+    run: 480,
+    carry: 14,
+    spacing: 2,
+    sway: 0,
+    follow: true,
+    shape: 'flat',
+    clumps: 0,
+    tip: 'slanted',
+    dabHits: 1,
+  },
+  rigger: {
+    name: 'No. 4 rigger',
+    width: 9,
+    depth: 9,
+    bristles: 60,
+    radius: 0.9,
+    deposit: 0.7,
+    pickup: 0.03,
+    smear: 0.06,
+    run: 1800,
+    carry: 8,
+    spacing: 1.5,
+    sway: 0,
+    follow: false,
+    shape: 'oval',
+    clumps: 0,
+    tip: 'pointed',
     dabHits: 1,
   },
 } satisfies Record<string, Tool>;
@@ -208,8 +290,8 @@ export const TOOLS: Record<ToolId, Tool> = ALL;
     names of the groups are for screen readers. */
 export const TOOL_GROUPS: {name: string; tools: ToolId[]}[] = [
   {name: 'Background and blending brushes', tools: ['two', 'blend', 'one']},
-  {name: 'Shape brushes', tools: ['fan', 'round', 'fil']},
-  {name: 'Line brushes', tools: ['liner']},
+  {name: 'Shape brushes', tools: ['fan', 'round', 'bflat', 'angled', 'fil']},
+  {name: 'Line brushes', tools: ['rigger', 'liner']},
   {name: 'Knives', tools: ['k10', 'k5']},
   {name: 'Sponges', tools: ['sponge']},
 ];

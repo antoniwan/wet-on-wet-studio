@@ -43,8 +43,9 @@ export class Hand extends Observable {
   kit: Kit | null = null; // the lesson kit in use: what to aim for
   mixing: boolean; // the learner mixes and washes, instead of taking up a finished mix
   live: {press: number; angle: number} | null = null; // during a stroke
+  groups = TOOL_GROUPS; // the tools to choose from. A group can be empty, and keeps its place and its key
   #settings: SettingsStore;
-  #lastOf = new Map<number, ToolId>(); // per group in TOOL_GROUPS: the tool that was in the hand last
+  #lastOf = new Map<number, ToolId>(); // per group: the tool that was in the hand last
   #brushes: Partial<Record<ToolId, Brush>> = {};
   #lastLoad: BrushPaint | null = null; // the brush as it was when last loaded, for Reload
   #states = new WeakMap<Brush, object>(); // per brush: a token for the paint it holds now, so that undo knows if it is still the same
@@ -69,7 +70,7 @@ export class Hand extends Observable {
   pick(tool: ToolId) {
     if (tool !== this.tool) {
       this.#lastOf.set(
-        TOOL_GROUPS.findIndex(group => group.tools.includes(this.tool)),
+        this.groups.findIndex(group => group.tools.includes(this.tool)),
         this.tool,
       );
       this.tool = tool;
@@ -81,9 +82,12 @@ export class Hand extends Observable {
   }
   /** Takes the tool of a group that was used last. If the hand holds one of the group, takes the next, or the one before. */
   pickFrom(group: number, back = false) {
-    const {tools} = TOOL_GROUPS[group],
-      at = tools.indexOf(this.tool);
-    this.pick(at < 0 ? (this.#lastOf.get(group) ?? tools[0]) : tools[(at + (back ? tools.length - 1 : 1)) % tools.length]);
+    const {tools} = this.groups[group],
+      at = tools.indexOf(this.tool),
+      last = this.#lastOf.get(group);
+    if (!tools.length) return;
+    if (at >= 0) this.pick(tools[(at + (back ? tools.length - 1 : 1)) % tools.length]);
+    else this.pick(last && tools.includes(last) ? last : tools[0]);
   }
   hold(part: ToolPart) {
     this.part = part;
