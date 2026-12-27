@@ -83,7 +83,8 @@ export const DEPTH_SIZE = 16384,
   DEPTH_MAX = 14;
 export const DEPTH = Float32Array.from({length: DEPTH_SIZE + 1}, (_, i) => -Math.log(reflection((i / DEPTH_SIZE) * DEPTH_MAX)));
 
-export const cssColour = (a: RgbLike) => 'rgb(' + [0, 1, 2].map(i => Math.round(255 * toSrgb(reflection(a[i])))).join(',') + ')';
+export const screenColour = (a: RgbLike) => [0, 1, 2].map(i => Math.round(255 * toSrgb(reflection(a[i])))) as Rgb;
+export const cssColour = (a: RgbLike) => `rgb(${screenColour(a).join(',')})`;
 
 /** Every paint that a mix can hold, in a fixed order, and paint lifted from the canvas, whose own mix is not recorded. A mix
     is stored as one share per entry, so the places are fixed: add new entries at the end, whatever the order of PAINTS. See

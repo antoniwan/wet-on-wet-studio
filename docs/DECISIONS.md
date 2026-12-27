@@ -25,6 +25,7 @@ Every odd thing in this studio has a reason. Some of the reasons are even good. 
 - **Each step has a "With real paint" note.** The point is to paint on something that can fall face down on a carpet.
 - **Lessons show how to hold the tool but do not set it.** The reviewers who first wanted it set agreed that nobody sets a real brush for you.
 - **Steps load a finished mix unless "Mix it yourself" is on.** If the mix and the stroke both fail, a beginner cannot tell which was wrong.
+- **Pointing at a lesson colour shows its area, not the demo itself.** The owner asked whether it should play the demo. A demo takes about 12 s and changes the canvas, which is a lot to happen because a mouse passed by. So the area shows at once, an outline repeats the strokes, and Play demo stays a button.
 - **Lessons have one canvas size.** Their guides, demos and pictures are drawn for it.
 - **"Paint previous steps" asks where to start when the canvas has the learner's own paint.** The first step lays a fresh coat and so replaces the painting. Later steps are painted on top of it. The two are not mixed, because wet paint cannot be slid under paint that is already there. The start offered is the step after the last one that was painted, by hand or by a demo.
 
@@ -102,5 +103,6 @@ It all happened very quickly. The short version, up to 2026-12-26:
 21. **Charcoal and toned canvases**, so that a painting can start with a drawing. Charcoal is stored as a thin film of wet paint and not as a layer of its own: it smudges, dries, undoes and saves like the rest, and older versions can open it.
 22. **Impasto medium**, from the list of what was missing after the full studio plan. It stands beside the clear medium and disagrees with it about everything.
 23. **A bristle flat, an angled brush and a rigger, and a key per group.** Ten number keys were taken, so a key now picks a group and steps through it. Letters were the other idea, but `W`, `R`, `C`, `V` and `Z` already work here, and nobody remembers fourteen letters.
+24. **A rag, and scratching with the brush in your hand.** Claude proposed both, because a painting could only be corrected by adding to it, and the owner said to build all of it. Claude first built the handle as a tool of its own, on the grounds that all handles scratch alike. The owner asked for something realistic and coherent, and real painters do not own a brush without bristles: they turn around the one they are holding. So Handle is a hold, like Corner and Edge. The brush keeps its paint, and a big one scratches wider. The rag never gets dirty: washing a rag is not what anybody came to learn.
 
 From version 1.0.0 on, [CHANGELOG.md](../CHANGELOG.md) tells the story.

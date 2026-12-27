@@ -27,6 +27,7 @@ export function useShortcuts(studio: Studio, {toggleValues, toggleZen, leaveZen}
       wash: () => studio.wash(),
       reload: () => hand.reload(),
       corner: () => hand.hold(hand.part === 'corner' ? 'full' : 'corner'),
+      handle: () => hand.hold(hand.part === 'handle' ? 'full' : 'handle'),
       turnBack: () => turn(-ANGLE.keyStep),
       turnOn: () => turn(ANGLE.keyStep),
       values: toggleValues,

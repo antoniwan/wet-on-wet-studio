@@ -1,5 +1,5 @@
 import {useLayoutEffect, useRef} from 'react';
-import {isStick, type Brush} from '../engine/index.ts';
+import {isCloth, isStick, type Brush} from '../engine/index.ts';
 import {aimOf} from './aim.ts';
 import {drawBrush, prepare} from './brush-drawing.ts';
 import {Button, IconButton} from './components/button.tsx';
@@ -15,6 +15,7 @@ const NEARLY_EMPTY = 0.2,
 
 function stateOf(brush: Brush) {
   if (isStick(brush.id)) return 'Needs no paint';
+  if (isCloth(brush.id)) return 'Holds no paint';
   if (brush.clean) return 'Clean';
   const level = brush.level();
   const amount = percent(Math.min(1, level));
@@ -89,7 +90,7 @@ export function BrushSummary({settingsShown, onSettings, closed, onToggle}: Summ
           icon="wash"
           aria-description="Remove all paint from the brush"
           aria-keyshortcuts="W"
-          disabled={stick}
+          disabled={stick || isCloth(brush.id)}
           onClick={() => studio.wash()}
         >
           Wash

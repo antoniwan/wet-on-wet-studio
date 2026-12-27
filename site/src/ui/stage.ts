@@ -1,9 +1,10 @@
-import type {ToolPart} from '../data/hold.ts';
-import {TOOLS, type ToolId} from '../data/tools.ts';
-import {isStick, type Surface} from '../engine/index.ts';
+import {TOOLS} from '../data/tools.ts';
+import type {Surface} from '../engine/index.ts';
 import {Observable} from '../observable.ts';
 import type {Studio} from '../studio/studio.ts';
+import {footprint, type ToolPlace} from './footprint.ts';
 import {trace, type Trace} from './guides.ts';
+import {KitPreview} from './kit-preview.ts';
 import {Zoom} from './zoom.ts';
 
 /** Where the visitor's brush is over something, in the units of the surface's picture. */
@@ -19,10 +20,11 @@ interface Layer {
   surface: Surface;
 }
 
-/* Draws what is on the easel: the paint, and over it the guide marks and the brush outline. */
+/* Draws what is on the easel: the paint, and over it the guide marks or the preview of a kit, and the brush outline. */
 export class Stage {
   pointer: PointerPlace | null = null;
   readonly zoom = new Zoom(); // of the canvas
+  readonly preview: KitPreview; // where the colour of a lesson step goes
   readonly drawn = new Observable(); // notifies after each frame that was drawn
   readonly overCanvas: Layer;
   readonly overPalette: Layer;
@@ -34,6 +36,7 @@ export class Stage {
     this.overCanvas = this.#layer('over', studio.painting.surface);
     this.overPalette = this.#layer('pover', studio.palette.surface);
     this.zoom.subscribe(this.refresh);
+    this.preview = new KitPreview(studio.course, this.refresh);
   }
 
   #layer(id: string, surface: Surface): Layer {
@@ -63,7 +66,16 @@ export class Stage {
       if (l.element.height !== Math.round(height)) l.element.height = height;
       l.ctx.clearRect(0, 0, width, height);
     }
-    if (course.guides && !player.playing) for (const guide of course.step?.guide ?? []) this.#guide(trace(guide));
+    const shown = player.playing ? null : this.preview.shown;
+    if (shown) {
+      const {width, height} = overCanvas.surface.picture;
+      overCanvas.ctx.drawImage(shown.area, 0, 0, width, height);
+      const place = this.preview.place(performance.now());
+      if (place) {
+        this.#outline(overCanvas, place);
+        this.refresh(); // the outline moves until the preview is hidden
+      }
+    } else if (course.guides && !player.playing) for (const guide of course.step?.guide ?? []) this.#guide(trace(guide));
     if (player.playing) {
       if (player.at) this.#outline(overCanvas, player.at);
     } else if (pointer) {
@@ -126,24 +138,13 @@ export class Stage {
     }
   }
 
-  #outline(layer: Layer, {x, y, angle, tool, part}: {x: number; y: number; angle: number; tool: ToolId; part: ToolPart}) {
+  #outline(layer: Layer, {x, y, angle, tool, part}: ToolPlace) {
     const g = layer.ctx,
-      s = this.#scale(layer),
-      T = TOOLS[tool];
-    const tip = isStick(tool) && part === 'corner',
-      w = tip ? T.depth : T.width * (part === 'corner' ? 0.35 : 1),
-      full = Math.max(T.depth, 5),
-      d = part === 'edge' ? Math.max(4, full * 0.25) : full;
+      s = this.#scale(layer);
     g.save();
     g.transform(...layer.surface.lean(x, y), x, y);
     g.rotate(angle);
-    g.beginPath();
-    if (tip || T.shape === 'oval' || T.shape === 'sponge') g.ellipse(0, 0, w / 2 + 1, d / 2 + 1, 0, 0, 7);
-    else if (T.shape === 'fan' && part !== 'corner') {
-      g.moveTo(-w / 2, 11);
-      g.quadraticCurveTo(0, -20, w / 2, 11);
-      g.quadraticCurveTo(0, -6, -w / 2, 11);
-    } else g.rect(-w / 2, -d / 2, w, d);
+    footprint(g, tool, part);
     g.restore(); // the lines are equally wide on every side, however the surface leans
     for (const [colour, width] of [
       ['#fffc', 3.4],

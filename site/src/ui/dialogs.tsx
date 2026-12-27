@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {TOOL_PARTS} from '../data/hold.ts';
 import {SHORTCUTS} from '../data/keys.ts';
 import {CLEAR_MEDIUM, IMPASTO_MEDIUM, PAINTS} from '../data/paints.ts';
 import {MOST_PAINTS} from '../data/palette.ts';
@@ -90,6 +91,22 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
           </dd>
         </div>
         <div>
+          <dt>{TOOLS.rag.name}</dt>
+          <dd>
+            Wipes wet paint off, down to the canvas or the dry paint. Use it to correct a mistake, or to make light areas in a dark layer.
+            Light pressure leaves some paint. Select Corner for small areas. A tap lifts one uneven patch. It always has a clean side, so
+            you do not wash it.
+          </dd>
+        </div>
+        <div>
+          <dt>Scratching</dt>
+          <dd>
+            Select {TOOL_PARTS.handle} to turn the brush in your hand around and scratch lines into wet paint with the end of its handle,
+            for example for grass, twigs and hair. The canvas or the dry paint shows in the line, and the paint lies beside it. A larger
+            brush and more pressure make a wider line. The brush keeps its paint: select {TOOL_PARTS.full} to paint again.
+          </dd>
+        </div>
+        <div>
           <dt>{TOOLS.blend.name}</dt>
           <dd>
             Use it clean, with short strokes and light pressure, to soften the edges of wet paint. It moves paint a short way in every
@@ -175,6 +192,13 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
         <div>
           <dt>Pen</dt>
           <dd>The eraser end of a pen works as a clean brush. Fingers are ignored while you use the pen, and for two seconds after.</dd>
+        </div>
+        <div>
+          <dt>Lesson colours</dt>
+          <dd>
+            Point at a colour in a lesson step, or tap it, to see where it goes on the canvas. Stripes are for a clean brush. The outline
+            shows how the tool moves. Nothing is painted.
+          </dd>
         </div>
         <div>
           <dt>Guides</dt>
