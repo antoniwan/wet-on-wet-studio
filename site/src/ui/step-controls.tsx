@@ -30,7 +30,7 @@ export function KitButton({kit, index, onTake}: {kit: Kit; index: number; onTake
       className="kit"
       data-k={index}
       aria-pressed={kit === hand.kit}
-      title={`Load: ${toolAndHold(kit)}`}
+      aria-description={`Load: ${toolAndHold(kit)}`}
       onPointerEnter={e => e.pointerType !== 'touch' && preview.show(kit)}
       onPointerLeave={e => e.pointerType !== 'touch' && preview.hide()}
       onFocus={e => e.currentTarget.matches(':focus-visible') && preview.show(kit)}
@@ -65,7 +65,6 @@ export function StepNav({lesson, step, index, onGo}: Place & {onGo: (index: numb
               data-s={i}
               className={i === index ? 'now' : i < index ? 'did' : ''}
               aria-label={`Step ${i + 1}: ${s.title}`}
-              title={s.title}
               onClick={() => onGo(i)}
             />
           ))}
@@ -115,7 +114,15 @@ export function DemoButtons({step, resultShown, onResult}: DemoButtonsProps) {
         </Button>
       )}
       {step.guide.length > 0 && (
-        <IconButton key="guides" data-do="guides" icon="guides" label="Guides" on={course.guides} onClick={() => course.toggleGuides()} />
+        <IconButton
+          key="guides"
+          data-do="guides"
+          icon="guides"
+          label="Guides"
+          aria-description="Show on the canvas where to paint"
+          on={course.guides}
+          onClick={() => course.toggleGuides()}
+        />
       )}
       {step.demo && (
         <IconButton
@@ -123,6 +130,7 @@ export function DemoButtons({step, resultShown, onResult}: DemoButtonsProps) {
           data-do="result"
           icon="finished"
           label="Finished step"
+          aria-description="Show a picture of the canvas after this step"
           on={resultShown}
           onClick={() => onResult(!resultShown)}
         />
