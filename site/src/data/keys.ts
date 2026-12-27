@@ -1,5 +1,5 @@
 /* The keyboard shortcuts, in the order that Help lists them. `keys` gives the action of each key (KeyboardEvent.key in
-   lower case); ui/use-shortcuts.ts carries the actions out. The number keys follow the order of TOOLS. Undo and redo use
+   lower case); ui/use-shortcuts.ts carries the actions out. Undo and redo use
    Ctrl or Cmd, so they are handled there too. */
 export type Action = 'wash' | 'reload' | 'pressMore' | 'pressLess' | 'turnBack' | 'turnOn' | 'values' | 'escape' | 'corner' | 'zen';
 export interface Shortcut {
@@ -7,8 +7,11 @@ export interface Shortcut {
   help: string;
 }
 
+/** The keys of the tools, in the order of TOOLS. */
+export const TOOL_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+
 export const SHORTCUTS: Shortcut[] = [
-  {help: '1 to 9 select a tool'},
+  {help: '1 to 9 and 0 select a tool'},
   {keys: {w: 'wash'}, help: 'W washes the brush'},
   {keys: {r: 'reload'}, help: 'R reloads it'},
   {keys: {arrowup: 'pressMore', arrowdown: 'pressLess'}, help: 'the up and down arrows change the pressure'},

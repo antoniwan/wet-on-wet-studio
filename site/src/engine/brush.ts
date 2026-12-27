@@ -287,6 +287,11 @@ export class Brush {
       return;
     }
     angle ??= 0;
+    if (T.sway) {
+      // soft bristles leave no marks of their own: pressed down in one place, they paint and blend as in a stroke
+      for (let k = 0; k < TAP_CONTACTS; k++) this.touch(surface, x, y, angle, press, part);
+      return;
+    }
     for (let i = 0; i < T.bristles; i++) {
       this.#hit[i] = random() < T.dabHits * (0.55 + press * 0.7) ? 1 : 0;
       this.#splayX[i] = (random() - 0.5) * 5;
@@ -363,6 +368,10 @@ export class Brush {
         if (along > 1) continue;
         if (sponge) rim *= this.#tapLength[i];
         else if (!knife) rim *= 1.15 - 0.75 * along;
+      }
+      if (T.sway) {
+        u += (random() - 0.5) * 2 * T.sway;
+        v += (random() - 0.5) * 2 * T.sway;
       }
       const atX = x + cos * u - sin * v + (inTap ? this.#splayX[i] : move ? move[0] * this.late[i] : 0),
         atY = y + sin * u + cos * v + (inTap ? this.#splayY[i] : move ? move[1] * this.late[i] : 0),

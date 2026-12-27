@@ -2,6 +2,13 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
+## 3.1.0 (2026-12-27)
+
+New:
+
+- Soft blender, key 0, a round brush with soft hair. Clean and with light pressure, it softens the edges of wet paint and moves the paint only a short way, for clouds, mist and distant shapes. With paint on it, it lays a thin, soft layer
+- "Soft blender" in Help explains how to use it
+
 ## 3.0.0 (2026-12-27)
 
 New:

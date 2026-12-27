@@ -1,6 +1,6 @@
 import type {ToolPart} from '../data/hold.ts';
 import type {Kit} from '../data/lessons/common.ts';
-import type {ToolId} from '../data/tools.ts';
+import {TOOLS, type ToolId} from '../data/tools.ts';
 import {Brush, isKnife, type BrushPaint, type PaintSample} from '../engine/index.ts';
 import {isReadyOnly} from '../lessons/index.ts';
 import {Observable} from '../observable.ts';
@@ -163,12 +163,13 @@ export class Hand extends Observable {
     return {tool, part, angle, kit: this.kit ? kits.indexOf(this.kit) : -1, lastLoad: this.#lastLoad, brushes};
   }
   restore({tool, part, angle, kit, lastLoad, brushes}: HandState, kits: Kit[] = [], stateOf: (key: string) => object) {
-    this.tool = tool;
+    if (tool in TOOLS) this.tool = tool; // a newer version may have stored a tool that this one does not have
     this.part = part;
     this.angle = angle;
     this.kit = kits[kit] ?? null;
     this.#lastLoad = lastLoad;
     for (const {tool, paint, key} of brushes) {
+      if (!(tool in TOOLS)) continue;
       const brush = this.brushOf(tool);
       brush.restore(paint);
       this.#states.set(brush, key ? stateOf(key) : {});

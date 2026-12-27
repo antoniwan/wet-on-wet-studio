@@ -3,6 +3,7 @@ import {SHORTCUTS} from '../data/keys.ts';
 import {CLEAR_MEDIUM, PAINTS} from '../data/paints.ts';
 import type {DemoLesson} from '../lessons/demo.ts';
 import {CHANGES, VERSION} from '../data/version.ts';
+import {TOOLS} from '../data/tools.ts';
 import {lessonName} from '../lessons/index.ts';
 import {Button, ButtonLink} from './components/button.tsx';
 import {Choices} from './components/choices.tsx';
@@ -76,6 +77,13 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
           <dd>
             Tap to print its texture, for example for leaves, foam and clouds. It turns at every tap. A light pressure prints fewer parts.
             When it is clean, it lifts wet paint.
+          </dd>
+        </div>
+        <div>
+          <dt>{TOOLS.blend.name}</dt>
+          <dd>
+            Use it clean, with short strokes and light pressure, to soften the edges of wet paint. It moves paint a short way in every
+            direction. Wash it when it has taken up paint. It does not change dry paint.
           </dd>
         </div>
         <div>

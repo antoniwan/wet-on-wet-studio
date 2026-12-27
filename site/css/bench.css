@@ -141,7 +141,7 @@
 #tools {
   grid-area: tools;
   display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-columns: repeat(10, minmax(0, 1fr));
 }
 #tools button {
   border-radius: 0;

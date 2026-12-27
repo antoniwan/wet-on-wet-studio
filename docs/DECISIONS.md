@@ -87,5 +87,6 @@ It all happened very quickly. The short version, up to 2026-12-26:
 15. **Three more lessons**: Winter cabin, Forest waterfall and Ocean wave. The owner asked for the spirit of television wet-on-wet painting. The scenes and the words are our own, and each lesson teaches what the first two do not: buildings cut with a knife, water falling over rock, and light inside a wave.
 16. **Paint that dries, and a natural sponge**, first as a prototype. The owner asked about sponges, varnish and drying a layer, then said "grow it", then "Build it".
 17. **Clear medium for glazes**, the next part of that plan.
+18. **A soft blender**, the part after that. It sits last, on key 0, so that nobody's keys moved.
 
 From version 1.0.0 on, [CHANGELOG.md](../CHANGELOG.md) tells the story.

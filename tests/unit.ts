@@ -74,6 +74,7 @@ export const tests = {
     is(PALETTE.rows.flat().sort(), [LIQUID, MEDIUM, ...Object.keys(PAINTS)].sort(), 'piles on the palette');
     const fields = Object.keys(TOOLS.two);
     for (const id of keysOf(TOOLS)) is(Object.keys(TOOLS[id]), fields, `fields of ${id}`);
+    is(keys.TOOL_KEYS.length, keysOf(TOOLS).length, 'keys for the tools');
     for (const {ground, coat, label, note, says} of Object.values(canvas.STARTS))
       ok(ground && label && note && says && keysOf(coat ?? {}).every(k => ABSORPTION[k]), label);
   },
@@ -98,7 +99,7 @@ export const tests = {
     ok(b > g && g > r && b - r > 80, `got ${[r, g, b]}`);
   },
   'dragging moves paint without making or losing any'() {
-    for (const id of ['two', 'one', 'fan'] as const) {
+    for (const id of ['two', 'one', 'fan', 'blend'] as const) {
       const s = new Surface(document.createElement('canvas'), 1000, 300, '#ffffff', 0),
         b = new Brush(id);
       s.coat({white: 1}, 0.3);
@@ -138,7 +139,7 @@ export const tests = {
     s.dryOut();
     const dry = look();
     ok(!s.wet && apart(wet, dry) <= 12, `drying changed the picture by ${apart(wet, dry)}`);
-    for (const id of ['two', 'k10', 'sponge'] as const) {
+    for (const id of ['two', 'k10', 'sponge', 'blend'] as const) {
       const b = new Brush(id);
       across(b, 100);
       b.dab(s, 150, 100, null, 0.8, 'full');
@@ -255,6 +256,26 @@ export const tests = {
     ok(both < 0.9 * area(one), `${both} of ${area(one)} px are in both marks`);
     ok(area(light) < 0.5 * area(one), `${area(light)} px with light pressure, ${area(one)} with more`);
   },
+  'the soft blender softens an edge on both sides, and carries paint less far than a brush'() {
+    const blurred = (id: 'two' | 'blend') => {
+      const s = new Surface(document.createElement('canvas'), 400, 200, '#ffffff', 0),
+        b = new Brush(id);
+      s.coat({white: 1}, 0.3);
+      for (let y = 0; y < 200; y++) for (let x = 0; x < 200; x++) s.colour.set(ABSORPTION.pblue, (y * 400 + x) * 3);
+      const blue = (x: number) => {
+        let sum = 0;
+        for (let y = 85; y < 115; y++) sum += (s.colour[(y * 400 + x) * 3] - ABSORPTION.white[0]) / 30;
+        return sum / (ABSORPTION.pblue[0] - ABSORPTION.white[0]);
+      };
+      const k = new Stroke(s, b);
+      k.to(120, 100, 0.4);
+      k.to(280, 100, 0.4);
+      return {left: 1 - blue(194), right: blue(206), far: blue(230)};
+    };
+    const [brush, soft] = [blurred('two'), blurred('blend')];
+    ok(soft.left > 0.03 && soft.right > 0.03, `the edge is still sharp: ${JSON.stringify(soft)}`);
+    ok(soft.far < 0.3 * brush.far, `30 px past the edge: ${soft.far} blue, and ${brush.far} with a brush`);
+  },
   'white lightens'() {
     ok(rgb(mix({red: 1, white: 3}))[1] > rgb(ABSORPTION.red)[1], 'white did not lighten red');
   },
@@ -268,7 +289,7 @@ export const tests = {
     );
   },
   'a stroke lays the same paint at every density'() {
-    for (const id of ['two', 'one', 'fan', 'k10'] as const) {
+    for (const id of ['two', 'one', 'fan', 'k10', 'blend'] as const) {
       const [plain, fine] = [1, 2].map(density => {
         reseed(3);
         const s = new Surface(document.createElement('canvas'), 500, 200, '#ffffff', 0, density),
