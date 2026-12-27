@@ -73,15 +73,36 @@ export function BrushSummary({settingsShown, onSettings, closed, onToggle}: Summ
           {words && `This step: ${words}`}
         </p>
       </div>
-      <div id="mix" title={stick ? '' : mixInWords({...brush.averageParts(), colour: brush.averageColour() ?? [0, 0, 0]})}>
+      <div
+        id="mix"
+        role="group"
+        aria-label="Paint on the brush"
+        aria-description={stick ? undefined : mixInWords({...brush.averageParts(), colour: brush.averageColour() ?? [0, 0, 0]})}
+      >
         {target && <CompareView brush={brush} target={target} />}
         {!stick && <MixView brush={brush} />}
       </div>
       <div id="care">
-        <Button id="wash" kind="quiet" icon="wash" title="Wash" disabled={stick} onClick={() => studio.wash()}>
+        <Button
+          id="wash"
+          kind="quiet"
+          icon="wash"
+          aria-description="Remove all paint from the brush"
+          aria-keyshortcuts="W"
+          disabled={stick}
+          onClick={() => studio.wash()}
+        >
           Wash
         </Button>
-        <Button id="re" kind="quiet" icon="reload" title="Reload" disabled={!hand.canReload} onClick={() => hand.reload()}>
+        <Button
+          id="re"
+          kind="quiet"
+          icon="reload"
+          aria-description="Load the same paint again"
+          aria-keyshortcuts="R"
+          disabled={!hand.canReload}
+          onClick={() => hand.reload()}
+        >
           Reload
         </Button>
       </div>

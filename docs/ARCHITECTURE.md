@@ -166,7 +166,7 @@ localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself)
 - Brushes and the palette in `wow-session` that were stored before clear medium existed are read with the list of paints of that time (`OLD_SLOTS` in `engine/slots.ts`). Such a palette gets a pile of medium, in place of whatever was mixed at that spot. Impasto medium arrives the same way.
 - `wow-paints` decides which paints are set out. If the stored palette has others, for example because a second tab changed them, its mixes are kept and the piles are replaced.
 - `wow-palettes` is a list of `{name, paints}`. Paints that a version does not know are skipped when it is read, and so are damaged entries.
-- A version before 3.8.0 cannot read the brushes and the palette stored since. It starts with clean brushes, a new palette and no undo steps. Paintings are not affected.
+- A version before 3.9.0 cannot read the brushes and the palette stored since. It starts with clean brushes, a new palette and no undo steps. Paintings are not affected.
 - Version 1 held one painting in store `s`, key `cv`. The upgrade in `database.ts` moves it in as the first painting, in one transaction.
 - `Keeper` saves 0.9 s after the last change, when the page is hidden, and before switching. If a save fails, it shows a message and does not switch. If a painting cannot be opened, the one on the canvas stays open.
 - While `Keeper.busy` is true, paintings are being switched, and `Studio` ignores undo, demos and changes of lesson or step.
@@ -238,5 +238,6 @@ The inspector. `tests/check.py` builds the site and then runs everything in Chro
 - choosing paints: the limit, closing without a change, restoring, a reload, the paints of a lesson, a ready-made palette, and saving, replacing and deleting one
 - the palette in 3D at five window sizes: names, taps on piles, strokes, reset, changing to the flat view and back, and a lost graphics processor. It runs on slow software drawing, so it says nothing about speed. All other checks run without 3D
 - the palette, the brushes and undo after a reload, also with full or blocked storage; painting the previous steps with and without the learner's paint; zoom with two fingers and the wheel; pen, palm and eraser, with simulated events
+- labels: every icon and tool shows one as soon as the pointer is on it, inside the window, at four sizes, in zen mode and in a dialog; none during a stroke or after a tap; the keyboard focus
 - the feedback dialog: the address it opens, the text it keeps, and its messages. GitHub itself is not contacted
 - no page errors and no requests to other sites

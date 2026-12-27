@@ -74,7 +74,7 @@ const liftedParts = new Float32Array(COUNT), // working space for one bristle, r
 export interface BrushPaint {
   colour: Float32Array;
   parts: Float32Array;
-  slots?: Slots; // missing on brushes stored before version 3.8.0
+  slots?: Slots; // missing on brushes stored before version 3.9.0
   load: Float32Array;
   thin: number;
 }

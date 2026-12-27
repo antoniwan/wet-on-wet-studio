@@ -2,7 +2,7 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
-## 3.8.0 (2026-12-27)
+## 3.9.0 (2026-12-27)
 
 New:
 
@@ -17,6 +17,13 @@ Unchanged:
 Saved paintings:
 
 - Every older painting opens as before, and the paint on the palette and the brushes is kept
+
+## 3.8.0 (2026-12-27)
+
+New:
+
+- Every icon and tool shows a label as soon as the pointer is on it: its name, what it does and its key. The keyboard focus shows it too. A tap with a finger does not
+- Guides, Finished step, Wash, Reload, Mix it yourself and Reset palette now say what they do in their label
 
 ## 3.7.0 (2026-12-27)
 
