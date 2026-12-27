@@ -46,9 +46,7 @@
   grid-template: 'nav kits actions toggle' auto 'one one one one' auto / minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: 0 6px;
-  padding: 3px 6px;
-  border-radius: 10px;
-  background: #dededd;
+  padding: 3px 0;
 }
 .bar .name {
   grid-column: 1/4;
@@ -143,8 +141,7 @@
   grid-template: 'drawing held mix toggle' 1fr 'drawing held mix care' 1fr / 84px minmax(110px, max-content) minmax(0, 1fr) auto;
   gap: 0 8px;
   align-items: center;
-  padding: 0 6px 0 0;
-  border-radius: 10px;
+  padding: 0;
 }
 [data-brush='closed'] #toBrush {
   display: block;
@@ -219,8 +216,8 @@
 #brushToggle {
   position: absolute;
   z-index: 1;
-  top: 2px;
-  right: 6px;
+  top: 0;
+  right: 0;
   width: 40px;
   height: 40px;
   min-height: 40px;
@@ -363,8 +360,7 @@ header.zen {
   [data-zen] #hand {
     flex: 0 1 460px;
     min-height: 0;
-    padding: 12px 14px 8px;
-    border-radius: 10px;
+    padding: 0;
   }
   [data-zen] #toBrush {
     display: block;
@@ -392,8 +388,7 @@ header.zen {
     grid-area: auto;
   }
   [data-zen] #set {
-    border-radius: 10px 10px 0 0;
-    padding: 8px 8px 0;
+    padding: 8px 0 0;
   }
   [data-zen] #partrow {
     align-self: auto;

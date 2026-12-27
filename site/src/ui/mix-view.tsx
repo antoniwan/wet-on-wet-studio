@@ -5,6 +5,7 @@ import {differenceInWords, OTHER, partName, share} from './mix-words.ts';
 
 const WIDE = 50, // width of one mound in the drawing
   TALL = 58,
+  LOWEST = 6, // so that the colour of a very small amount shows
   MOST = 4; // mounds shown; with more paints than this, the smallest are added together
 
 type Shown = MixPart<PartKey | typeof OTHER>;
@@ -32,7 +33,7 @@ export function CompareView({brush, target}: {brush: Brush; target: Mix}) {
 }
 
 function Mound({part, position, level}: {part: Shown; position: number; level: number}) {
-  const high = Math.max(2, part.amount * level * TALL),
+  const high = Math.max(LOWEST, part.amount * level * TALL),
     x = position * WIDE;
   return (
     <path

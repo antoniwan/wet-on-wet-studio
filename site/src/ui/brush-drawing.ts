@@ -11,7 +11,12 @@ interface Sheet {
   h: number;
 }
 
-const HAIR = [226, 208, 170];
+const HAIR = [226, 208, 170],
+  HAIR_EDGE = '#857a63',
+  PAINT_EDGE = '#5c5c5f', // --paint-edge in css/tokens.css: paint in the colour of the background shows by its edge
+  EDGE = 0.7, // px around paint
+  MARK = '#1c1c1e', // --ink in css/tokens.css
+  SCALE = '#1c1c1e59';
 const CORNER_TILT = 0.24, // radians the brush leans when only a corner touches
   LARGEST = Math.max(...Object.values(TOOLS).map(t => t.width)), // px on the canvas
   MAGNIFY = 2.4; // narrow tools are drawn at most this much larger than the wide ones, so that they can be seen
@@ -52,8 +57,8 @@ export function drawBrush({g, w, h}: Sheet, {brush, press, part}: BrushInUse, {l
     half = Math.max(2.5, ((flat ? T.depth : T.width) / 2) * k);
   g.save();
   g.lineCap = 'round';
-  g.strokeStyle = '#e9e7e2';
-  g.lineWidth = 2;
+  g.strokeStyle = MARK;
+  g.lineWidth = 1.5;
   g.beginPath();
   g.moveTo(w * 0.06, lineAt + 1.5);
   g.lineTo(w * 0.94, lineAt + 1.5);
@@ -108,7 +113,9 @@ function drawBristles(g: CanvasRenderingContext2D, {brush, press, part, across, 
   g.bezierCurveTo(middle - shoulder, top - h * 0.1, middle - handle, top - h * 0.08, middle - handle, top - h * 0.16);
   g.fill();
 
-  g.lineWidth = Math.max(1, Math.min(2.4, ((half * 2) / Math.sqrt(T.bristles)) * 0.5));
+  const thick = Math.max(1, Math.min(2.4, ((half * 2) / Math.sqrt(T.bristles)) * 0.5)),
+    hairs: Path2D[] = [],
+    painted = new Map<number, Path2D>();
   for (const i of drawOrder(brush)) {
     const q = across[i] / (part === 'edge' ? T.depth / 2 || 1 : T.width / 2),
       down = brush.touches(i, press, part),
@@ -117,24 +124,37 @@ function drawBristles(g: CanvasRenderingContext2D, {brush, press, part, across, 
       to = middle + q * half * splay + (down ? Math.sign(q) * press * 2 : 0),
       end = down ? lineAt : lineAt - 3 - (brush.reach[i] - press) * 9 - (part === 'corner' ? 2 : 0),
       load = Math.min(1, brush.load[i]),
-      shade = 0.8 + 0.2 * brush.uneven[i];
-    const bendX = from + (to - from) * 0.45,
+      bendX = from + (to - from) * 0.45,
       bendY = ferrule + (end - ferrule) * 0.6;
-    g.strokeStyle = `rgb(${HAIR.map(v => Math.round(v * shade * 0.92)).join()})`;
-    g.beginPath();
-    g.moveTo(from, ferrule - 2);
-    g.quadraticCurveTo(bendX, bendY, to, end);
-    g.stroke();
+    hairs[i] = new Path2D();
+    hairs[i].moveTo(from, ferrule - 2);
+    hairs[i].quadraticCurveTo(bendX, bendY, to, end);
     if (load < 0.02) continue;
     // paint reaches further up a bristle that holds more
     const up = 1 - (0.14 + 0.72 * load),
-      x = (1 - up) ** 2 * from + 2 * up * (1 - up) * bendX + up * up * to,
-      y = (1 - up) ** 2 * ferrule + 2 * up * (1 - up) * bendY + up * up * end;
+      paint = new Path2D();
+    paint.moveTo(
+      (1 - up) ** 2 * from + 2 * up * (1 - up) * bendX + up * up * to,
+      (1 - up) ** 2 * ferrule + 2 * up * (1 - up) * bendY + up * up * end,
+    );
+    paint.quadraticCurveTo(bendX + (to - bendX) * up, bendY + (end - bendY) * up, to, end);
+    painted.set(i, paint);
+  }
+  // all the edges first, so that they show only around the brush and in the gaps
+  g.lineWidth = thick + EDGE * 2;
+  g.strokeStyle = HAIR_EDGE;
+  for (const hair of Object.values(hairs)) g.stroke(hair);
+  g.strokeStyle = PAINT_EDGE;
+  for (const paint of painted.values()) g.stroke(paint);
+  g.lineWidth = thick;
+  for (const i of drawOrder(brush)) {
+    const shade = 0.8 + 0.2 * brush.uneven[i],
+      paint = painted.get(i);
+    g.strokeStyle = `rgb(${HAIR.map(v => Math.round(v * shade * 0.92)).join()})`;
+    g.stroke(hairs[i]);
+    if (!paint) continue;
     g.strokeStyle = bristleColour(brush, i);
-    g.beginPath();
-    g.moveTo(x, y);
-    g.quadraticCurveTo(bendX + (to - bendX) * up, bendY + (end - bendY) * up, to, end);
-    g.stroke();
+    g.stroke(paint);
   }
   // the ferrule, over the start of the bristles
   g.fillStyle = material(g, middle - neck, middle + neck, STEEL);
@@ -194,12 +214,13 @@ function drawKnife(g: CanvasRenderingContext2D, {brush, press, half, w, h, lineA
   g.fill();
   const n = brush.load.length,
     step = (half * 2) / n;
-  for (let i = 0; i < n; i++) {
-    if (brush.load[i] < 0.02) continue;
-    const high = 3 + Math.min(1.2, brush.load[i]) * h * 0.17;
-    g.fillStyle = bristleColour(brush, i);
-    g.fillRect(middle - half + i * step, y - high, step + 0.6, high);
-  }
+  for (const edge of [EDGE, 0])
+    for (let i = 0; i < n; i++) {
+      if (brush.load[i] < 0.02) continue;
+      const high = 3 + Math.min(1.2, brush.load[i]) * h * 0.17;
+      g.fillStyle = edge ? PAINT_EDGE : bristleColour(brush, i);
+      g.fillRect(middle - half + i * step - edge, y - high - edge, step + 0.6 + edge * 2, high + edge);
+    }
 }
 
 /* The pressure as a scale beside the brush: a mark for the pressure now, and a band for what the step asks. */
@@ -207,7 +228,7 @@ export function drawPressure({g, w, h}: Sheet, {press}: BrushInUse, range: [numb
   const x = w - 7,
     y = (v: number) => h - 16 - v * (h - 32);
   g.lineCap = 'round';
-  g.strokeStyle = '#ffffff55';
+  g.strokeStyle = SCALE;
   g.lineWidth = 2;
   g.beginPath();
   g.moveTo(x, y(0));
@@ -221,7 +242,7 @@ export function drawPressure({g, w, h}: Sheet, {press}: BrushInUse, range: [numb
     g.lineTo(x, y(range[1]));
     g.stroke();
   }
-  g.fillStyle = '#fff';
+  g.fillStyle = MARK;
   g.beginPath();
   g.arc(x, y(press), 5, 0, 7);
   g.fill();
@@ -240,7 +261,7 @@ export function drawContact(
   g.save();
   g.translate(w / 2, h / 2);
   // the ring to turn the brush by
-  g.strokeStyle = '#ffffff55';
+  g.strokeStyle = SCALE;
   g.lineWidth = 1.5;
   g.beginPath();
   g.arc(0, 0, radius, 0, 7);
@@ -257,19 +278,27 @@ export function drawContact(
     }
   }
   g.rotate(angle);
-  g.fillStyle = fixed ? '#fff' : '#ffffff88';
+  g.fillStyle = fixed ? MARK : `${MARK}88`;
   g.beginPath();
   g.arc(radius, 0, 6, 0, 7);
   g.arc(-radius, 0, 3, 0, 7);
   g.fill();
   const dot = Math.max(1.3, Math.min(3, T.radius * k * 0.7));
-  for (const touching of [false, true])
-    for (let i = 0; i < T.bristles; i++) {
-      if (brush.touches(i, press, part) !== touching) continue;
-      g.fillStyle = !touching ? '#ffffff2e' : brush.load[i] > 0.02 ? bristleColour(brush, i) : `rgb(${HAIR.join()})`;
-      g.beginPath();
-      g.arc(brush.u[i] * k, brush.v[i] * k * (part === 'edge' ? EDGE_DEPTH : 1), dot, 0, 7);
-      g.fill();
-    }
+  const spot = (i: number, size: number) => {
+    g.beginPath();
+    g.arc(brush.u[i] * k, brush.v[i] * k * (part === 'edge' ? EDGE_DEPTH : 1), size, 0, 7);
+    g.fill();
+  };
+  const all = Array.from(brush.u.keys()),
+    down = all.filter(i => brush.touches(i, press, part));
+  g.fillStyle = `${MARK}24`;
+  for (const i of all) if (!down.includes(i)) spot(i, dot);
+  // all the edges first, so that they show only around the contact area and in its gaps
+  g.fillStyle = PAINT_EDGE;
+  for (const i of down) spot(i, dot + EDGE);
+  for (const i of down) {
+    g.fillStyle = brush.load[i] > 0.02 ? bristleColour(brush, i) : `rgb(${HAIR.join()})`;
+    spot(i, dot);
+  }
   g.restore();
 }

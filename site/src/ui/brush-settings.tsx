@@ -41,7 +41,7 @@ const ToolRow = memo(function ToolRow({tool, onPick}: {tool: ToolId; onPick: (to
 });
 
 let aimColour = '';
-/** The colour of what a step asks for, from css/bench.css. */
+/** The colour of what a step asks for, from css/tokens.css. */
 const getAimColour = (drawings: HTMLElement) => (aimColour ||= getComputedStyle(drawings).getPropertyValue('--on').trim());
 
 /** The angle of a place, seen from the middle of the element. In degrees. */
