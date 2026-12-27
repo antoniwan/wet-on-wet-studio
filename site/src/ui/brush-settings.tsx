@@ -2,8 +2,9 @@ import {memo, useLayoutEffect, useRef, type CSSProperties} from 'react';
 import {CANVAS} from '../data/canvas.ts';
 import {ANGLE, PRESSURE, STICK_PARTS, TOOL_PARTS, type ToolPart} from '../data/hold.ts';
 import {GROUP_KEYS} from '../data/keys.ts';
-import {TOOL_GROUPS, TOOLS, type Tool, type ToolId} from '../data/tools.ts';
+import {TOOLS, type Tool, type ToolId} from '../data/tools.ts';
 import {isKnife, isStick} from '../engine/index.ts';
+import type {Hand} from '../studio/hand.ts';
 import {keysOf} from '../typed.ts';
 import {aimOf, degreesOf, halfTurn} from './aim.ts';
 import {drawBrush, drawContact, drawPressure, prepare} from './brush-drawing.ts';
@@ -16,34 +17,38 @@ import {useWatch} from './use-watch.ts';
 
 const DRAG = 130; // px to drag for the whole range of pressure
 
-function facts({width, run, follow, shape}: Tool) {
+function facts({width, run, follow, shape, tip}: Tool) {
   if (shape === 'stick') return 'Needs no paint. The tip draws lines, and the side covers a wide area.';
   const inches = width / CANVAS.inch,
     size = inches < 0.2 ? 'Fine point' : `${+inches.toFixed(1)} in wide`;
   const turns = follow ? 'Turns with the stroke.' : shape === 'sponge' ? 'Turns at every tap.' : 'Stays level.';
-  return `${size}. One load paints about ${Math.round(run / CANVAS.inch)} in. ${turns}`;
+  const pressure = tip === 'even' ? '' : ' More pressure makes a wider mark.';
+  return `${size}. One load paints about ${Math.round(run / CANVAS.inch)} in. ${turns}${pressure}`;
 }
 
-const ToolRow = memo(function ToolRow({tool, onPick}: {tool: ToolId; onPick: (tool: ToolId) => void}) {
+const ToolRow = memo(function ToolRow({groups, tool, onPick}: {groups: Hand['groups']; tool: ToolId; onPick: (tool: ToolId) => void}) {
   return (
     <div id="tools" role="group" aria-label="Tools">
-      {TOOL_GROUPS.map(({name, tools}, group) => (
-        <div key={name} role="group" aria-label={name} style={{'--count': tools.length} as CSSProperties}>
-          {tools.map(id => (
-            <button
-              key={id}
-              data-t={id}
-              aria-label={TOOLS[id].name}
-              aria-description={facts(TOOLS[id])}
-              aria-keyshortcuts={GROUP_KEYS[group]}
-              aria-pressed={id === tool}
-              onClick={() => onPick(id)}
-            >
-              <ToolIcon id={id} />
-            </button>
-          ))}
-        </div>
-      ))}
+      {groups.map(
+        ({name, tools}, group) =>
+          tools.length > 0 && (
+            <div key={name} role="group" aria-label={name} style={{'--count': tools.length} as CSSProperties}>
+              {tools.map(id => (
+                <button
+                  key={id}
+                  data-t={id}
+                  aria-label={TOOLS[id].name}
+                  aria-description={facts(TOOLS[id])}
+                  aria-keyshortcuts={GROUP_KEYS[group]}
+                  aria-pressed={id === tool}
+                  onClick={() => onPick(id)}
+                >
+                  <ToolIcon id={id} />
+                </button>
+              ))}
+            </div>
+          ),
+      )}
     </div>
   );
 });
@@ -87,7 +92,7 @@ export function BrushSettings({onPalette}: {onPalette: () => void}) {
 
   return (
     <section id="pBrush" aria-label="Brush settings">
-      <ToolRow tool={hand.tool} onPick={pick} />
+      <ToolRow groups={hand.groups} tool={hand.tool} onPick={pick} />
       <div id="set" ref={drawings}>
         <div>
           <SliderCanvas

@@ -194,6 +194,8 @@ Welcome backstage. The jokes thin out here, because the numbers bite. The code i
 - A bristle's mark is placed between pixels, not on the nearest one, so slanted strokes have no steps.
 - The sponge has raised parts instead of bristles, placed on three sizes of noise (`#placeSponge`). A higher part needs less pressure. A tap is one contact, turned and tilted at random (`#dabSponge`), unless the angle is set by hand.
 - The hairs of the soft blender bend aside at random at every contact (`sway` in `data/tools.ts`, up to 8 px each way), and carry paint only about 3 px. Together this spreads paint a little in all directions, where a stiff brush draws it out along the stroke. A tap with it is nine contacts in one place, without separate marks.
+- `tip` in `data/tools.ts` sets the order in which bristles touch. On a slanted tip the reach of a bristle grows from the long corner to the short one, and on a pointed tip from the middle to the rim (`TIP_REACH`), so pressure sets the width of the mark. Any other tip is uneven at random.
+- `clumps` places the bristles of the fan and the bristle flat in bunches. On the bristle flat they are few and lay much paint, so the bunches leave ridges.
 - A tap without movement calls `Brush.dab`: every bristle that lands makes a short mark, used for trees and bushes. The marks differ in length and get thinner to their end. A tap is several contacts, and `ContactOptions.tap` tells `touch` how far it has come.
 
 ### Strokes
