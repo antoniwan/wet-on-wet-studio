@@ -9,7 +9,8 @@ const smooth = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-const AMOUNT = 8450; // thickness added up over a pile
+/** Of paint in a new pile. */
+export const AMOUNT = 8450; // thickness added up over a pile
 
 const HALF = 42, // the shape is worked out on a square of this many px to each side
   SIDE = HALF * 2 + 1;

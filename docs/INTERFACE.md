@@ -70,6 +70,16 @@ A brush runs dry quietly, and its owner is usually the last to notice. So `ui/lo
 - **When:** `Hand.ranLow`. The brush is below `NEARLY_EMPTY` (20%) and below half of its last load, because a small load from the corner starts low and deserves a chance.
 - **When not:** during a stroke, during a demo, and after a wash. A washed brush is empty on purpose, and nagging it would be rude. The hand's record in `wow-session` keeps `washed` for that reason.
 
+## Choosing the paints
+
+**Paints**, below the palette, opens `ui/paints-dialog.tsx`: every paint with a swatch, alone and with white, because half of them are nearly black alone.
+
+- Up to 13 can be chosen. Then the others cannot be ticked until one is cleared, and the text above the list says so.
+- "Standard paints" and "Paints of this lesson" tick a whole set. Nothing on the palette changes before "Set out", and Restore palette takes it back until the palette is used.
+- A lesson step loads its mix whatever is on the palette. With "Mix it yourself" on, the line below the palette names a paint of the step that is not set out.
+
+The row of buttons below the palette is as wide as the space for the palette, not as wide as the palette, or a small phone would have no room for the words.
+
 ## Dialogs
 
 `ui/components/dialog.tsx` is the window that every dialog except Paintings uses.
