@@ -84,7 +84,8 @@ export const DEPTH_SIZE = 16384,
   DEPTH_MAX = 14;
 export const DEPTH = Float32Array.from({length: DEPTH_SIZE + 1}, (_, i) => -Math.log(reflection((i / DEPTH_SIZE) * DEPTH_MAX)));
 
-export const cssColour = (a: RgbLike) => 'rgb(' + [0, 1, 2].map(i => Math.round(255 * toSrgb(reflection(a[i])))).join(',') + ')';
+export const screenColour = (a: RgbLike) => [0, 1, 2].map(i => Math.round(255 * toSrgb(reflection(a[i])))) as Rgb;
+export const cssColour = (a: RgbLike) => `rgb(${screenColour(a).join(',')})`;
 
 /** Mean absorption: how strongly one part of a paint darkens or colours a mix. White is near 0, black near 8. */
 export const strength = (a: RgbLike) => (a[0] + a[1] + a[2]) / 3;

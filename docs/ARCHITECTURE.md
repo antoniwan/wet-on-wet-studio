@@ -166,7 +166,7 @@ localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself)
 - Brushes and the palette in `wow-session` that were stored before clear medium existed are read with the list of paints of that time (`OLD_SLOTS` in `engine/slots.ts`). Such a palette gets a pile of medium, in place of whatever was mixed at that spot. Impasto medium arrives the same way.
 - `wow-paints` decides which paints are set out. If the stored palette has others, for example because a second tab changed them, its mixes are kept and the piles are replaced.
 - `wow-palettes` is a list of `{name, paints}`. Paints that a version does not know are skipped when it is read, and so are damaged entries.
-- A version before 3.9.0 cannot read the brushes and the palette stored since. It starts with clean brushes, a new palette and no undo steps. Paintings are not affected.
+- A version before 3.11.0 cannot read the brushes and the palette stored since. It starts with clean brushes, a new palette and no undo steps. Paintings are not affected.
 - Version 1 held one painting in store `s`, key `cv`. The upgrade in `database.ts` moves it in as the first painting, in one transaction.
 - `Keeper` saves 0.9 s after the last change, when the page is hidden, and before switching. If a save fails, it shows a message and does not switch. If a painting cannot be opened, the one on the canvas stays open.
 - While `Keeper.busy` is true, paintings are being switched, and `Studio` ignores undo, demos and changes of lesson or step.

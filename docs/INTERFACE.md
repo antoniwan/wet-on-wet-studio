@@ -20,13 +20,28 @@ The media query for compact screens is in `css/layout.css`, `css/bench.css` and 
 
 Paintings and New canvas come first, and a line separates them from the buttons for the current canvas (`check_header` in `tests/check.py`). The Paintings button is always there, because it is the way back from a lesson.
 
-**Charcoal** has two parts, Tip and Side, in place of Full, Corner and Edge. Picking it up selects the tip, and the next brush starts with Full. Wash is off, and the palette politely declines it with a message.
+**Charcoal** has two parts, Tip and Side, in place of Full, Corner, Edge and Handle. Picking it up selects the tip, and the next brush starts with Full. Wash is off, and the palette politely declines it with a message.
+
+**Handle** is a fourth part beside Full, Corner and Edge, and only brushes have it. The side view turns the brush around, and the contact view shows one point. The load and the mounds stay as they are, because the paint is at the other end. Another brush, or a lesson step, starts with Full. The eraser of a pen still wipes with the bristles.
+
+**The rag** holds no paint, so Wash is off and the palette says why.
 
 **Dry the paint** is beside Redo, because it acts on the whole canvas and is an undo step. It dries everything at once. If nothing is wet, it says so.
 
 **Varnish** is in Save picture, below the picture, because it is the last thing that happens to a painting. Each choice is an undo step and shows at once.
 
 Where there is little room the style sheet hides the words of a button and leaves its icon. Screen readers still read the words.
+
+## Where does this colour go?
+
+Point at a colour of a lesson step and the canvas answers. It paints nothing, however tempting.
+
+- **What shows:** the area in the colour of the paint, a darker canvas around it (white paint on a white canvas is otherwise a rumour), and the outline of the tool, which repeats the demo's strokes. A clean brush gets stripes. The guides step aside meanwhile.
+- **When:** while a mouse or pen points at the button, or while the button has the keyboard focus. A finger cannot point without pressing, so a tap loads the paint and shows the area for 3 seconds. Starting a stroke ends it.
+- **Where it comes from:** the demo. `strokesWith` in `lessons/demo.ts` picks the strokes made with that kit, and `ui/kit-preview.ts` turns them into an area and a moving outline. A new lesson gets all this for nothing. A step without a demo, such as the signature, keeps its guide and shows no area.
+- **Less motion:** if the system asks for reduced motion, the area shows and the outline stays away.
+
+`ui/footprint.ts` has the outline of every tool, for this, for the demo and for the pointer.
 
 ## Clearing the table
 

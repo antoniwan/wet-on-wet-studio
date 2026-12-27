@@ -463,6 +463,12 @@
     align-self: auto;
   }
 }
+/* beside the palette, the four parts of a brush share the width with Wash and Reload */
+@media (min-width: 941px) {
+  :where(#part).segments button {
+    padding-inline: clamp(5px, 1vw - 4px, 14px);
+  }
+}
 /* laptops with a low window */
 @media (min-width: 941px) and (max-height: 820px) {
   /* the bar shows the amount too */
