@@ -2,13 +2,19 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
-## 3.11.0 (2026-12-27)
+## 3.12.0 (2026-12-27)
 
 New:
 
 - User guide: every tool, technique and button, with pictures and twelve short videos
 - Questions and problems: what to do when paint turns grey, a key selects another tool, Handle leaves no line, a painting is missing, and about 60 other cases
 - Help links to both. They open in a new tab, so your painting stays open
+
+## 3.11.0 (2026-12-27)
+
+New:
+
+- A reminder on the canvas when painting has used up most of the paint on the brush. With a mouse it is next to the brush and shows the keys for Reload and Wash. After painting with a finger or a pen it has a Reload button. It is hidden during a stroke and after a wash
 
 ## 3.10.0 (2026-12-27)
 

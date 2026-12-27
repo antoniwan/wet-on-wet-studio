@@ -109,6 +109,53 @@ header .divider {
   height: 100%;
   cursor: pointer;
 }
+/* The brush is almost empty: beside the brush for a mouse, where ui/load-reminder.tsx puts it, and a button in the canvas
+   for a finger or pen. */
+#low {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #1c1c1eeb;
+  color: #fff;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+#low:not(.tap) {
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+#low kbd {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  margin-left: 4px;
+  border-radius: 5px;
+  background: #fff;
+  color: var(--ink);
+  font: 600 13px var(--text);
+}
+#low.tap {
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 12px;
+  padding: 4px 4px 4px 14px;
+  cursor: default;
+}
+#low .button {
+  background: var(--selected);
+  color: var(--ink);
+}
+/* above the message */
+#frame:has(#say:not(:empty)) #low.tap {
+  bottom: 56px;
+}
 #say {
   position: absolute;
   z-index: 2;

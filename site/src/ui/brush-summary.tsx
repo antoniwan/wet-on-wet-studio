@@ -1,5 +1,6 @@
 import {useLayoutEffect, useRef} from 'react';
 import {isCloth, isStick, type Brush} from '../engine/index.ts';
+import {NEARLY_EMPTY} from '../studio/hand.ts';
 import {aimOf} from './aim.ts';
 import {drawBrush, prepare} from './brush-drawing.ts';
 import {Button, IconButton} from './components/button.tsx';
@@ -10,8 +11,7 @@ import {percent} from './numbers.ts';
 import {useResize} from './use-resize.ts';
 import {useWatch} from './use-watch.ts';
 
-const NEARLY_EMPTY = 0.2,
-  THINNED = 0.35;
+const THINNED = 0.35;
 
 function stateOf(brush: Brush) {
   if (isStick(brush.id)) return 'Needs no paint';
