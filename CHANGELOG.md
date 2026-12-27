@@ -10,9 +10,20 @@ New:
 - Charcoal, for a drawing under the painting. The tip draws lines and the side covers a wide area. It needs no paint, catches on the texture of the canvas and gets darker with pressure. A clean brush smudges it, and Dry the paint fixes it
 - "Drawing" and "Toned canvas" in Help explain both, and how to draw with thinned paint instead
 
+Changed:
+
+- A number key now selects a group of tools: the tool of the group that you used last, and with the same key again the next one. Shift with the key goes back
+- On a phone, the tools are in two rows
+
 Saved paintings:
 
 - Every older painting opens as before
+
+## 3.3.1 (2026-12-27)
+
+Repaired:
+
+- The Privacy page now says that the visit counter records your region and city, not only your country, and that it receives the title of the page
 
 ## 3.3.0 (2026-12-27)
 
