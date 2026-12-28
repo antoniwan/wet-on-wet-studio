@@ -2,6 +2,12 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
+## 3.11.3 (2026-12-28)
+
+Repaired:
+
+- The label of a control no longer covers the controls next to it. For the colours of a lesson step it is beside the list, and for the tools it is below both rows
+
 ## 3.11.2 (2026-12-28)
 
 Repaired:

@@ -70,6 +70,10 @@ export class HoverLabel {
       ...keys.map(key => part('kbd', key)),
       ...(description ? [part('p', description)] : []),
     );
+    const style = getComputedStyle(control),
+      group = style.getPropertyValue('--label-group');
+    this.#box.style.setProperty('--label-group', group);
+    this.#box.dataset.place = group && (style.getPropertyValue('--label-place') || 'outside');
     this.#box.showPopover({source: control});
   }
 }
