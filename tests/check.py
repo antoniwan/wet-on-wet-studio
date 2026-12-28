@@ -539,6 +539,21 @@ def check_labels(b, url):
     p = Page(b, url, viewport={'width': 390, 'height': 664}, has_touch=True, is_mobile=True); p.page.tap('#undo', force=True); p.page.tap('[data-view=brush]'); p.page.tap('[data-t="fan"]'); assert not shown(), 'a tap opens a label'; p.close()
 
 
+def check_redrawing(b, url):
+    """Moving the pointer does not draw again what stays the same, and what changes is still drawn."""
+    count = """() => { window.drawn = {}; const P = CanvasRenderingContext2D.prototype; for (const name of ['fill', 'stroke', 'clearRect']) { const f = P[name]; P[name] = function (...a) { drawn[this.canvas.id] = (drawn[this.canvas.id] ?? 0) + 1; return f.apply(this, a) } } }"""
+    p = Page(b, url); p.click('[data-l="lake"]'); p.click('#next'); p.wait(100); m = p.page.mouse; p.js(count); r = p.page.locator('#cv').bounding_box(); pal = p.page.locator('#pal').bounding_box()
+    marks = lambda id='over': p.js("id => { const c = document.getElementById(id); return c.getContext('2d').getImageData(0, 0, c.width, c.height).data.reduce((s, v, i) => s + (i % 4 === 3 && v > 0 ? 1 : 0), 0) }", id)
+    def move(): m.move(r['x'] + 100, r['y'] + 100); p.wait(200); p.js('() => { window.drawn = {} }'); m.move(r['x'] + 300, r['y'] + 200, steps=15); p.wait(200); return p.js('drawn')
+    now = move(); assert now.get('over') and not {'side', 'contact', 'mini', 'pover'} & set(now), f'moving the pointer draws more than the outline: {now}'
+    m.down(); m.move(r['x'] + 400, r['y'] + 260, steps=10); m.up(); p.wait(200); assert {'side', 'contact'} <= set(p.js('drawn')), 'a stroke does not change the drawings of the brush'
+    m.move(pal['x'] + pal['width'] * .6, pal['y'] + pal['height'] * .8); p.wait(200); assert marks('pover'), 'no outline on the palette'
+    on = marks(); assert on, 'no guide marks'
+    p.click('[data-do="guides"]'); p.wait(200); assert not marks() and not marks('pover'), 'guide marks or outline stay'; p.click('[data-do="guides"]'); p.wait(200); assert marks() == on, 'the guide marks do not come back'
+    p.page.set_viewport_size({'width': 1100, 'height': 700}); p.wait(400); assert marks() not in (0, on), 'the guide marks are not drawn for the new size'
+    p.close()
+
+
 def check_big_collection(b, url):
     """Controls appear as the collection grows, and folders can be made and renamed."""
     p = Page(b, url); p.dip('one', 'red'); p.stroke(); p.wait(SETTLE)
@@ -1085,7 +1100,7 @@ def check_pen(b, url):
     assert line(13, 'touch', 300) == one, 'a palm painted right after the pen'
     p.wait(2200); two = line(14, 'touch', 300); assert two != one, 'fingers do not paint after the pen was put away'
     # the pressure shown while painting
-    shown = lambda force: (ev('down', 15, 'pen', 300, 500, force), p.wait(80), p.page.inner_text('#pressure'), ev('up', 15, 'pen', 300, 500, 0, 0, 0))[2]
+    shown = lambda force: (ev('down', 15, 'pen', 300, 500, force), p.wait(150), p.page.inner_text('#pressure'), ev('up', 15, 'pen', 300, 500, 0, 0, 0))[2]
     levels = [int(re.search(r'\d+', shown(f))[0]) for f in (.1, .5, .8, .95, 1)]; assert levels == sorted(set(levels)) and levels[-1] == 100 and 8 <= levels[0] < 20 and 50 < levels[1] < 70, f'the pressure for more and more force: {levels}'
     # the eraser smears paint, and the brush in the hand keeps its own
     before, held = p.pixels(), load(); after = line(16, 'pen', 150, .8, 5, 32); assert after != before and load() == held, 'the other end of the pen is not a clean brush'; p.click('#undo'); assert p.pixels() == before and load() == held; p.close()
@@ -1128,7 +1143,7 @@ def run_checks(source):
     check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
         lessons = [pool.submit(paint_lesson, source, i) for i in range(len(list((ROOT / 'site/src/lessons/demos').glob('*.ts'))))]
-        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_drying, check_varnish, check_drawing, check_wiping, check_glaze, check_impasto, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_low, check_feedback), pool.submit(group, check_recovery, check_kit_preview, check_mix_room, check_paints, check_tools), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_labels), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
+        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_drying, check_varnish, check_drawing, check_wiping, check_glaze, check_impasto, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_redrawing, check_big_collection, check_header, check_screens, check_practice, check_low, check_feedback), pool.submit(group, check_recovery, check_kit_preview, check_mix_room, check_paints, check_tools), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_labels), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
         grids = {}
         for f in lessons: grid, times = f.result(); grids |= grid; print('\n'.join(times))
         if '--accept' in sys.argv: GOLDEN.write_text(json.dumps(grids, separators=(',', ':')) + '\n'); print('recorded a new reference')

@@ -1,11 +1,15 @@
+import type {Guide} from '../data/lessons/common.ts';
 import {TOOLS} from '../data/tools.ts';
 import type {Surface} from '../engine/index.ts';
 import {Observable} from '../observable.ts';
 import type {Studio} from '../studio/studio.ts';
+import {drawnBrush} from './aim.ts';
 import {footprint, type ToolPlace} from './footprint.ts';
 import {trace, type Trace} from './guides.ts';
 import {KitPreview} from './kit-preview.ts';
 import {Zoom} from './zoom.ts';
+
+const BRUSH_MS = 100; // drawing the brush in use takes about as long as drawing the paint, so not on every frame
 
 /** Where the visitor's brush is over something, in the units of the surface's picture. */
 export interface PointerPlace {
@@ -18,6 +22,8 @@ interface Layer {
   element: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
   surface: Surface;
+  shown: string; // the outlines on it, as text, or '' if it has to be drawn again anyway
+  under: HTMLCanvasElement | null; // what is on it below the outlines
 }
 
 /* Draws what is on the easel: the paint, and over it the guide marks or the preview of a kit, and the brush outline. */
@@ -27,10 +33,14 @@ export class Stage {
   readonly zoom = new Zoom(); // of the canvas
   readonly preview: KitPreview; // where the colour of a lesson step goes
   readonly drawn = new Observable(); // notifies after each frame that was drawn
+  readonly brush = new Observable(); // notifies when the brush in use looks different, during a stroke at most every BRUSH_MS
   readonly overCanvas: Layer;
   readonly overPalette: Layer;
   #studio: Studio;
   #frame = 0;
+  #brushShown = {as: '', at: 0};
+  #brushTimer: ReturnType<typeof setTimeout> | undefined;
+  #guides = {key: '', element: document.createElement('canvas')}; // the guide marks of one step, as they were drawn last
 
   constructor(studio: Studio) {
     this.#studio = studio;
@@ -45,7 +55,7 @@ export class Stage {
     element.id = id;
     element.width = surface.width;
     element.height = surface.height;
-    return {element, ctx: element.getContext('2d')!, surface};
+    return {element, ctx: element.getContext('2d')!, surface, shown: '', under: null};
   }
 
   /** Redraws on the next frame, however often it is called. */
@@ -58,38 +68,82 @@ export class Stage {
 
   draw = () => {
     const {overCanvas, overPalette, pointer} = this,
-      {player, course, hand} = this.#studio;
-    for (const l of [overCanvas, overPalette]) {
-      if (l.element.width !== l.surface.width) l.element.width = l.surface.width;
-      if (l.element.height !== l.surface.height) l.element.height = l.surface.height;
-      l.surface.render();
-      const {width, height} = l.surface.picture;
-      if (l.element.height !== Math.round(height)) l.element.height = height;
-      l.ctx.clearRect(0, 0, width, height);
-    }
-    const shown = player.playing ? null : this.preview.shown;
-    if (shown) {
-      const {width, height} = overCanvas.surface.picture;
-      overCanvas.ctx.drawImage(shown.area, 0, 0, width, height);
-      const place = this.preview.place(performance.now());
-      if (place) {
-        this.#outline(overCanvas, place);
-        this.refresh(); // the outline moves until the preview is hidden
-      }
-    } else if (course.guides && !player.playing) for (const guide of course.step?.guide ?? []) this.#guide(trace(guide));
+      {player, course, hand} = this.#studio,
+      onCanvas: ToolPlace[] = [],
+      onPalette: ToolPlace[] = [];
+    let under: HTMLCanvasElement | null = null;
+    for (const {surface} of [overCanvas, overPalette]) surface.render();
     if (player.playing) {
-      if (player.at) this.#outline(overCanvas, player.at);
-    } else if (pointer) {
-      const angle = hand.angle ?? (TOOLS[hand.tool].follow ? (pointer.angle ?? 0) : 0);
-      this.#outline(pointer.surface === overCanvas.surface ? overCanvas : overPalette, {
-        ...pointer,
-        angle,
-        tool: hand.tool,
-        part: hand.part,
-      });
+      if (player.at) onCanvas.push(player.at);
+    } else {
+      const {shown} = this.preview;
+      if (shown) {
+        under = shown.area;
+        const place = this.preview.place(performance.now());
+        if (place) {
+          onCanvas.push(place);
+          this.refresh(); // the outline moves until the preview is hidden
+        }
+      } else if (course.guides && course.step?.guide.length) under = this.#guidesOf(course.step.guide, `${course.id} ${course.index}`);
+      if (pointer) {
+        const {x, y} = pointer,
+          {tool, part} = hand,
+          angle = hand.angle ?? (TOOLS[tool].follow ? (pointer.angle ?? 0) : 0);
+        (pointer.surface === overCanvas.surface ? onCanvas : onPalette).push({x, y, angle, tool, part});
+      }
     }
+    this.#cover(overCanvas, under, onCanvas);
+    this.#cover(overPalette, null, onPalette);
     this.drawn.notify();
+    this.#showBrush();
   };
+
+  #showBrush = () => {
+    clearTimeout(this.#brushTimer);
+    const as = drawnBrush(this.#studio),
+      now = performance.now(),
+      wait = this.#studio.hand.live || this.#studio.player.playing ? this.#brushShown.at + BRUSH_MS - now : 0;
+    if (as === this.#brushShown.as) return;
+    if (wait > 0) {
+      this.#brushTimer = setTimeout(this.#showBrush, wait);
+      return;
+    }
+    this.#brushShown = {as, at: now};
+    this.brush.notify();
+  };
+
+  /** Shows this over a surface, unless it is there already. */
+  #cover(layer: Layer, under: HTMLCanvasElement | null, outlines: ToolPlace[]) {
+    const {element, ctx, surface} = layer,
+      {width, height} = surface.picture,
+      s = this.#scale(layer),
+      shown = JSON.stringify([width, height, s, outlines, outlines.map(({x, y}) => surface.lean(x, y))]);
+    if (layer.shown === shown && layer.under === under) return;
+    layer.shown = shown;
+    layer.under = under;
+    if (element.width !== width) element.width = width;
+    if (element.height !== Math.round(height)) element.height = height;
+    ctx.clearRect(0, 0, width, height);
+    if (under) ctx.drawImage(under, 0, 0, width, height);
+    for (const place of outlines) this.#outline(layer, place);
+  }
+
+  /** The guide marks of a step, drawn once for each size on screen. */
+  #guidesOf(guides: readonly Guide[], step: string) {
+    const {width, height} = this.overCanvas.surface.picture,
+      s = this.#scale(this.overCanvas),
+      key = [step, width, height, s].join();
+    if (this.#guides.key !== key) {
+      const {element} = this.#guides,
+        g = element.getContext('2d')!;
+      element.width = width; // this also clears it
+      element.height = height;
+      for (const guide of guides) this.#guide(g, s, trace(guide));
+      this.#guides.key = key;
+      this.overCanvas.shown = '';
+    }
+    return this.#guides.element;
+  }
 
   /** The brush outline over the canvas, in screen px from the corner of the frame: its middle, and how far it reaches at
       most. Null while the pointer is somewhere else. */
@@ -109,9 +163,7 @@ export class Stage {
     return surface.width / (element.clientWidth || surface.width) / (layer === this.overCanvas ? this.zoom.scale : 1);
   }
 
-  #guide({line, dots, solid, plain}: Trace) {
-    const {ctx: g} = this.overCanvas,
-      s = this.#scale(this.overCanvas);
+  #guide(g: CanvasRenderingContext2D, s: number, {line, dots, solid, plain}: Trace) {
     if (dots) {
       for (const [colour, radius, most] of [
         ['#fffd', 5.5, 12],

@@ -131,6 +131,7 @@ export class Brush {
   readonly load: Float32Array;
   readonly dragging: Uint8Array; // which bristles are dragging canvas paint, apart from their load
   thin = 0; // 0 firm paint, about 1 inky
+  version = 0; // goes up whenever the paint on the brush may have changed
 
   #dragColour: Float32Array; // canvas paint being dragged
   #dragParts: Float32Array; // only on a surface that records its mixes
@@ -277,6 +278,7 @@ export class Brush {
   }
 
   wash() {
+    this.version++;
     if (this.tool.shape === 'stick') return;
     this.load.fill(0);
     this.parts.fill(0);
@@ -287,6 +289,7 @@ export class Brush {
 
   /** Fills a clean brush with a mix, {paintKey: parts}. */
   fill(paint: Mix, amount = 1, thin = 0) {
+    this.version++;
     const c = mix(paint),
       {parts: held, slots} = shares(paint);
     this.slots = slots;
@@ -301,6 +304,7 @@ export class Brush {
 
   /** Mixes some paint, {colour, parts}, into what is already there. Liquid white and clear medium thin the paint. */
   add({colour: c, ...sample}: PaintSample, amount: number) {
+    this.version++;
     if (this.tool.shape === 'stick') return;
     this.#admit(present(sample));
     const parts = moveParts(sample, this.slots),
@@ -391,6 +395,7 @@ export class Brush {
     return {colour: this.colour.slice(), parts: this.parts.slice(), slots: this.slots, load: this.load.slice(), thin: this.thin};
   }
   restore(s: BrushPaint) {
+    this.version++;
     this.colour.set(s.colour);
     const {parts, slots} = readMixes(s.parts, this.load.length, s.slots);
     this.parts.set(parts);
@@ -506,6 +511,7 @@ export class Brush {
       scratch(surface, x, y, handleWidth(T) / 2, press, move);
       return;
     }
+    this.version++;
     if (surface.parts && surface.slots !== this.slots) {
       // both have to use the same list
       surface.admit(present(this));

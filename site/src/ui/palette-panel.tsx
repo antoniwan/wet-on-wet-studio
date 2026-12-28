@@ -2,9 +2,11 @@ import {memo, useCallback, useLayoutEffect, useRef, useState} from 'react';
 import {ABSORPTION, isCloth, paintName, strength, type Board} from '../engine/index.ts';
 import {PALETTE} from '../data/palette.ts';
 import type {Pile} from '../studio/palette.ts';
+import type {Studio} from '../studio/studio.ts';
 import {Button} from './components/button.tsx';
 import {useStudio} from './context.ts';
 import {mixInWords} from './mix-words.ts';
+import type {Stage} from './stage.ts';
 import {useResize} from './use-resize.ts';
 import {useWatch} from './use-watch.ts';
 
@@ -53,6 +55,21 @@ const Names = memo(function Names({piles, apart, board, shape, onTake}: NamesPro
   );
 });
 
+/** The line below the palette: what the paint under the pointer is mixed from, or something else worth knowing. */
+function readingOf(studio: Studio, stage: Stage) {
+  const {palette, hand} = studio,
+    {surface} = palette,
+    at = stage.pointer?.surface === surface ? surface.locate(stage.pointer.x, stage.pointer.y) : null,
+    paint = at && palette.at(Math.round(at[0]), Math.round(at[1])),
+    missing = studio.missingPaints.map(paintName).join(', ');
+  if (paint) return mixInWords(paint);
+  if (missing) return `Not set out: ${missing}. Choose it in Paints.`;
+  if (!palette.touched) return HINT;
+  if (isCloth(hand.tool)) return 'The rag holds no paint.';
+  const colour = hand.brush.averageColour();
+  return colour ? 'On the brush: ' + mixInWords({...hand.brush.averageParts(), colour}) : 'The brush is clean.';
+}
+
 interface PanelProps {
   values: boolean;
   onValues: () => void;
@@ -68,7 +85,7 @@ export function PalettePanel({values, onValues, onPaints}: PanelProps) {
     board = solid ? surface.board : null,
     picture = useRef<HTMLDivElement>(null),
     [shape, setShape] = useState(PALETTE.height / PALETTE.width);
-  useWatch(stage.drawn);
+  useWatch(stage.drawn, () => palette.revision + readingOf(studio, stage));
   useWatch(hand);
   useWatch(course);
 
@@ -108,17 +125,8 @@ export function PalettePanel({values, onValues, onPaints}: PanelProps) {
     stage.refresh();
   };
 
-  const resetName = palette.canRestore ? 'Restore palette' : 'Reset palette';
-
-  const onBrush = () => {
-    if (isCloth(hand.tool)) return 'The rag holds no paint.';
-    const colour = hand.brush.averageColour();
-    return colour ? 'On the brush: ' + mixInWords({...hand.brush.averageParts(), colour}) : 'The brush is clean.';
-  };
-  const at = stage.pointer?.surface === surface ? surface.locate(stage.pointer.x, stage.pointer.y) : null,
-    paint = at && palette.at(Math.round(at[0]), Math.round(at[1])),
-    missing = studio.missingPaints.map(paintName).join(', '),
-    reading = paint ? mixInWords(paint) : missing ? `Not set out: ${missing}. Choose it in Paints.` : palette.touched ? onBrush() : HINT;
+  const resetName = palette.canRestore ? 'Restore palette' : 'Reset palette',
+    reading = readingOf(studio, stage);
 
   return (
     <section id="pPalette" aria-label="Palette">

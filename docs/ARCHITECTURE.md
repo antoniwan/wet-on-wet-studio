@@ -80,11 +80,12 @@ React is in charge of the buttons. It is not allowed near the wet paint.
 
 `Painting`, `Hand`, `Course`, `Player` and `Keeper` extend `Observable`. The interface calls a method, the object changes and calls `notify()`, and the components that watch it are drawn again. Interface code does not change state directly.
 
-- `useWatch(object)` makes a component watch an object. The component then reads what it needs from the object itself. A component must watch every object that it reads.
+- `useWatch(object)` makes a component watch an object. The component then reads what it needs from the object itself. A component must watch every object that it reads. For something that notifies on every frame, `useWatch(object, shown)` compares only what the component shows, because redrawing the same thing sixty times a second is how a laptop learns to fly.
 - `useStudio()` gives a component the studio, the stage, the settings and the messages.
 - `App` keeps only what belongs to the interface: which view, panels and dialog are open, zen mode, and whether colours show as greys. A panel does not act on another panel: `App` passes the action on.
 - `Palette` is not observable, because strokes change its paint all the time: whoever changes it calls `stage.refresh()`.
-- What happens on every frame is too frequent for `notify()`. `Player.onFrame` has one listener, set in `create-studio.ts`. `Stage.drawn` tells the brush and palette components that a frame was drawn, at most once per frame.
+- What happens on every frame is too frequent for `notify()`. `Player.onFrame` has one listener, set in `create-studio.ts`. `Stage.drawn` tells the palette and the reminder to reload that a frame was drawn. `Stage.brush` tells the brush components that the brush in use looks different, during a stroke or a demo at most ten times a second: drawing all those bristles takes about as long as drawing the paint. `drawnBrush` in `ui/aim.ts` lists what counts, and `Brush.version` goes up whenever the paint on a brush may have changed.
+- `Stage` keeps the guide marks as a picture and draws them again only for another step or size. It leaves the layers over the canvas and the palette alone while nothing on them changes.
 - React does not draw the paint. The two canvases that hold it, and the message line, are made in `create-studio.ts`, and `ui/easel.tsx` and `ui/palette-panel.tsx` put them in the page. They stay the same elements for the whole visit.
 - State objects, `Stage`, `PointerPainter` and `Toast` are classes. Everything drawn by React is a function component. `ui/components/` holds the parts used in more than one place.
 
