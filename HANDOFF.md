@@ -12,7 +12,7 @@ It is meant for a MacBook touchpad, a mouse on Windows 11, and a finger on an iP
 
 **It works, it is public, and it has a version number.** What a visitor finds today:
 
-- **Paint:** fifteen tools in six groups, seventy paints and liquid white, on a canvas of 2400 x 1800 pixels, in five sizes. Every brush can be turned around to scratch with its handle. A painting can start with a charcoal drawing, on white, black, brown or grey. Paint can be wiped off with a rag, or dried and painted over, also with transparent glazes. Impasto medium makes strokes stand up. Undo and redo.
+- **Paint:** 29 tools in six groups, of which up to 18 are set out,, seventy paints and liquid white, on a canvas of 2400 x 1800 pixels, in five sizes. Every brush can be turned around to scratch with its handle. A painting can start with a charcoal drawing, on white, black, brown or grey. Paint can be wiped off with a rag, or dried and painted over, also with transparent glazes. Impasto medium makes strokes stand up. Undo and redo.
 - **Palette:** in 3D or flat, with up to 13 paints at a time: a ready-made palette, one that the visitor saved, or any choice from the library. It says what each mix is made of.
 - **Lessons:** Mountain lake (10 steps), Evening glow (6), Winter cabin (10), Forest waterfall (11) and Ocean wave (10), with demos, guides, a preview of where each colour goes, finished-step pictures, remedies and a print page. Free painting besides.
 - **Paintings:** as many as the browser will hold, with names, folders, sorting and picture download. The palette, the brushes and the last undo steps survive a reload.
@@ -36,7 +36,8 @@ How it got here, and why it is the way it is: [docs/DECISIONS.md](docs/DECISIONS
 - **Fresh from the tube:** Ultramarine Blue, Burnt Sienna, Burnt Umber, Quinacridone Magenta and Cerulean Blue, and a choice of which paints are set out, in version 3.6.0.
 - **Next in the jar:** a bristle flat, an angled brush and a rigger, and one number key per group of tools instead of one per tool, in version 3.7.0. Their marks were tuned by eye on scripted strokes.
 - **Paint can come off again:** a cotton rag, and scratching with the handle of any brush, in version 3.9.0. How much the rag leaves behind and how wide the scratches are was tuned by eye on scripted strokes. Nothing new is stored, so going back a version is safe.
-- **Newest of all, the whole shop:** 52 more paints, 14 ready-made palettes and palettes saved by name, in version 3.12.0. The pigment codes were compared with two makers' charts. The colours were tuned by numbers and by eye, not measured from tubes. The owner also wants more sizes of the tools and sets of tools of one's own: those are next.
+- **The whole shop:** 52 more paints, 14 ready-made palettes and palettes saved by name, in version 3.12.0. The pigment codes were compared with two makers' charts. The colours were tuned by numbers and by eye, not measured from tubes.
+- **Newest of all, the other half of the shop:** 14 more sizes of brushes, knives and sponges, 7 ready-made sets of tools, and a set of one's own, in version 3.14.0. The new sizes are the old tools with other measures, looked at on scripted strokes. No hand has held them yet. Going back a version is safe: a tool that it does not know is skipped.
 - **Planned, rules not decided:** two modes with the same paint behaviour and different consequences, for example no undo.
 - **Not started:** everything under "Known weak spots".
 

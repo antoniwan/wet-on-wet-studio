@@ -1,6 +1,6 @@
 import type {ToolPart} from '../data/hold.ts';
 import type {VarnishId} from '../data/varnish.ts';
-import {CHARCOAL} from '../data/tools.ts';
+import {CHARCOAL, TOOL_ORDER, type ToolId} from '../data/tools.ts';
 import {isCloth, isStick, type Brush} from '../engine/index.ts';
 import {CANVAS, LESSON_START, STARTS, type Size, type StartKey} from '../data/canvas.ts';
 import {LIQUID, MEDIUM, type Mix, type PaintKey} from '../data/paints.ts';
@@ -10,8 +10,8 @@ import {Course} from './course.ts';
 import {DIP, Hand, SMALL_DIP, type Held} from './hand.ts';
 import {Painting} from './painting.ts';
 import {Palette} from './palette.ts';
-import {SavedPalettes} from './saved-palettes.ts';
 import {Player} from './player.ts';
+import {savedPalettes, savedToolSets, type SavedSets} from './saved-sets.ts';
 import type {Say, SettingsStore} from './settings.ts';
 
 /** What the studio needs from saving. saves/keeper.ts does it. */
@@ -46,6 +46,8 @@ interface StudioParts {
   say: Say;
 }
 
+const LINE_BRUSHES: readonly ToolId[] = ['rigger', 'liner6', 'liner']; // they paint with thinned paint
+
 const paintsOf = (mixes: Mix[]) =>
   [...new Set(mixes.flatMap(mix => keysOf(mix)))].filter((key): key is PaintKey => key !== LIQUID && key !== MEDIUM);
 
@@ -56,7 +58,8 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
   readonly say: Say;
   readonly painting: Painting;
   readonly palette: Palette;
-  readonly savedPalettes: SavedPalettes;
+  readonly savedPalettes: SavedSets<'palettes'>;
+  readonly savedToolSets: SavedSets<'toolsets'>;
   readonly hand: Hand;
   readonly course: Course;
   readonly player: Player;
@@ -65,11 +68,14 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
     this.say = say;
     this.painting = new Painting(canvas);
     this.palette = new Palette(palette, settings);
-    this.savedPalettes = new SavedPalettes(settings);
+    this.savedPalettes = savedPalettes(settings);
+    this.savedToolSets = savedToolSets(settings);
     this.painting.start(LESSON_START);
     this.hand = new Hand(settings);
     this.course = new Course(settings);
     this.player = new Player(this.painting);
+    this.hand.need(this.lessonTools ?? []);
+    this.course.subscribe(() => this.hand.need(this.lessonTools ?? []));
     this.#takeFirstKit();
   }
 
@@ -107,7 +113,7 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
         : '';
     }
     if (brush.clean && (!kit || kit.mix)) return 'The brush is clean. It moves wet paint but adds none.';
-    if ((tool === 'liner' || tool === 'rigger') && brush.level() > 0.1 && brush.thin < 0.3)
+    if (LINE_BRUSHES.includes(tool) && brush.level() > 0.1 && brush.thin < 0.3)
       return 'This paint is too thick for this brush. Add liquid white or clear medium from the palette to thin it.';
     return '';
   }
@@ -175,6 +181,18 @@ export class Studio<K extends PaintingKeeper = PaintingKeeper> {
   setOutPaints(paints: readonly PaintKey[]) {
     this.palette.setOut(paints);
     this.say('The paints are set out. Restore palette brings the previous ones back.');
+  }
+
+  /** The tools that the open lesson uses, in the order of the row, or null in free painting. */
+  get lessonTools(): readonly ToolId[] | null {
+    const {lesson} = this.course,
+      used = lesson?.steps.flatMap(s => s.kits.map(k => k.tool));
+    return used ? TOOL_ORDER.filter(id => used.includes(id)) : null;
+  }
+
+  setOutTools(tools: readonly ToolId[]) {
+    this.hand.setOut(tools);
+    this.say('The tools are set out.');
   }
 
   /** What is painting now: the demo's brush while one plays, otherwise the brush in hand. */

@@ -35,8 +35,9 @@ The lesson demos painted these pictures. In Free painting there are no steps, an
 
 ## Materials
 
-- **Brushes:** background, landscape, soft blender, fan, round, bristle flat, angled, filbert, rigger and script liner. You set the pressure and the angle.
-- **Other tools:** two painting knives, a natural sponge, a cotton rag and charcoal. The handle of a brush scratches lines into wet paint.
+- **Brushes:** background, landscape, soft blender, fan, round, bristle flat, angled, filbert, rigger and script liner, 21 in all with their sizes. You set the pressure and the angle.
+- **Other tools:** four painting knives, two natural sponges, a cotton rag and charcoal. The handle of a brush scratches lines into wet paint.
+- **Tool sets:** up to 18 of the 29 tools in the row at a time. Pick a ready-made set, or choose your own and save it by name.
 - **Paints:** 70 colours, up to 13 on the palette at a time. You can mix them on the palette, on the brush or on the canvas.
 - **Mediums:** liquid white thins and lightens paint, clear medium makes it transparent for glazes, and impasto medium thickens it.
 - **Canvases:** five sizes, with a wet or dry surface in white, a wet one in black, or a dry one in brown or grey.

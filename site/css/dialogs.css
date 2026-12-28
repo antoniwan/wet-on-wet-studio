@@ -519,7 +519,7 @@ input.folder:focus {
     flex-wrap: wrap;
   }
 }
-/* ui/paints-dialog.tsx: palettes, and a list of paints with a swatch */
+/* ui/sets-dialog.tsx: sets of paints or tools, and a list of all of them */
 .views {
   position: sticky;
   top: -4px; /* the space above, in .body */
@@ -589,6 +589,15 @@ input.folder:focus {
   border: 1px solid var(--paint-edge);
   border-radius: 50%;
 }
+.jar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 0;
+}
+.jar svg {
+  width: 26px;
+  height: 30px;
+}
 .deleted {
   display: flex;
   align-items: center;
@@ -602,17 +611,28 @@ input.folder:focus {
   align-content: center;
   font-size: 15px;
 }
-#dpaints footer button {
+.chosen .jar {
+  flex-wrap: nowrap;
+}
+.chosen .jar svg {
+  flex: 0 1 26px;
+}
+@media (max-width: 620px) {
+  .chosen {
+    flex-basis: 100%;
+  }
+}
+:is(#dpaints, #dtools) footer button {
   flex: none;
 }
-#dpaints footer input {
+:is(#dpaints, #dtools) footer input {
   flex: 1 1 170px;
   min-width: 0;
 }
-.options.paints {
+.options.stock {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
 }
-.options.paints label {
+.options.stock label {
   gap: 10px;
   align-content: center;
   min-height: 48px;
@@ -622,11 +642,16 @@ input.folder:focus {
   cursor: default;
 }
 /* a swatch keeps its colour, also when no more paints can be chosen */
-.options.paints label:has(input:disabled) {
+.options.stock label:has(input:disabled) {
   opacity: 1;
 }
-.options.paints label:has(input:disabled) > span {
+.options.stock label:has(input:disabled) > span {
   opacity: 0.6;
+}
+.options.stock svg {
+  flex: none;
+  width: 44px;
+  height: 51px;
 }
 .swatch {
   display: flex;

@@ -1,6 +1,6 @@
 # The brushes, a field guide
 
-Fifteen tools live in the jar: ten brushes, two knives, a sponge that was told it could stay, a rag, and a stick of charcoal. The brushes and knives have 1355 bristles between them, if we agree to call the edge of a knife a row of very stiff ones. (The engine does.)
+Fifteen tools live in the jar when you arrive: ten brushes, two knives, a sponge that was told it could stay, a rag, and a stick of charcoal. These brushes and knives have 1355 bristles between them, if we agree to call the edge of a knife a row of very stiff ones. (The engine does.)
 
 ![Each tool's mark with the whole tool, with a corner and as taps, painted by the studio's engine on dry canvas](images/brushes.jpg)
 
@@ -134,6 +134,29 @@ A stick that needs no paint, never runs out and leaves some of itself on everyth
 
 **Give it:** a dry canvas, brown or grey if you like, before the first paint. **Keep it away from:** the palette, which will not have it, and fresh white, which will turn grey.
 
+## The relatives
+
+Fourteen more tools wait in the cupboard. They are the residents in other sizes, with the family manners and less paint. Press the plus after the last tool, **Choose tools**, and set out up to 18 of the 29.
+
+| Key | Tool | Related to | Width | Bristles | One load lasts |
+|---|---|---|---|---|---|
+| 1 | 1 1/2-inch background | the 2-inch, minus the ego | 75 px | 215 | 820 px |
+| 1 | 1-inch blender | the soft blender, for small clouds and cheeks | 50 px | 110 | 380 px |
+| 2 | No. 3 fan | the No. 6 fan, for trees further away | 50 px | 66 | 400 px |
+| 2 | No. 10 filbert | the No. 6 filbert, after lunch | 40 px | 115 | 520 px |
+| 2 | 1/2-inch round | the 1-inch round, for shrubs with modest plans | 27 px | 56 | 380 px |
+| 2 | No. 6 bristle flat | the No. 10, still leaving evidence | 25 px | 40 | 340 px |
+| 2 | No. 8 pointed round | the angled brush, but pointed in the middle: pressure sets the width | 17 px | 110 | 620 px |
+| 2 | 1/4-inch angled | the 5/8-inch, for small petals | 13 px | 48 | 360 px |
+| 2 | No. 2 filbert | the No. 6, for a fence in the distance | 12 px | 26 | 300 px |
+| 2 | No. 2 bristle flat | two bunches of hog hair and a dream | 11 px | 18 | 260 px |
+| 3 | No. 6 script liner | the No. 2 liner, with 13 more bristles | 8 px | 22 | 900 px |
+| 4 | No. 7 knife | between the two others, diplomatically | 70 px | 78 | 370 px |
+| 4 | No. 2 knife | the No. 5, for the last glint of snow | 22 px | 26 | 240 px |
+| 5 | Small sponge | the sponge, one bath later | 50 px | 320 parts | 600 px |
+
+There are ready-made sets too, such as Landscape, Portrait and Fine detail, and you can save your own by name. The lessons use only the fifteen residents, and bring them out themselves if you had put one away.
+
 ## How to hold them
 
 | You choose | What it does |
@@ -152,7 +175,7 @@ Lessons show how to hold the tool in blue on the brush drawing, but do not set i
 
 Every brush has two ends, and painters use both. Select **Handle**, or press `H`, and the brush in your hand turns around. Its wooden end scratches a line into wet paint: the canvas or the dry layer shows in the groove, and the paint it pushed out lies beside it in two small ridges. Painters call this *sgraffito*, which is Italian for "I turned the brush around".
 
-- **Bigger brush, wider line:** from 3.6 px for the script liner to 7.9 px for the 2-inch brush, with full pressure. A light touch is narrower and leaves some paint in the line.
+- **Bigger brush, wider line:** from 3.6 px for the No. 2 script liner to 7.9 px for the 2-inch brush, with full pressure. A light touch is narrower and leaves some paint in the line.
 - **The bristles keep their paint.** Select **Full**, or press `H` again, and carry on. Taking up another brush also starts with Full.
 - **Only wet paint gives way.** The dry layer does not, and neither does varnish.
 - The knives, the sponge, the rag and the charcoal have no handle to offer. (The knives do. They declined.)
@@ -187,13 +210,15 @@ This is what `site/src/data/tools.ts` says, and the file wins if we disagree. Si
 | 5 | Natural sponge | 92 px | 1000 parts | 1000 px | 0.30 | 0.30 | by pressure | at every tap |
 | 5 | Cotton rag | 70 px | 240 points | holds none | 0.25 | 0.96 | by pressure | at every tap |
 
+The relatives drag, lift and tap like the tool they are related to.
+
 Charcoal (key 6) stands outside the table, having no bristles and no load: 60 px long, 7 px thick, turns with the hand.
 
 *Drag* is the share of colour pulled along in one pass, and *lift* the share of wet paint picked up. Pressure changes the share that lands in a tap. The soft blender has one more value, *sway*: its hairs bend up to 8 px aside. *Clumps* are the bunches of the fan and the bristle flat, and *tip* says which bristles touch first: any of them, those at the long corner (angled) or those in the middle (rigger).
 
 To retune a tool, change its values there before touching the calculations in `engine/brush.ts`, then look at the lesson pictures. The same brush paints everybody's mountains.
 
-To add a tool, also give it a seat in `TOOL_GROUPS`: the right group, and its place by width. The tests check, so nobody gets to stand at the end just because they arrived last. It gets the key of its group and nobody else's key moves. A new group gets the next number, so put it last unless you enjoy apologising. A line of the row has room for eight tools in four groups, and the row wraps to a second line between groups.
+To add a tool, also give it a seat in `TOOL_GROUPS`: the right group, and its place by width. The tests check, so nobody gets to stand at the end just because they arrived last. It gets the key of its group and nobody else's key moves. A new group gets the next number, so put it last unless you enjoy apologising. The row has at most two lines, and its buttons get narrower when many tools are set out.
 
 ## The paints
 

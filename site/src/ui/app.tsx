@@ -17,6 +17,7 @@ import {PalettePanel} from './palette-panel.tsx';
 import {ratioOf} from './numbers.ts';
 import {pictureOf, savePicture, type Picture} from './save-picture.ts';
 import {StartScreen, type Beginning} from './start-screen.tsx';
+import {ToolsDialog} from './tools-dialog.tsx';
 import {useFinishedStep} from './use-finished-step.ts';
 import {useShortcuts} from './use-shortcuts.ts';
 import {useWatch} from './use-watch.ts';
@@ -27,7 +28,7 @@ import {Views} from './views.tsx';
     the canvas: the palette, unless the brush settings or the lesson are open. css/layout.css decides which screens are
     compact. */
 export type View = 'palette' | 'brush' | 'lesson';
-type Open = 'help' | 'feedback' | 'new' | 'unsaved' | 'paintings' | 'paints';
+type Open = 'help' | 'feedback' | 'new' | 'unsaved' | 'paintings' | 'paints' | 'tools';
 
 /** The whole page. It holds only what belongs to the interface: which view, which panels and dialog are open, zen mode, and
     whether colours show as greys. */
@@ -48,6 +49,7 @@ export function App({app}: {app: StudioApp}) {
     setZen(on => !on);
     setView('palette');
   }, []);
+  const showTools = useCallback(() => setOpen('tools'), []);
   const leaveZen = useCallback(() => setZen(false), []);
   useShortcuts(studio, {toggleValues, toggleZen, leaveZen});
   useEffect(() => {
@@ -110,7 +112,7 @@ export function App({app}: {app: StudioApp}) {
             closed={closed('brush')}
             onToggle={togglePanel('brush')}
           />
-          <BrushSettings onPalette={showPalette} />
+          <BrushSettings onPalette={showPalette} onTools={showTools} />
           <PalettePanel values={values} onValues={toggleValues} onPaints={() => setOpen('paints')} />
         </div>
         <LessonPanel closed={closed('lesson')} onToggle={togglePanel('lesson')} resultShown={result.shown} onResult={result.show} />
@@ -119,6 +121,7 @@ export function App({app}: {app: StudioApp}) {
       {open === 'help' && <HelpDialog onClose={answer => setOpen(answer === 'feedback' ? 'feedback' : null)} />}
       {open === 'feedback' && <FeedbackDialog feedback={feedback} onChange={setFeedback} onClose={close('feedback')} />}
       {open === 'new' && <StartScreen onBegin={begin} onPaintings={openPaintings} onClose={close('new')} />}
+      {open === 'tools' && <ToolsDialog onClose={close('tools')} />}
       {open === 'paints' && <PaintsDialog onClose={close('paints')} />}
       {open === 'unsaved' && <NotSavedDialog reason={keeper.unsaved} onRetry={retry} onPicture={save} onClose={close('unsaved')} />}
       {open === 'paintings' && <Gallery onNew={() => setOpen('new')} onClose={close('paintings')} />}

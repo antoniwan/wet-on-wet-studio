@@ -1,6 +1,7 @@
 import type {Group, Sort} from './paintings.ts';
 import type {PaintKey} from './paints.ts';
 import {PALETTE, type PaintSet} from './palette.ts';
+import {STARTER_TOOLS, type ToolId, type ToolSet} from './tools.ts';
 
 /* Names under which everything is kept in the browser. Paintings are already saved under them: to change one, move the
    saved data too (see "Storage" in docs/ARCHITECTURE.md). site/privacy.html describes them to visitors. */
@@ -42,6 +43,10 @@ export interface Settings {
   paints: PaintKey[];
   /** palettes that the visitor saved, by name */
   palettes: PaintSet[];
+  /** the tools in the row */
+  tools: readonly ToolId[];
+  /** sets of tools that the visitor saved, by name */
+  toolsets: ToolSet[];
   /** id of the open painting */
   current: string | null;
   /** which panels beside the canvas are open, on wide screens */
@@ -59,6 +64,8 @@ export const SETTINGS: Settings = {
   palette3d: true,
   paints: PALETTE.standard,
   palettes: [],
+  tools: STARTER_TOOLS,
+  toolsets: [],
   current: null,
   panels: {lesson: true, brush: true},
   view: {},

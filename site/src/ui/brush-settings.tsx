@@ -1,46 +1,50 @@
 import {memo, useLayoutEffect, useReducer, useRef, type CSSProperties} from 'react';
-import {CANVAS} from '../data/canvas.ts';
 import {ANGLE, PRESSURE, STICK_PARTS, TOOL_PARTS, type ToolPart} from '../data/hold.ts';
 import {GROUP_KEYS} from '../data/keys.ts';
-import {TOOLS, type Tool, type ToolId} from '../data/tools.ts';
+import {TOOLS, type ToolId} from '../data/tools.ts';
 import {canHold, isStick} from '../engine/index.ts';
 import type {Hand} from '../studio/hand.ts';
 import {keysOf} from '../typed.ts';
 import {aimOf, degreesOf, halfTurn} from './aim.ts';
 import {drawBrush, drawContact, drawPressure, prepare} from './brush-drawing.ts';
 import {CareButtons} from './care-buttons.tsx';
+import {Icon} from './components/icon.tsx';
 import {SliderCanvas} from './components/slider-canvas.tsx';
 import {ToolIcon} from './components/tool-icon.tsx';
 import {useStudio} from './context.ts';
 import {clamp, DEGREE, percent} from './numbers.ts';
+import {factsOf} from './tool-facts.ts';
+import {linesOf} from './tool-lines.ts';
 import {useResize} from './use-resize.ts';
 import {useWatch} from './use-watch.ts';
 
 const DRAG = 130; // px to drag for the whole range of pressure
 
-function facts({width, run, follow, shape, deposit, tip}: Tool) {
-  if (shape === 'stick') return 'Needs no paint. The tip draws lines, and the side covers a wide area.';
-  const inches = width / CANVAS.inch,
-    size = inches < 0.2 ? 'Fine point' : `${+inches.toFixed(1)} in wide`;
-  const turns = follow ? 'Turns with the stroke.' : shape === 'sponge' || shape === 'cloth' ? 'Turns at every tap.' : 'Stays level.';
-  if (!deposit) return `${size}. Takes wet paint off. ${turns}`;
-  const pressure = tip === 'even' ? '' : ' More pressure makes a wider mark.';
-  return `${size}. One load paints about ${Math.round(run / CANVAS.inch)} in. ${turns}${pressure}`;
+interface RowProps {
+  groups: Hand['groups'];
+  tool: ToolId;
+  onPick: (tool: ToolId) => void;
+  /** To choose the tools of the row. */
+  onTools: () => void;
 }
-
-const ToolRow = memo(function ToolRow({groups, tool, onPick}: {groups: Hand['groups']; tool: ToolId; onPick: (tool: ToolId) => void}) {
+const ToolRow = memo(function ToolRow({groups, tool, onPick, onTools}: RowProps) {
+  const {lines, columns} = linesOf(
+      groups.map(group => group.tools.length),
+      1, // the button for the Tools dialog
+    ),
+    gaps = Math.max(3, ...lines.map(line => line.length - 1));
   return (
-    <div id="tools" role="group" aria-label="Tools">
-      {groups.map(
-        ({name, tools}, group) =>
-          tools.length > 0 && (
-            <div key={name} role="group" aria-label={name} style={{'--count': tools.length} as CSSProperties}>
-              {tools.map(id => (
+    <div id="tools" role="group" aria-label="Tools" style={{'--columns': columns, '--gaps': gaps} as CSSProperties}>
+      {lines.map((line, i) => (
+        <div key={i} className="line">
+          {line.map(({group, from, to}) => (
+            <div key={group} role="group" aria-label={groups[group].name} style={{'--count': to - from} as CSSProperties}>
+              {groups[group].tools.slice(from, to).map(id => (
                 <button
                   key={id}
                   data-t={id}
                   aria-label={TOOLS[id].name}
-                  aria-description={facts(TOOLS[id])}
+                  aria-description={factsOf(TOOLS[id])}
                   aria-keyshortcuts={GROUP_KEYS[group]}
                   aria-pressed={id === tool}
                   onClick={() => onPick(id)}
@@ -49,8 +53,14 @@ const ToolRow = memo(function ToolRow({groups, tool, onPick}: {groups: Hand['gro
                 </button>
               ))}
             </div>
-          ),
-      )}
+          ))}
+          {i === lines.length - 1 && (
+            <button id="toolset" aria-label="Choose tools" aria-description="Set out other brushes, knives and sponges" onClick={onTools}>
+              <Icon name="new" />
+            </button>
+          )}
+        </div>
+      ))}
     </div>
   );
 });
@@ -66,7 +76,7 @@ function angleAt(e: {clientX: number; clientY: number; currentTarget: Element}) 
 }
 
 /** Which tool, how firmly, at what angle and with which part. Pressure and angle are set by dragging the drawings. */
-export function BrushSettings({onPalette}: {onPalette: () => void}) {
+export function BrushSettings({onPalette, onTools}: {onPalette: () => void; onTools: () => void}) {
   const {studio, stage} = useStudio(),
     {hand, player} = studio,
     drawings = useRef<HTMLDivElement>(null),
@@ -95,7 +105,7 @@ export function BrushSettings({onPalette}: {onPalette: () => void}) {
 
   return (
     <section id="pBrush" aria-label="Brush settings">
-      <ToolRow groups={hand.groups} tool={hand.tool} onPick={pick} />
+      <ToolRow groups={hand.groups} tool={hand.tool} onPick={pick} onTools={onTools} />
       <div id="set" ref={drawings}>
         <div>
           <SliderCanvas

@@ -19,7 +19,7 @@ import {
 } from '../site/src/data/paints.ts';
 import {MOST_PAINTS, PAINT_SETS, PALETTE, type PaintSet} from '../site/src/data/palette.ts';
 import {SETTINGS} from '../site/src/data/storage.ts';
-import {CHARCOAL, TOOL_GROUPS, TOOL_ORDER, TOOLS, type ToolId} from '../site/src/data/tools.ts';
+import {CHARCOAL, MOST_TOOLS, STARTER_TOOLS, TOOL_GROUPS, TOOL_ORDER, TOOL_SETS, TOOLS, type ToolId} from '../site/src/data/tools.ts';
 import {VARNISHES, type VarnishId} from '../site/src/data/varnish.ts';
 import {
   ABSORPTION,
@@ -50,7 +50,8 @@ import {partsOf} from '../site/src/ui/kit-words.ts';
 import {DEMOS, LESSONS} from '../site/src/lessons/index.ts';
 import {Hand} from '../site/src/studio/hand.ts';
 import {Palette, settable} from '../site/src/studio/palette.ts';
-import {SavedPalettes} from '../site/src/studio/saved-palettes.ts';
+import {savedPalettes, savedToolSets} from '../site/src/studio/saved-sets.ts';
+import {linesOf} from '../site/src/ui/tool-lines.ts';
 import {FOLDERS_FROM, SORT_FROM} from '../site/src/data/paintings.ts';
 import {arrange, plan} from '../site/src/saves/arrange.ts';
 import type {PaintingRecord} from '../site/src/saves/library.ts';
@@ -129,6 +130,21 @@ export const tests = {
         tools.every((id, i) => !i || TOOLS[tools[i - 1]].width >= TOOLS[id].width),
         `${name}: not from wide to narrow`,
       );
+    is(new Set(Object.values(TOOLS).map(tool => tool.name)).size, TOOL_ORDER.length, 'number of different names of tools');
+    for (const {name, tools} of TOOL_SETS)
+      is(
+        tools,
+        TOOL_ORDER.filter(id => tools.includes(id)),
+        name,
+      );
+    ok(
+      TOOL_SETS.every(({tools}) => tools.length <= MOST_TOOLS),
+      'a set has too many tools',
+    );
+    ok(
+      LESSONS.every(l => l.steps.every(s => s.kits.every(k => STARTER_TOOLS.includes(k.tool)))),
+      'a lesson needs a tool outside the starter set',
+    );
     ok(TOOL_GROUPS.length <= 9, 'a group of tools without a number key');
     for (const {ground, coat, label, note, says} of Object.values(canvas.STARTS))
       ok(ground && label && note && says && keysOf(coat ?? {}).every(k => ABSORPTION[k]), label);
@@ -467,7 +483,7 @@ export const tests = {
     };
     const brushes = keysOf(TOOLS).filter(id => canHold(id, 'handle')),
       widths = brushes.map(scratched);
-    ok(brushes.every(id => ['flat', 'oval', 'fan'].includes(TOOLS[id].shape)) && brushes.length === 10, brushes.join());
+    ok(brushes.every(id => ['flat', 'oval', 'fan'].includes(TOOLS[id].shape)) && brushes.length === 21, brushes.join());
     ok(scratched('two') > scratched('liner') && Math.min(...widths) > 0, `${brushes}: ${widths} px`);
   },
   'the soft blender softens an edge on both sides, and carries paint less far than a brush'() {
@@ -600,10 +616,7 @@ export const tests = {
     const hand = new Hand({get: () => 0, set() {}} as never);
     hand.pick('fil');
     hand.pick('two');
-    hand.groups = TOOL_GROUPS.map(({name, tools}, i) => ({
-      name,
-      tools: i === 3 ? [] : tools.filter(id => !['fil', 'round', 'rag'].includes(id)),
-    }));
+    hand.setOut(STARTER_TOOLS.filter(id => !['fil', 'round', 'rag', 'k10', 'k5'].includes(id)));
     const press = (group: number, back = false) => (hand.pickFrom(group, back), hand.tool);
     is([press(1), press(1), press(1, true), press(1, true)], ['fan', 'bflat', 'fan', 'angled'], 'tools of the second group');
     is(
@@ -611,6 +624,51 @@ export const tests = {
       ['angled', 'sponge', 'sponge', 'angled'],
       'an empty group, a single tool, the tool used last',
     );
+  },
+  'the row shows the chosen tools, those of the lesson and the one in the hand'() {
+    const kept: Partial<typeof SETTINGS> = {},
+      hand = new Hand({get: key => ({...SETTINGS, ...kept})[key], set: (key, value) => void (kept[key] = value)}),
+      row = () => hand.groups.flatMap(group => group.tools);
+    is(row(), STARTER_TOOLS, 'the first row');
+    ok(hand.groups === hand.groups, 'new groups without a change');
+    hand.pick('fan');
+    hand.setOut(['k2', 'bflat2', 'fil10']);
+    is([row(), hand.tool], [['fil10', 'bflat2', 'k2'], 'fil10'], 'the chosen tools');
+    is(kept.tools, ['fil10', 'bflat2', 'k2'], 'the setting');
+    hand.need(['two', 'k2']);
+    is(row(), ['two', 'fil10', 'bflat2', 'k2'], 'with the tools of a lesson');
+    hand.pick('two');
+    hand.need([]);
+    is(row(), ['two', 'fil10', 'bflat2', 'k2'], 'with the tool in the hand');
+    hand.pick('k2');
+    is(row(), ['fil10', 'bflat2', 'k2'], 'after another one is picked');
+    hand.setOut(['liner']);
+    is(hand.tool, 'liner', 'a tool of a group that is not in the row');
+    hand.setOut(['no longer made'] as unknown as ToolId[]);
+    is(row(), STARTER_TOOLS, 'unknown tools only');
+    const sets = savedToolSets({get: key => ({...SETTINGS, ...kept})[key], set: (key, value) => void (kept[key] = value)});
+    ok(sets.save({name: 'Small', tools: ['liner', 'k2']}), 'not saved');
+    is(sets.list, [{name: 'Small', tools: ['liner', 'k2']}], 'saved sets');
+  },
+  'the row has two lines of equal buttons, and splits a group only if it must'() {
+    const lines = (...counts: number[]) => {
+      const {lines, columns} = linesOf(counts, 1);
+      return [columns, ...lines.map(line => line.map(({group, from, to}) => `${group}:${to - from}`).join(' '))];
+    };
+    is(lines(3, 5, 2, 2, 2, 1), [8, '0:3 1:5', '2:2 3:2 4:2 5:1'], 'the starter set');
+    is(lines(2, 0, 0, 3), [8, '0:2 3:3'], 'five tools');
+    is(lines(1, 13, 1, 1, 1, 1), [10, '0:1 1:9', '1:4 2:1 3:1 4:1 5:1'], 'a large group');
+    is(lines(0, 0, 0, 0, 0, 1), [8, '5:1'], 'one tool');
+    const all = [0, 1, 2, 3];
+    for (const a of all)
+      for (const b of [...all, 7, 11])
+        for (const c of all)
+          for (const d of [0, 4]) {
+            const {lines, columns} = linesOf([a, b, c, d], 1),
+              used = lines.map(line => line.reduce((sum, {from, to}) => sum + to - from, 0));
+            ok(used.reduce((x, y) => x + y, 0) === a + b + c + d, 'a tool is missing');
+            ok(lines.length <= 2 && used.every((n, i) => n + (i === lines.length - 1 ? 1 : 0) <= columns), `${[a, b, c, d]}: ${used}`);
+          }
   },
   'pressure sets the width of a slanted and of a pointed brush'() {
     const rows = (id: ToolId, press: number) => {
@@ -794,7 +852,7 @@ export const tests = {
   },
   'saved palettes are kept by name, and damaged ones are left out'() {
     const kept = {...SETTINGS},
-      saved = new SavedPalettes({get: key => kept[key], set: (key, value) => void (kept[key] = value)});
+      saved = savedPalettes({get: key => kept[key], set: (key, value) => void (kept[key] = value)});
     ok(saved.save({name: 'Sea', paints: ['ultra', 'white']}) && saved.save({name: 'Hills', paints: ['sap']}), 'not saved');
     saved.save({name: 'Sea', paints: ['cobalt', 'white']});
     const sea = {name: 'Sea', paints: ['white', 'cobalt']};
@@ -805,7 +863,7 @@ export const tests = {
     is(saved.list, [sea], 'damaged palettes');
     kept.palettes = {} as unknown as PaintSet[];
     is(saved.list, [], 'something else in the setting');
-    const blocked = new SavedPalettes({get: key => SETTINGS[key], set: () => {}});
+    const blocked = savedPalettes({get: key => SETTINGS[key], set: () => {}});
     ok(!blocked.save(sea as PaintSet), 'says that it is kept when the browser keeps nothing');
   },
   'the added paints mix as their pigments do'() {

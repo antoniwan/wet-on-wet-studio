@@ -263,9 +263,14 @@ def palette(b, url):
 
 def paints(b, url):
     """The window that chooses the paints: all paints, and the palettes with one that was saved."""
-    p = Still(b, url); p.click('#paints'); p.click('[data-view="paints"]'); p.js('() => document.activeElement.blur()'); p.wait(400); p.shoot('paints', '#dpaints')
-    p.click('[data-view="palettes"]'); p.click('#ready-palettes li:has-text("Seascape") button'); p.click('[data-view="paints"]'); p.page.uncheck('#dpaints [name="payne"]'); p.page.check('#dpaints [name="cobgreen"]')
+    p = Still(b, url); p.click('#paints'); p.click('[data-view="all"]'); p.js('() => document.activeElement.blur()'); p.wait(400); p.shoot('paints', '#dpaints')
+    p.click('[data-view="sets"]'); p.click('#ready-sets li:has-text("Seascape") button'); p.click('[data-view="all"]'); p.page.uncheck('#dpaints [name="payne"]'); p.page.check('#dpaints [name="cobgreen"]')
     p.click('#dpaints footer button:first-of-type'); p.page.fill('#dpaints [name="name"]', 'Beach'); p.page.press('#dpaints [name="name"]', 'Enter'); p.js('() => document.activeElement.blur()'); p.wait(400); p.shoot('palettes', '#dpaints'); p.close()
+
+def toolsets(b, url):
+    """The window that chooses the tools, with a set that was saved."""
+    p = Still(b, url); p.click('#toolset'); p.click('#ready-sets li:has-text("Landscape") button'); p.click('[data-view="all"]'); p.page.uncheck('#dtools [name="mid"]'); p.page.check('#dtools [name="bflat6"]')
+    p.click('#dtools footer button:first-of-type'); p.page.fill('#dtools [name="name"]', 'Small trees'); p.page.press('#dtools [name="name"]', 'Enter'); p.js('() => document.activeElement.blur()'); p.wait(400); p.shoot('toolsets', '#dtools'); p.close()
 
 def feedback(b, url):
     """The Send feedback window with an example."""
@@ -300,7 +305,7 @@ def paintings(b, url):
         p.paint_to(step); p.wait(1500)
     p.click('#open'); p.page.set_viewport_size({'width': 1280, 'height': 440}); p.wait(1000); p.shoot('paintings'); p.close()
 
-SCENES = [studio, paintings, paints, feedback, impasto, area, shapes, scratch, load, mix, blend, phone, demo, pressure, taps, dry, glaze, palette, keys, charcoal]
+SCENES = [studio, paintings, paints, toolsets, feedback, impasto, area, shapes, scratch, load, mix, blend, phone, demo, pressure, taps, dry, glaze, palette, keys, charcoal]
 
 
 def main():

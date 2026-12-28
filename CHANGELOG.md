@@ -2,6 +2,18 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
+## 3.14.0 (2026-12-28)
+
+New:
+
+- 14 more sizes of brushes, knives and sponges, among them a 1 1/2-inch background brush, a 1-inch blender, fans, rounds, filberts, flats and angled brushes in smaller sizes, a No. 8 pointed round, two more knives and a small sponge
+- Choose tools, the plus after the last tool, sets out up to 18 of the 29 tools. In a lesson, the tools of that lesson are always there too
+- 7 ready-made sets of tools, for example Landscape, Portrait and Fine detail. Save set keeps the chosen tools under a name, in this browser
+
+Unchanged:
+
+- The studio starts with the same 15 tools, and the lessons use the same tools
+
 ## 3.13.1 (2026-12-28)
 
 Repaired:
