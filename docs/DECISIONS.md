@@ -67,7 +67,7 @@ Every odd thing in this studio has a reason. Some of the reasons are even good. 
 - **The full name is used in** page titles, descriptions, link previews and structured data. The header, and the start screen on a first visit, show it with the logo, with "Oil Painting" in a lighter italic (the owner's request). A phone header has no room for a name, so a phone shows it only on that start screen. The home screen icon uses the short name.
 - **The page does not use Bob Ross's name, likeness or quotes.** Neither should the documents, however tempting the trees.
 - **MIT license, credited to antoniwan.** The owner's choice.
-- **The documents are whimsical, the studio is not.** The owner asked for both (2026-12-26 and 2026-12-25). The interface, the lessons and the pages in `site/` keep to plain technical language.
+- **The documents are whimsical, the studio and the README are not.** The owner asked for whimsy on 2026-12-26 and for plain technical language in the studio on 2026-12-25: the interface, the lessons and the pages in `site/`. The README joined the plain side on 2026-12-28, because the owner wants it to be about oil painting and learning it.
 
 ## Why the labels are not `title`
 
