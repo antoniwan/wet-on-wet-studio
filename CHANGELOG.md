@@ -2,6 +2,13 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
+## 3.13.1 (2026-12-28)
+
+Repaired:
+
+- Moving the pointer no longer draws the brush, the guides and the outline on the palette again when nothing about them has changed. This leaves more time for the paint and uses less battery
+- During a stroke, the drawings of the brush are updated ten times a second instead of on every frame, because they took about as long to draw as the paint
+
 ## 3.13.0 (2026-12-28)
 
 New:

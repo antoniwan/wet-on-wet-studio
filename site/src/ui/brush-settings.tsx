@@ -1,4 +1,4 @@
-import {memo, useLayoutEffect, useRef, type CSSProperties} from 'react';
+import {memo, useLayoutEffect, useReducer, useRef, type CSSProperties} from 'react';
 import {CANVAS} from '../data/canvas.ts';
 import {ANGLE, PRESSURE, STICK_PARTS, TOOL_PARTS, type ToolPart} from '../data/hold.ts';
 import {GROUP_KEYS} from '../data/keys.ts';
@@ -72,11 +72,12 @@ export function BrushSettings({onPalette}: {onPalette: () => void}) {
     drawings = useRef<HTMLDivElement>(null),
     side = useRef<HTMLCanvasElement>(null),
     contact = useRef<HTMLCanvasElement>(null),
-    pick = useRef((tool: ToolId) => hand.pick(tool)).current;
-  useWatch(stage.drawn);
+    pick = useRef((tool: ToolId) => hand.pick(tool)).current,
+    [, redraw] = useReducer((n: number) => n + 1, 0);
+  useWatch(stage.brush);
   useWatch(hand);
   useWatch(player);
-  useResize(drawings, stage.refresh);
+  useResize(drawings, redraw);
 
   const now = studio.inUse,
     {hold, parts, off} = aimOf(studio),

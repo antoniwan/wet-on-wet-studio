@@ -14,6 +14,11 @@ export const halfTurn = (v: number) => {
 /** The angle that the brush is set to, in whole degrees. */
 export const degreesOf = ({angle}: {angle: number | null}) => Math.round((angle ?? 0) / DEGREE);
 
+/** Everything that the page shows of the brush in use, as text. */
+export function drawnBrush({inUse: {brush, press, part, angle}, hand}: Studio) {
+  return [brush.id, brush.version, press, part, angle, hand.live != null, devicePixelRatio].join();
+}
+
 /** How the lesson step asks to hold the tool, while its own tool is in hand, and which parts of that are not met. */
 export function aimOf({hand, player}: Studio) {
   const kit = player.playing ? null : hand.kit,

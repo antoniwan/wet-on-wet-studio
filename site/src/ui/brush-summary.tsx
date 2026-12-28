@@ -1,4 +1,4 @@
-import {useLayoutEffect, useRef} from 'react';
+import {useLayoutEffect, useReducer, useRef} from 'react';
 import {isCloth, isStick, type Brush} from '../engine/index.ts';
 import {NEARLY_EMPTY} from '../studio/hand.ts';
 import {aimOf} from './aim.ts';
@@ -36,11 +36,12 @@ export function BrushSummary({settingsShown, onSettings, closed, onToggle}: Summ
   const {studio, stage} = useStudio(),
     {hand, player} = studio,
     section = useRef<HTMLElement>(null),
-    mini = useRef<HTMLCanvasElement>(null);
-  useWatch(stage.drawn); // the paint changes with every contact
+    mini = useRef<HTMLCanvasElement>(null),
+    [, redraw] = useReducer((n: number) => n + 1, 0);
+  useWatch(stage.brush); // the paint changes with every contact
   useWatch(hand);
   useWatch(player);
-  useResize(section, stage.refresh);
+  useResize(section, redraw);
 
   const now = studio.inUse,
     {brush} = now,
