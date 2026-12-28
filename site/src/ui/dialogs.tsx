@@ -5,7 +5,7 @@ import {CLEAR_MEDIUM, IMPASTO_MEDIUM, PAINTS} from '../data/paints.ts';
 import {MOST_PAINTS} from '../data/palette.ts';
 import type {DemoLesson} from '../lessons/demo.ts';
 import {CHANGES, VERSION} from '../data/version.ts';
-import {TOOLS} from '../data/tools.ts';
+import {MOST_TOOLS, TOOLS} from '../data/tools.ts';
 import {NO_VARNISH, VARNISHES, type VarnishId} from '../data/varnish.ts';
 import {keysOf} from '../typed.ts';
 import {lessonName} from '../lessons/index.ts';
@@ -44,6 +44,13 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
             Drag the brush across the palette. The height of the paint is its amount: it gets lower as you take paint from it. A pile that
             runs low is filled up. With Corner selected, a tap takes a small amount, for strong paints. After Reset palette, Restore palette
             brings the old mixes back until you use the palette again.
+          </dd>
+        </div>
+        <div>
+          <dt>Tools</dt>
+          <dd>
+            Choose tools, the plus after the last tool, has ready-made sets and a list of all tools in several sizes. Up to {MOST_TOOLS}{' '}
+            tools can be set out. Save set keeps your choice under a name. In a lesson, the tools of that lesson are always there too.
           </dd>
         </div>
         <div>

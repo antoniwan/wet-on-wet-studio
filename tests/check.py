@@ -230,8 +230,8 @@ def check_drying(b, url):
     p.page.screenshot(path=OUT / 'drying.png')
     p.wait(SETTLE + 1500); p.go(); assert p.pixels() == over, 'the painting looks different after a reload'
     p.click('#undo'); assert p.pixels() == dry, 'undo after a reload did not take the sponge mark back'
-    row = p.js("[...document.querySelectorAll('#tools button')].map(e => e.dataset.t)")
-    groups = p.js("[...document.querySelectorAll('#tools > div')].map(g => [...g.children].map(e => e.dataset.t))"); assert sum(groups, []) == row
+    row = p.js("[...document.querySelectorAll('#tools [data-t]')].map(e => e.dataset.t)")
+    groups = p.js("[...document.querySelectorAll('#tools .line > div')].map(g => [...g.children].map(e => e.dataset.t))"); assert sum(groups, []) == row
     def held(): return p.page.get_attribute('#tools [aria-pressed="true"]', 'data-t')
     for key, tools in enumerate(groups, 1):
         for tool in [*tools, tools[0]]: p.page.keyboard.press(str(key)); assert held() == tool, f'key {key} chose {held()}, not {tool}'
@@ -373,7 +373,7 @@ def check_saves(b, url):
 def check_paints(b, url):
     """The paints on the palette are chosen in a dialog, also for a lesson, and are there again after a reload."""
     p = Page(b, url); set_out = lambda: (p.click('#dpaints [value="set"]'), p.wait(300)); out = lambda: p.js("[...document.querySelectorAll('#names button')].map(e => e.dataset.c)"); standard = out(); assert len(standard) == 16 and 'ultra' not in standard, standard
-    every = lambda: (p.click('#paints'), p.click('[data-view="paints"]')); clear = lambda *keys: [p.page.uncheck(f'#dpaints [name="{c}"]') for c in keys]; choose = lambda *keys: [p.page.check(f'#dpaints [name="{c}"]') for c in keys]
+    every = lambda: (p.click('#paints'), p.click('[data-view="all"]')); clear = lambda *keys: [p.page.uncheck(f'#dpaints [name="{c}"]') for c in keys]; choose = lambda *keys: [p.page.check(f'#dpaints [name="{c}"]') for c in keys]
     p.dip('one', 'red'); every(); assert p.page.is_disabled('#dpaints [name="ultra"]') and '13 of 13' in p.page.inner_text('#chosen'), 'more paints can be chosen than there is room for'
     clear('prus', 'sienna'); choose('ultra', 'bsienna'); p.page.screenshot(path=OUT / 'paints-dialog.png'); p.click('#dpaints .icon-button'); assert out() == standard, 'closing the dialog changed the palette'
     every(); clear('prus', 'sienna'); choose('ultra', 'bsienna'); set_out()
@@ -385,15 +385,36 @@ def check_paints(b, url):
     p.wait(SETTLE); p.go(); assert out() == few, 'the choice was not kept'; p.click('#wash'); p.click('[data-c="magenta"]'); p.wait(100); assert p.page.get_attribute('#mix', 'aria-description') == 'Quinacridone Magenta 100%', 'the piles were not kept'
     # a lesson says which paint is missing, and can set out its own
     p.click('[data-l="lake"]'); p.click('#next'); p.click('#own'); p.page.mouse.move(5, 5); p.wait(100); assert 'Phthalo Blue' in p.page.inner_text('#reading'), p.page.inner_text('#reading')
-    p.click('#paints'); p.click('#ready-palettes li:first-child button'); set_out(); p.wait(100); assert 'pblue' in out() and 'Not set out' not in p.page.inner_text('#reading')
+    p.click('#paints'); p.click('#ready-sets li:first-child button'); set_out(); p.wait(100); assert 'pblue' in out() and 'Not set out' not in p.page.inner_text('#reading')
     # a ready-made palette is changed and saved by name, used again after a reload, replaced, deleted and brought back
-    own = lambda: p.page.locator('#own-palettes b').all_inner_texts()
+    own = lambda: p.page.locator('#own-sets b').all_inner_texts()
     def save(name): p.click('#dpaints footer button:first-of-type'); p.page.fill('#dpaints [name="name"]', name); p.page.press('#dpaints [name="name"]', 'Enter'); p.wait(100)
-    p.click('#paints'); p.click('#ready-palettes li:has-text("Seascape") button'); p.click('[data-view="paints"]'); clear('payne'); choose('cobgreen', 'peryleneb'); save('  Beach '); assert own() == ['Beach'] and p.page.is_visible('#dpaints'), own()
+    p.click('#paints'); p.click('#ready-sets li:has-text("Seascape") button'); p.click('[data-view="all"]'); clear('payne'); choose('cobgreen', 'peryleneb'); save('  Beach '); assert own() == ['Beach'] and p.page.is_visible('#dpaints'), own()
     p.page.screenshot(path=OUT / 'palettes-dialog.png'); set_out(); beach = out(); assert {'cobgreen', 'peryleneb', 'cobteal'} < set(beach) and 'payne' not in beach, beach
     p.click('#wash'); p.click('[data-c="cobteal"]'); p.stroke(); p.wait(SETTLE); p.go(); p.wait(500); assert out() == beach and p.page.get_attribute('#mix', 'aria-description').startswith('Cobalt Teal 9'), p.page.get_attribute('#mix', 'aria-description')
-    p.click('#paints'); p.click('#ready-palettes li:has-text("Zorn") button'); save('Beach'); set_out(); assert out() == ['white', 'ochre', 'cadrl', 'liquid', 'ivory', 'medium', 'impasto'], out()
-    p.click('#paints'); assert own() == ['Beach']; p.click('#own-palettes .icon-button'); p.wait(100); assert own() == []; p.click('.deleted button'); p.wait(100); assert own() == ['Beach']; p.close()
+    p.click('#paints'); p.click('#ready-sets li:has-text("Zorn") button'); save('Beach'); set_out(); assert out() == ['white', 'ochre', 'cadrl', 'liquid', 'ivory', 'medium', 'impasto'], out()
+    p.click('#paints'); assert own() == ['Beach']; p.click('#own-sets .icon-button'); p.wait(100); assert own() == []; p.click('.deleted button'); p.wait(100); assert own() == ['Beach']; p.close()
+
+
+def check_tools(b, url):
+    """The tools in the row are chosen in a dialog, and a lesson adds its own. Nothing gets wider than the row."""
+    p = Page(b, url); row = lambda: p.js("[...document.querySelectorAll('#tools [data-t]')].map(e => e.dataset.t)"); set_out = lambda: (p.click('#dtools [value="set"]'), p.wait(200)); held = lambda: p.page.get_attribute('#tools [aria-pressed="true"]', 'data-t')
+    own = lambda: p.page.locator('#own-sets b').all_inner_texts(); every = lambda: (p.click('#toolset'), p.click('[data-view="all"]'))
+    p.new_canvas('white'); standard = row(); assert len(standard) == 15, standard
+    p.click('#toolset'); p.click('#ready-sets li:has-text("Portrait") button'); p.page.screenshot(path=OUT / 'tools-dialog.png'); p.click('#dtools .icon-button'); assert row() == standard, 'closing the dialog changed the row'
+    p.dip('two', 'red'); p.click('#toolset'); p.click('#ready-sets li:has-text("Portrait") button'); set_out(); portrait = row(); assert 'bflat2' in portrait and 'k10' not in portrait and held() == 'one', (portrait, held())
+    p.dip('point', 'pblue'); before = p.pixels(); p.stroke(); assert p.pixels() != before, 'a new brush does not paint'
+    every(); [p.page.check(f'#dtools [name="{t}"]') for t in ('k10', 'k5', 'sponge', 'sponges')]; assert p.page.is_disabled('#dtools [name="two"]') and '18 of 18' in p.page.inner_text('#chosen'), 'more tools can be chosen than there is room for'
+    p.click('#dtools footer button:first-of-type'); p.page.fill('#dtools [name="name"]', ' Heads '); p.page.press('#dtools [name="name"]', 'Enter'); p.wait(100); assert own() == ['Heads'], own(); set_out(); mine = row(); assert len(mine) == 18, mine
+    p.wait(SETTLE); p.go(); p.wait(400); assert row() == mine and held() == 'point', 'the choice was not kept'
+    p.click('#chg'); p.click('[data-l="lake"]'); p.wait(200); p.page.is_visible('#dlesson') and p.click('#dlesson [value="new"]'); p.wait(500); lesson = row(); assert set(mine) < set(lesson) and {'two', 'fan'} < set(lesson), lesson
+    for w, h in ((1360, 860), (390, 664), (320, 568), (844, 390)):
+        p.page.set_viewport_size({'width': w, 'height': h}); p.wait(300)
+        if not p.page.is_visible('#tools'): p.click('[data-view="brush"]'); p.wait(200)
+        now = p.js("(() => { const r = [...document.querySelectorAll('#tools button')].map(e => e.getBoundingClientRect()), box = document.getElementById('tools').getBoundingClientRect(); return {lines: new Set(r.map(b => Math.round(b.top))).size, least: Math.min(...r.map(b => b.width)), over: Math.max(...r.map(b => b.right)) - box.right}; })()")
+        assert now['lines'] == 2 and now['least'] >= 24 and now['over'] < 1, f'the row of tools at {w}x{h}: {now}'
+        p.page.screenshot(path=OUT / f'tools-{w}.png')
+    p.close()
 
 
 def check_two_tabs(b, url):
@@ -1080,7 +1101,7 @@ def run_checks(source):
     check_search_tags(); print('ok search tags')
     with ThreadPoolExecutor(4) as pool:   # each has its own browser
         lessons = [pool.submit(paint_lesson, source, i) for i in range(len(list((ROOT / 'site/src/lessons/demos').glob('*.ts'))))]
-        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_drying, check_varnish, check_drawing, check_wiping, check_glaze, check_impasto, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_low, check_feedback), pool.submit(group, check_recovery, check_kit_preview, check_mix_room, check_paints), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_labels), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
+        groups = [pool.submit(group, check_units, check_touch, url=source), pool.submit(group, check_drying, check_varnish, check_drawing, check_wiping, check_glaze, check_impasto, check_painting, check_bench, check_saves), pool.submit(group, check_upgrade, check_two_tabs, check_big_collection, check_header, check_screens, check_practice, check_low, check_feedback), pool.submit(group, check_recovery, check_kit_preview, check_mix_room, check_paints, check_tools), pool.submit(group, check_room), pool.submit(group, check_next_visit, check_catch_up, check_zoom, check_pen), pool.submit(group, check_labels), pool.submit(group, check_sizes), pool.submit(group, check_board, args=SOFTWARE_GL)]
         grids = {}
         for f in lessons: grid, times = f.result(); grids |= grid; print('\n'.join(times))
         if '--accept' in sys.argv: GOLDEN.write_text(json.dumps(grids, separators=(',', ':')) + '\n'); print('recorded a new reference')

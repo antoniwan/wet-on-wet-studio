@@ -1,4 +1,4 @@
-import type {ReactNode} from 'react';
+import {useId, type ReactNode} from 'react';
 import type {ToolId} from '../../data/tools.ts';
 import {BLADE, CLOTH, COAL, GROOVE, SPONGE, STEEL, WOOD, type Shades} from '../tool-colours.ts';
 
@@ -20,7 +20,8 @@ const WHITE: Hair = {fill: '#d9c8a4', tones: ['#8f7a55', '#b8a27a', '#efe3c6', '
   BROWN: Hair = {fill: '#8d5a30', tones: ['#4a2a14', '#6b4020', '#b57a45', '#dba569']};
 
 const n = (value: number) => +value.toFixed(1);
-const url = (id: ToolId, part: string) => `url(#icon-${id}-${part})`;
+/** A fill of one drawing. `id` belongs to that drawing alone, because the same tool can be on the page twice. */
+const url = (id: string, part: string) => `url(#${id}-${part})`;
 
 /** Numbers in 0..1 that are the same on every visit. Not the engine's stream, because an extra call there changes the paint. */
 function sequence(seed: number) {
@@ -70,7 +71,7 @@ function makeHairs({hair, top, neck, belly, tip, end, count, seed, line = 1.1, r
   return {outline, lines, hair, line};
 }
 
-function Hairs({id, shape}: {id: ToolId; shape: ReturnType<typeof makeHairs>}) {
+function Hairs({id, shape}: {id: string; shape: ReturnType<typeof makeHairs>}) {
   return (
     <>
       <path d={shape.outline} fill={shape.hair.fill} />
@@ -84,7 +85,7 @@ function Hairs({id, shape}: {id: ToolId; shape: ReturnType<typeof makeHairs>}) {
   );
 }
 
-const Handle = ({id, d}: {id: ToolId; d: string}) => <path d={d} fill={url(id, 'wood')} />;
+const Handle = ({id, d}: {id: string; d: string}) => <path d={d} fill={url(id, 'wood')} />;
 
 /** A round handle, `a` wide at the top of the drawing and `b` at the ferrule. Half widths. */
 const roundHandle = (a: number, b: number, y: number) =>
@@ -97,7 +98,7 @@ const flatHandle = (a: number, b: number, y: number) =>
   `H${MIDDLE - b}V${y - 5}C${MIDDLE - b + 1} 11.5 ${MIDDLE - a} 13 ${MIDDLE - a} 0Z`;
 
 interface FerruleShape {
-  id: ToolId;
+  id: string;
   widths: [number, number]; // half widths at the top and the bottom
   from: number;
   to: number;
@@ -130,7 +131,7 @@ function Ferrule({id, widths: [a, b], from, to, grooves, rivets = []}: FerruleSh
 }
 
 /** `half` is half the width of the edge, `neck` half the width of the blade at its top, `top` the y of that top. */
-function Knife({id, half, neck, top}: {id: ToolId; half: number; neck: number; top: number}) {
+function Knife({id, half, neck, top}: {id: string; half: number; neck: number; top: number}) {
   const [left, right] = [MIDDLE - half, MIDDLE + half];
   return (
     <>
@@ -190,10 +191,10 @@ function Rag() {
 }
 
 /** A broken stick of charcoal, worn at a slant where it draws. */
-function Stick() {
+function Stick({id}: {id: string}) {
   return (
     <>
-      <path d="M24 6L31 3L41 5L47 2L50 7L47 62L41 79Q38 82 34 80L25 66Z" fill={url('charcoal', 'coal')} />
+      <path d="M24 6L31 3L41 5L47 2L50 7L47 62L41 79Q38 82 34 80L25 66Z" fill={url(id, 'coal')} />
       <path d="M25 66L47 62L41 79Q38 82 34 80Z" fill="#1c1b1d" />
       <path d="M31 12L32 58M39 9L39.5 40M43 20L42.5 56" stroke="#a09da4" strokeOpacity="0.45" strokeWidth="1.2" strokeLinecap="round" />
     </>
@@ -208,107 +209,140 @@ const HAIRS = {
   bflat: makeHairs({hair: HOG, top: 42, neck: 14, belly: 14.5, tip: 15, end: flat, count: 34, seed: 83, line: 1.7, rough: 1.8}),
   angled: makeHairs({hair: GOLD, top: 48, neck: 11.5, belly: 12, tip: 12.5, end: q => 73 + q * 8, count: 46, seed: 61, rough: 0.5}),
   fil: makeHairs({hair: BROWN, top: 46, neck: 9, belly: 13.5, tip: 10, end: dome(80, 11), count: 44, seed: 71}),
+  point: makeHairs({hair: BROWN, top: 44, neck: 6.5, belly: 10, tip: 0.8, end: () => 82, count: 34, seed: 31, line: 0.9, rough: 0.5}),
   blend: makeHairs({hair: SOFT, top: 40, neck: 17, belly: 30, tip: 27, end: dome(81, 17), count: 130, seed: 53, line: 0.9, rough: 0.8}),
   rigger: makeHairs({hair: BROWN, top: 26, neck: 4.2, belly: 4.6, tip: 0.8, end: () => 83, count: 18, seed: 47, line: 0.9, rough: 0.5}),
   liner: makeHairs({hair: BROWN, top: 42, neck: 3.2, belly: 3.8, tip: 0.6, end: () => 82, count: 14, seed: 9, line: 0.9, rough: 0.5}),
 };
 
-const DRAWINGS: Record<ToolId, ReactNode> = {
-  two: (
+type Drawing = (id: string) => ReactNode;
+const DRAWINGS = {
+  two: id => (
     <>
-      <Handle id="two" d={flatHandle(7, 30, 27)} />
-      <Hairs id="two" shape={HAIRS.two} />
-      <Ferrule id="two" widths={[31, 31]} from={25} to={41} grooves={[28, 37]} rivets={[12, 28, 44, 60]} />
+      <Handle id={id} d={flatHandle(7, 30, 27)} />
+      <Hairs id={id} shape={HAIRS.two} />
+      <Ferrule id={id} widths={[31, 31]} from={25} to={41} grooves={[28, 37]} rivets={[12, 28, 44, 60]} />
     </>
   ),
-  one: (
+  one: id => (
     <>
-      <Handle id="one" d={flatHandle(5, 16, 28)} />
-      <Hairs id="one" shape={HAIRS.one} />
-      <Ferrule id="one" widths={[17, 17]} from={26} to={42} grooves={[29, 38]} rivets={[26, 46]} />
+      <Handle id={id} d={flatHandle(5, 16, 28)} />
+      <Hairs id={id} shape={HAIRS.one} />
+      <Ferrule id={id} widths={[17, 17]} from={26} to={42} grooves={[29, 38]} rivets={[26, 46]} />
     </>
   ),
-  round: (
+  round: id => (
     <>
-      <Handle id="round" d={roundHandle(5, 8, 26)} />
-      <Hairs id="round" shape={HAIRS.round} />
-      <Ferrule id="round" widths={[9, 15]} from={22} to={43} grooves={[27, 38]} />
+      <Handle id={id} d={roundHandle(5, 8, 26)} />
+      <Hairs id={id} shape={HAIRS.round} />
+      <Ferrule id={id} widths={[9, 15]} from={22} to={43} grooves={[27, 38]} />
     </>
   ),
-  fan: (
+  fan: id => (
     <>
-      <Handle id="fan" d={roundHandle(3.5, 4.5, 30)} />
-      <Hairs id="fan" shape={HAIRS.fan} />
-      <Ferrule id="fan" widths={[5, 8]} from={26} to={51} grooves={[31, 34]} />
+      <Handle id={id} d={roundHandle(3.5, 4.5, 30)} />
+      <Hairs id={id} shape={HAIRS.fan} />
+      <Ferrule id={id} widths={[5, 8]} from={26} to={51} grooves={[31, 34]} />
     </>
   ),
-  bflat: (
+  bflat: id => (
     <>
-      <Handle id="bflat" d={roundHandle(4, 6.5, 27)} />
-      <Hairs id="bflat" shape={HAIRS.bflat} />
-      <Ferrule id="bflat" widths={[8, 15]} from={23} to={43} grooves={[28, 31]} />
+      <Handle id={id} d={roundHandle(4, 6.5, 27)} />
+      <Hairs id={id} shape={HAIRS.bflat} />
+      <Ferrule id={id} widths={[8, 15]} from={23} to={43} grooves={[28, 31]} />
     </>
   ),
-  angled: (
+  angled: id => (
     <>
-      <Handle id="angled" d={roundHandle(3.5, 6, 28)} />
-      <Hairs id="angled" shape={HAIRS.angled} />
-      <Ferrule id="angled" widths={[7, 12]} from={24} to={49} grooves={[29, 32]} />
+      <Handle id={id} d={roundHandle(3.5, 6, 28)} />
+      <Hairs id={id} shape={HAIRS.angled} />
+      <Ferrule id={id} widths={[7, 12]} from={24} to={49} grooves={[29, 32]} />
     </>
   ),
-  fil: (
+  fil: id => (
     <>
-      <Handle id="fil" d={roundHandle(4, 6, 26)} />
-      <Hairs id="fil" shape={HAIRS.fil} />
-      <Ferrule id="fil" widths={[6, 10]} from={22} to={47} grooves={[27, 30]} />
+      <Handle id={id} d={roundHandle(4, 6, 26)} />
+      <Hairs id={id} shape={HAIRS.fil} />
+      <Ferrule id={id} widths={[6, 10]} from={22} to={47} grooves={[27, 30]} />
     </>
   ),
-  rigger: (
+  rigger: id => (
     <>
-      <Handle id="rigger" d={roundHandle(3, 3.5, 12)} />
-      <Hairs id="rigger" shape={HAIRS.rigger} />
-      <Ferrule id="rigger" widths={[3.8, 4.8]} from={9} to={27} grooves={[13, 16]} />
+      <Handle id={id} d={roundHandle(3, 3.5, 12)} />
+      <Hairs id={id} shape={HAIRS.rigger} />
+      <Ferrule id={id} widths={[3.8, 4.8]} from={9} to={27} grooves={[13, 16]} />
     </>
   ),
-  liner: (
+  liner: id => (
     <>
-      <Handle id="liner" d={roundHandle(3, 3.5, 24)} />
-      <Hairs id="liner" shape={HAIRS.liner} />
-      <Ferrule id="liner" widths={[3.6, 3.8]} from={20} to={43} grooves={[24, 27]} />
+      <Handle id={id} d={roundHandle(3, 3.5, 24)} />
+      <Hairs id={id} shape={HAIRS.liner} />
+      <Ferrule id={id} widths={[3.6, 3.8]} from={20} to={43} grooves={[24, 27]} />
     </>
   ),
-  k10: <Knife id="k10" half={25} neck={5} top={36} />,
-  k5: <Knife id="k5" half={13} neck={3.5} top={42} />,
-  sponge: <Sponge />,
-  rag: <Rag />,
-  charcoal: <Stick />,
-  blend: (
+  k10: id => <Knife id={id} half={25} neck={5} top={36} />,
+  k5: id => <Knife id={id} half={13} neck={3.5} top={42} />,
+  sponge: () => <Sponge />,
+  rag: () => <Rag />,
+  charcoal: id => <Stick id={id} />,
+  blend: id => (
     <>
-      <Handle id="blend" d={roundHandle(5.5, 9, 24)} />
-      <Hairs id="blend" shape={HAIRS.blend} />
-      <Ferrule id="blend" widths={[11, 18]} from={20} to={41} grooves={[25, 36]} />
+      <Handle id={id} d={roundHandle(5.5, 9, 24)} />
+      <Hairs id={id} shape={HAIRS.blend} />
+      <Ferrule id={id} widths={[11, 18]} from={20} to={41} grooves={[25, 36]} />
     </>
   ),
+  k7: id => <Knife id={id} half={19} neck={4.2} top={39} />,
+  k2: id => <Knife id={id} half={8} neck={2.6} top={48} />,
+  point: id => (
+    <>
+      <Handle id={id} d={roundHandle(3.5, 5, 24)} />
+      <Hairs id={id} shape={HAIRS.point} />
+      <Ferrule id={id} widths={[5, 7]} from={20} to={45} grooves={[25, 28]} />
+    </>
+  ),
+} satisfies Partial<Record<ToolId, Drawing>>;
+
+/** The other sizes of a brush: the same drawing, this much as wide. */
+const NARROWED: Record<Exclude<ToolId, keyof typeof DRAWINGS>, [of: keyof typeof DRAWINGS, share: number]> = {
+  mid: ['two', 0.76],
+  blends: ['blend', 0.68],
+  fan3: ['fan', 0.64],
+  roundh: ['round', 0.56],
+  fil10: ['fil', 1.5],
+  fil2: ['fil', 0.56],
+  bflat6: ['bflat', 0.7],
+  bflat2: ['bflat', 0.42],
+  angleds: ['angled', 0.55],
+  liner6: ['liner', 1.6],
+  sponges: ['sponge', 0.62],
 };
+function draw(tool: ToolId, id: string) {
+  if (tool in DRAWINGS) return DRAWINGS[tool as keyof typeof DRAWINGS](id);
+  const [of, share] = NARROWED[tool as keyof typeof NARROWED],
+    down = of === 'sponge' ? share : 1; // a sponge has no handle that must reach the top
+  return <g transform={`translate(${n(MIDDLE * (1 - share))} ${n(80 * (1 - down))}) scale(${share} ${down})`}>{DRAWINGS[of](id)}</g>;
+}
 
 const stops = (shades: Shades) => shades.map(([at, colour]) => <stop key={at} offset={at} stopColor={colour} />);
 
-export function ToolIcon({id}: {id: ToolId}) {
+export function ToolIcon({id: tool}: {id: ToolId}) {
+  const id = `icon${useId().replace(/\W/g, '')}`;
   return (
     <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden="true">
       <defs>
-        <linearGradient id={`icon-${id}-wood`}>{stops(WOOD)}</linearGradient>
-        <linearGradient id={`icon-${id}-steel`}>{stops(STEEL)}</linearGradient>
-        <linearGradient id={`icon-${id}-coal`}>{stops(COAL)}</linearGradient>
-        <linearGradient id={`icon-${id}-blade`} x2="1" y2="0.35">
+        <linearGradient id={`${id}-wood`}>{stops(WOOD)}</linearGradient>
+        <linearGradient id={`${id}-steel`}>{stops(STEEL)}</linearGradient>
+        <linearGradient id={`${id}-coal`}>{stops(COAL)}</linearGradient>
+        <linearGradient id={`${id}-blade`} x2="1" y2="0.35">
           {stops(BLADE)}
         </linearGradient>
-        <linearGradient id={`icon-${id}-shade`} x2="0" y2="1">
+        <linearGradient id={`${id}-shade`} x2="0" y2="1">
           <stop offset="0" stopColor="#2a1808" stopOpacity="0.55" />
           <stop offset="0.3" stopColor="#2a1808" stopOpacity="0" />
         </linearGradient>
       </defs>
-      {DRAWINGS[id]}
+      {draw(tool, id)}
     </svg>
   );
 }

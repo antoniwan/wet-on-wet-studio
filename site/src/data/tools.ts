@@ -34,7 +34,7 @@ export interface Tool {
      tip            which bristles touch first: even is any of them, slanted the ones at the long corner, pointed the
                     ones in the middle. A light touch with the last two makes a narrow mark, and a firm one a wide mark
      follow         turns with the hand                  dabHits    share of bristles that land in a tap */
-const ALL = {
+const STARTER = {
   two: {
     name: '2-inch background',
     width: 100,
@@ -322,6 +322,37 @@ const ALL = {
   },
 } satisfies Record<string, Tool>;
 
+/* More sizes of the tools above. Each one is the same tool with other measures: a narrower brush has fewer bristles,
+   holds less paint and drags it less far. */
+const {two, blend, fan, round, bflat, angled, fil, liner, k10, k5, sponge} = STARTER;
+const SIZES = {
+  mid: {...two, name: '1 1/2-inch background', width: 75, depth: 18, bristles: 215, run: 820, carry: 56},
+  blends: {...blend, name: '1-inch blender', width: 50, depth: 36, bristles: 110, radius: 4.6, run: 380, sway: 5},
+  fan3: {...fan, name: 'No. 3 fan', width: 50, depth: 6, bristles: 66, run: 400, carry: 18, clumps: 8},
+  roundh: {...round, name: '1/2-inch round', width: 27, depth: 23, bristles: 56, radius: 1.9, run: 380, carry: 16},
+  fil10: {...fil, name: 'No. 10 filbert', width: 40, depth: 16, bristles: 115, run: 520, carry: 26},
+  fil2: {...fil, name: 'No. 2 filbert', width: 12, depth: 7, bristles: 26, radius: 1.4, run: 300, carry: 12},
+  bflat6: {...bflat, name: 'No. 6 bristle flat', width: 25, depth: 7, bristles: 40, run: 340, carry: 20, clumps: 4},
+  bflat2: {...bflat, name: 'No. 2 bristle flat', width: 11, depth: 5, bristles: 18, radius: 1.2, run: 260, carry: 12, clumps: 2},
+  angleds: {...angled, name: '1/4-inch angled', width: 13, depth: 4, bristles: 48, radius: 1.1, run: 360, carry: 9},
+  point: {
+    ...angled,
+    name: 'No. 8 pointed round',
+    width: 17,
+    depth: 17,
+    bristles: 110,
+    run: 620,
+    follow: false,
+    shape: 'oval',
+    tip: 'pointed',
+  },
+  liner6: {...liner, name: 'No. 6 script liner', width: 8, depth: 8, bristles: 22, run: 900},
+  k7: {...k10, name: 'No. 7 knife', width: 70, bristles: 78, run: 370},
+  k2: {...k5, name: 'No. 2 knife', width: 22, bristles: 26, run: 240, carry: 10},
+  sponges: {...sponge, name: 'Small sponge', width: 50, depth: 42, bristles: 320, run: 600},
+} satisfies Record<string, Tool>;
+const ALL = {...STARTER, ...SIZES};
+
 /** The end of a brush handle, for scratching. It is `width` px wide, and `grows` more for every px of the brush. */
 export const HANDLE = {width: 3.4, grows: 0.045, spacing: 1};
 
@@ -330,17 +361,83 @@ export const TOOLS: Record<ToolId, Tool> = ALL;
 
 /** The order of the tools in every list: group by group, and from wide to narrow in each group. Each group has one
     number key, by its place: see GROUP_KEYS in keys.ts. A new tool gets its place here; tests/unit.ts checks it. The
-    names of the groups are for screen readers. */
+    names of the groups are the headings in the Tools dialog, and screen readers say them in the row. */
 export const TOOL_GROUPS: {name: string; tools: ToolId[]}[] = [
-  {name: 'Background and blending brushes', tools: ['two', 'blend', 'one']},
-  {name: 'Shape brushes', tools: ['fan', 'round', 'bflat', 'angled', 'fil']},
-  {name: 'Line brushes', tools: ['rigger', 'liner']},
-  {name: 'Knives', tools: ['k10', 'k5']},
-  {name: 'Sponge and rag', tools: ['sponge', 'rag']},
+  {name: 'Background and blending brushes', tools: ['two', 'blend', 'mid', 'one', 'blends']},
+  {
+    name: 'Shape brushes',
+    tools: ['fan', 'round', 'fan3', 'bflat', 'fil10', 'angled', 'roundh', 'bflat6', 'fil', 'point', 'angleds', 'fil2', 'bflat2'],
+  },
+  {name: 'Line brushes', tools: ['rigger', 'liner6', 'liner']},
+  {name: 'Knives', tools: ['k10', 'k7', 'k5', 'k2']},
+  {name: 'Sponges and rag', tools: ['sponge', 'rag', 'sponges']},
   {name: 'Drawing tools', tools: ['charcoal']},
 ];
 /** The same order without the groups. */
 export const TOOL_ORDER = TOOL_GROUPS.flatMap(group => group.tools);
+
+/** The tools in the row until the visitor chooses others. The lessons use no others. */
+export const STARTER_TOOLS = TOOL_ORDER.filter(id => id in STARTER);
+/** This many fit in two lines of the row, with buttons that a finger can press. */
+export const MOST_TOOLS = 18;
+
+/** A choice of tools with a name. */
+export interface ToolSet {
+  name: string;
+  tools: readonly ToolId[];
+}
+/** The ready-made sets, in the order of the Tools dialog. */
+export const TOOL_SETS: (ToolSet & {note: string})[] = [
+  {name: 'Starter set', note: 'The tools that the studio starts with. The lessons use these.', tools: STARTER_TOOLS},
+  {
+    name: 'Landscape',
+    note: 'Large brushes for skies and water, and tools for trees, rocks and foam.',
+    tools: [
+      'two',
+      'blend',
+      'mid',
+      'one',
+      'fan',
+      'round',
+      'fan3',
+      'roundh',
+      'fil',
+      'rigger',
+      'liner',
+      'k10',
+      'k5',
+      'k2',
+      'sponge',
+      'rag',
+      'sponges',
+    ],
+  },
+  {
+    name: 'Portrait',
+    note: 'Flats and filberts in several sizes, a small blender, and charcoal for the drawing.',
+    tools: ['one', 'blends', 'bflat', 'fil10', 'angled', 'bflat6', 'fil', 'point', 'angleds', 'fil2', 'bflat2', 'liner', 'rag', 'charcoal'],
+  },
+  {
+    name: 'Flowers',
+    note: 'Angled and pointed brushes for petals and leaves, and thin ones for stems.',
+    tools: ['one', 'blends', 'fil10', 'angled', 'fil', 'point', 'angleds', 'fil2', 'rigger', 'liner6', 'liner', 'k2', 'rag'],
+  },
+  {
+    name: 'Painting knives',
+    note: 'All four knives, with a large brush for the background.',
+    tools: ['two', 'one', 'k10', 'k7', 'k5', 'k2', 'rag'],
+  },
+  {
+    name: 'Large shapes',
+    note: 'Wide tools only, for the first layer of a painting.',
+    tools: ['two', 'blend', 'mid', 'one', 'fan', 'round', 'bflat', 'fil10', 'k10', 'k7', 'sponge', 'rag'],
+  },
+  {
+    name: 'Fine detail',
+    note: 'The smallest tools, for the last layer of a painting.',
+    tools: ['blends', 'fan3', 'point', 'angleds', 'fil2', 'bflat2', 'rigger', 'liner6', 'liner', 'k2'],
+  },
+];
 
 /** The mark of a stick of charcoal: a thin film in the wet layer, so that brushes smear it and drying fixes it. */
 export const CHARCOAL = {

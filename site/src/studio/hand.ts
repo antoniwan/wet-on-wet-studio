@@ -1,10 +1,11 @@
 import type {ToolPart} from '../data/hold.ts';
 import type {Kit} from '../data/lessons/common.ts';
-import {TOOL_GROUPS, TOOLS, type ToolId} from '../data/tools.ts';
+import {TOOLS, type ToolId} from '../data/tools.ts';
 import {Brush, canHold, isStick, type BrushPaint, type PaintSample} from '../engine/index.ts';
 import {isReadyOnly} from '../lessons/index.ts';
 import {Observable} from '../observable.ts';
 import type {SettingsStore} from './settings.ts';
+import {groupsWith, knownTools} from './tool-row.ts';
 
 /** Load added by one tap on the palette. */
 export const DIP = 0.32;
@@ -49,8 +50,10 @@ export class Hand extends Observable {
   kit: Kit | null = null; // the lesson kit in use: what to aim for
   mixing: boolean; // the learner mixes and washes, instead of taking up a finished mix
   live: {press: number; angle: number} | null = null; // during a stroke
-  groups = TOOL_GROUPS; // the tools to choose from. A group can be empty, and keeps its place and its key
   #settings: SettingsStore;
+  #chosen: readonly ToolId[]; // for the row of tools
+  #needed: readonly ToolId[] = []; // by the open lesson: they are in the row too
+  #groups = groupsWith(new Set());
   #lastOf = new Map<number, ToolId>(); // per group: the tool that was in the hand last
   #brushes: Partial<Record<ToolId, Brush>> = {};
   #lastLoad: BrushPaint | null = null; // the brush as it was when last loaded, for Reload
@@ -62,6 +65,34 @@ export class Hand extends Observable {
     this.#settings = settings;
     this.pressure = settings.get('press') / 100;
     this.mixing = settings.get('mix');
+    this.#chosen = knownTools(settings.get('tools'));
+  }
+
+  /** The tools to choose from: the visitor's own choice, what the lesson needs, and the one in the hand. The same object
+      until one of them changes. */
+  get groups() {
+    const shown = new Set([...this.#chosen, ...this.#needed, this.tool]);
+    if (this.#groups.some(({tools}) => tools.some(id => !shown.delete(id))) || shown.size)
+      this.#groups = groupsWith(new Set([...this.#chosen, ...this.#needed, this.tool]));
+    return this.#groups;
+  }
+  get chosen() {
+    return this.#chosen;
+  }
+  /** Puts other tools in the row. If the one in the hand is not among them, takes one of the same group. */
+  setOut(tools: readonly ToolId[]) {
+    const group = this.groups.findIndex(({tools}) => tools.includes(this.tool));
+    this.#chosen = knownTools(tools);
+    this.#settings.set('tools', this.#chosen);
+    const row = [...this.#chosen, ...this.#needed];
+    if (!row.includes(this.tool)) this.pick(groupsWith(new Set(row))[group].tools[0] ?? row[0]);
+    else this.notify();
+  }
+  /** The tools of the open lesson. */
+  need(tools: readonly ToolId[]) {
+    if (tools.join() === this.#needed.join()) return;
+    this.#needed = tools;
+    this.notify();
   }
 
   get brush() {

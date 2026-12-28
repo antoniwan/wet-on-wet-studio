@@ -75,7 +75,7 @@ The brush on the screen is not a picture of a brush. It is the brush.
 - `ui/brush-summary.tsx` and `ui/brush-settings.tsx` show `studio.inUse`: the brush in hand, or the demo's brush while a demo plays.
 - `ui/brush-drawing.ts` draws it from the bristles' own data, so colour, load and contact are what the engine uses.
 - `ui/mix-view.tsx` shows amounts as mounds and effect as a band.
-- `ui/components/tool-icon.tsx` draws the row of tools as SVG. The groups of `TOOL_GROUPS` in `data/tools.ts` stand in that order with a line between them. There are two lines of tools, each with room for eight in up to four groups, and a group is never split. On phones up to 780 px high, the Brush tab hides the brush summary (`#hand`) to make room for the second line, so Wash and Reload are on the other two tabs. Those drawings *are* pictures: they are fixed and do not show paint. Both take the colours of wood and steel from `ui/tool-colours.ts`.
+- `ui/components/tool-icon.tsx` draws the row of tools as SVG. The groups of `TOOL_GROUPS` in `data/tools.ts` stand in that order with a line between them. `ui/tool-lines.ts` puts them on at most two lines, with room for eight buttons each, or up to ten or more when many are set out. It keeps every group whole, unless a visitor with thirteen shape brushes makes that impossible. On phones up to 780 px high, the Brush tab hides the brush summary (`#hand`) to make room for the second line, so Wash and Reload stand beside Full, Corner, Edge and Handle there. Those drawings *are* pictures: they are fixed and do not show paint. Both take the colours of wood and steel from `ui/tool-colours.ts`.
 - While a step's colour is being mixed on a wide screen, the target takes the place of the "Effect on colour" band, because the brush area is at most 300 px high.
 
 ## The reminder to reload
@@ -89,7 +89,7 @@ A brush runs dry quietly, and its owner is usually the last to notice. So `ui/lo
 
 ## Choosing the paints
 
-**Paints**, below the palette, opens `ui/paints-dialog.tsx`, which has two views:
+**Paints**, below the palette, opens `ui/paints-dialog.tsx`. It is one of two dialogs made with `ui/sets-dialog.tsx`, and has two views:
 
 - **Palettes** comes first, because seventy tubes are a lot to meet at once: the visitor's own palettes, the paints of the open lesson, and the ready-made ones. A press chooses all paints of a palette.
 - **All paints** is the library, shelf by shelf. Every paint has a swatch, alone and with white, because half of them are nearly black alone.
@@ -102,6 +102,15 @@ Some manners:
 - A lesson step loads its mix whatever is on the palette. With "Mix it yourself" on, the line below the palette names a paint of the step that is not set out.
 
 The row of buttons below the palette is as wide as the space for the palette, not as wide as the palette, or a small phone would have no room for the words.
+
+## Choosing the tools
+
+The plus after the last tool opens `ui/tools-dialog.tsx`. It has the same two views and the same manners as the paints, because nobody should have to learn a shop twice: **Sets**, the visitor's own and the ready-made ones, and **All tools**, group by group.
+
+- At most 18 tools (`MOST_TOOLS`) are set out. With the plus and a few tools of a lesson, that still makes two lines that a finger can hit on a phone.
+- The row also shows the tools of the open lesson and the one in the hand, chosen or not. A lesson that asks for a knife you put away would be a riddle.
+- If the tool in the hand is put away, the hand takes the widest one of the same group, or the first of the row.
+- A tool that is put away keeps its paint. A real one would not thank you for that.
 
 ## Labels
 

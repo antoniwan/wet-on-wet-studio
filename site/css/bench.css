@@ -144,23 +144,37 @@
   anchor-name: --tools;
   --label-group: --tools;
   grid-area: tools;
-  display: flex;
-  flex-wrap: wrap;
   --gap: 13px;
-  gap: 0 var(--gap);
   overflow-x: clip;
   overflow-clip-margin: 3px;
 }
-/* one group of tools. ui/brush-settings.tsx sets --count, its number of tools. A row has room for eight tools in up to
-   four groups, so all buttons are equally wide and a group is never split over two rows */
-#tools > div {
+#tools .line {
+  --button: calc((100% - var(--gaps) * var(--gap)) / var(--columns));
+  display: flex;
+  gap: var(--gap);
+}
+/* one group of tools. ui/tool-lines.ts chooses the lines, and ui/brush-settings.tsx sets --columns, the buttons that a
+   line has room for, --gaps between its groups, and --count, the tools of a group. So all buttons are equally wide */
+#tools [role='group'] {
   position: relative;
-  flex: 0 0 calc((100% - 3 * var(--gap)) / 8 * var(--count));
+  flex: 0 0 calc(var(--button) * var(--count));
   min-width: 0;
   display: flex;
 }
+/* opens the Tools dialog, after the last tool */
+#tools #toolset {
+  flex: 0 0 var(--button);
+  margin-left: calc(-1 * var(--gap));
+  align-content: center;
+  color: var(--dim);
+}
+#tools #toolset svg {
+  width: 22px;
+  height: 22px;
+  transform: none;
+}
 /* the line between two groups, in the middle of the gap. At the start of a row it is outside, where #tools hides it */
-#tools > div::before {
+#tools [role='group']::before {
   content: '';
   position: absolute;
   inset: 12px auto 8px -7px;
@@ -460,7 +474,7 @@
   #tools {
     --gap: 7px;
   }
-  #tools > div::before {
+  #tools [role='group']::before {
     left: -4px;
   }
   #tools button {

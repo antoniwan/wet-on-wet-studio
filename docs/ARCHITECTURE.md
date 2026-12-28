@@ -96,7 +96,7 @@ The pantry. `site/src/data/` holds values and their types only: no functions, no
 | `canvas.ts` | Scale and sizes of the canvas, and the surfaces to begin with, with the words of the start screen |
 | `paints.ts` | The library of paints, with names, colours and pigments, the groups in which they are listed, liquid white and the mediums |
 | `palette.ts` | Size of the palette, the order of the paints on it, how many fit, which are set out at first, and the ready-made palettes |
-| `tools.ts` | Physical values and name of each tool, and `TOOL_GROUPS`, the groups and order in which every list shows them |
+| `tools.ts` | Physical values and name of each tool, `TOOL_GROUPS`, the groups and order in which every list shows them, which tools are set out at first, how many fit, and the ready-made sets |
 | `hold.ts` | Parts of a tool, and the limits and steps of pressure and angle |
 | `keys.ts` | Keyboard shortcuts and their Help text |
 | `storage.ts` | Names in IndexedDB and localStorage, and the default of every setting |
@@ -105,7 +105,7 @@ The pantry. `site/src/data/` holds values and their types only: no functions, no
 | `version.ts` | The version, read from `package.json`, and the address of the changelog |
 | `lessons/` | Texts, kits, holds and guides of each lesson, free painting, and the list of supplies |
 
-- Order matters. The order inside a mix sets the order in which it is added up. Changing it can change the paint slightly. The order inside `TOOLS` does not matter: `TOOL_GROUPS` sets the order everywhere, from wide to narrow in each group, and `GROUP_KEYS` gives each group a number key by its place. `Hand.groups` is what the row and the keys use: the same groups, with all tools or only some. An empty group is not drawn, and the keys of the others stay.
+- Order matters. The order inside a mix sets the order in which it is added up. Changing it can change the paint slightly. The order inside `TOOLS` does not matter: `TOOL_GROUPS` sets the order everywhere, from wide to narrow in each group, and `GROUP_KEYS` gives each group a number key by its place. `Hand.groups` is what the row and the keys use: the same groups with only the tools that are set out, those of the open lesson and the one in the hand. An empty group is not drawn, and the keys of the others stay.
 - A step's `actions` are its instructions in order, and `check` says what the canvas should look like before the next step. They must name what the demo does and a learner cannot guess: where to paint, how many rows, when to reload or wash the brush. The guides must cover the area that the demo paints.
 - A demo is code, so it is in `lessons/demos/`. `lessons/index.ts` joins it to its step by the step's `id`.
 - A number that only one calculation uses stays beside that calculation, for example how fast a shadow falls in `relief.ts`.
@@ -155,7 +155,7 @@ IndexedDB `wow-session`, version 1, is written by `Session` (`saves/session.ts`)
 - Undo steps are used again only if the open painting is the stored one, with the same `updated` time. A step gets a new `key` when it is undone or redone, because it then holds the other side of the change.
 - With two tabs, the one used last decides what the next visit starts with.
 
-localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself), `wow-palette3d` (palette in 3D), `wow-paints` (paints set out), `wow-palettes` (palettes saved by name), `wow-current` (open painting), `wow-panels` (which panels are open), `wow-view` (sorting and grouping).
+localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself), `wow-palette3d` (palette in 3D), `wow-paints` (paints set out), `wow-palettes` (palettes saved by name), `wow-tools` (tools set out), `wow-toolsets` (sets of tools saved by name), `wow-current` (open painting), `wow-panels` (which panels are open), `wow-view` (sorting and grouping).
 
 - `saves/packing.ts` stores each value in two bytes, in steps too small to see, with `format: 'absorption'` and the `density`. Older paintings hold plain numbers at one pixel per px, and the oldest have no `format` and hold absorbance. They are converted when opened: `enlarge.ts` doubles them, so they look the same but not sharper. Versions of the site from before `density` cannot open the new paintings, so do not roll back past it.
 - Dry paint has its own key because it changes seldom: `Library` writes 35 MB when you dry the canvas, and not again after every stroke. The wet and the dry paint are always written and read in one transaction. If the dry paint is missing, the painting is not opened, because it would look wrong and then be saved like that.
@@ -165,7 +165,7 @@ localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself)
 - A version before 3.2.0 shows a varnished painting without varnish, and leaves the varnish in the record when it paints on it. So varnish on a painting with wet paint is ignored when it is opened.
 - Brushes and the palette in `wow-session` that were stored before clear medium existed are read with the list of paints of that time (`OLD_SLOTS` in `engine/slots.ts`). Such a palette gets a pile of medium, in place of whatever was mixed at that spot. Impasto medium arrives the same way.
 - `wow-paints` decides which paints are set out. If the stored palette has others, for example because a second tab changed them, its mixes are kept and the piles are replaced.
-- `wow-palettes` is a list of `{name, paints}`. Paints that a version does not know are skipped when it is read, and so are damaged entries.
+- `wow-palettes` is a list of `{name, paints}`. Paints that a version does not know are skipped when it is read, and so are damaged entries. `wow-toolsets`, a list of `{name, tools}`, works the same way, and `studio/saved-sets.ts` reads both.
 - A version before 3.12.0 cannot read the brushes and the palette stored since. It starts with clean brushes, a new palette and no undo steps. Paintings are not affected.
 - Version 1 held one painting in store `s`, key `cv`. The upgrade in `database.ts` moves it in as the first painting, in one transaction.
 - `Keeper` saves 0.9 s after the last change (and waits for the end of a stroke, because saving holds up the page and the hand notices), when the page is hidden, and before switching. If a save fails, it shows a message and does not switch. If a painting cannot be opened, the one on the canvas stays open.
@@ -209,6 +209,8 @@ Nobody builds on this code, but people keep paintings made with it. So the numbe
 - **Add a lesson:** write its texts in a file like `data/lessons/dusk.ts` and list it in `data/lessons/index.ts`. Write its demos in a file like `lessons/demos/dusk.ts`, with the same step ids, and list them in `lessons/index.ts`. `lessons/demo.ts` has building blocks that several demos use, such as `band`, `crossSky`, `crosses`, `taper`, `halves`, `evergreen` and `bush`. Add a picture in `site/public/images/`, then run `tests/check.py --accept` once the images look right. That also writes the pictures of the finished steps to `site/public/images/steps/`. `data/lessons/common.ts` describes the fields of a step. `print.html` prints any lesson from the same data.
 - **Add a paint:** add it at the end of `PAINTS` in `data/paints.ts`, give it a place in `SHELVES` there, which is its place in the Paints dialog, and in `rows` in `data/palette.ts`, which is its place on the palette. The memory does not grow with the library (`engine/slots.ts`). Never rename a key: saved palettes use it. Piles must be more than 80 px apart, because a tap reaches 40 px, so 7 in a row is the most.
 - **Add a ready-made palette:** add it to `PAINT_SETS` in `data/palette.ts`, with at most 13 paints, among its own kind: general, subjects, styles.
+- **Add a tool or a size:** add it to `STARTER` or `SIZES` in `data/tools.ts`, by width in its group in `TOOL_GROUPS`, and give it a drawing in `ui/components/tool-icon.tsx`, or a share of the width of another one there. Never rename an id: saved sets use it. A tool in `STARTER` is set out for everybody who has not chosen. The lessons may only use those.
+- **Add a ready-made set of tools:** add it to `TOOL_SETS` in `data/tools.ts`, in the order of the row, with at most 18 tools.
 - **Add a component:** write it in `ui/`, or in `ui/components/` if more than one part of the page uses it. Give it what it needs as props, or let it watch state with `useStudio()` and `useWatch()`. Its styles go in `site/css/`, with the colours from `tokens.css`.
 - **Add a canvas size:** add it to `SIZES` in `data/canvas.ts`. Removing one does not affect saved paintings, because each keeps its own width and height.
 - **Change stored data:** raise `version` in `data/storage.ts` and add a block to `upgrade` in `saves/database.ts`. Never drop a store before its data has moved. This is a new major version. Add a check like `check_upgrade`.
