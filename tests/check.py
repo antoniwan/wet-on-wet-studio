@@ -354,6 +354,10 @@ def check_saves(b, url):
     p.click('#open'); p.click(f'[data-act="open"][data-id="{two}"]'); p.wait(900); assert p.pixels() == second, 'switching did not bring the second painting back'
     p.go(); assert p.pixels() == second, 'reload did not open the last painting'
     p.click('#open'); p.click(f'[data-act="open"][data-id="{one}"]'); p.wait(900); assert p.pixels() == first, 'a late stroke was lost in the switch'
+    # an autosave that falls due in the middle of a stroke waits for its end
+    updated = lambda: max(r['updated'] for r in p.js(RECORDS)); before, r, m = updated(), p.page.locator('#cv').bounding_box(), p.page.mouse
+    p.stroke(120); m.move(r['x'] + 200, r['y'] + 420); m.down(); m.move(r['x'] + 260, r['y'] + 430, steps=4); p.wait(SETTLE); assert updated() == before, 'saved in the middle of a stroke'
+    m.up(); p.wait(SETTLE); assert updated() > before, 'the stroke was not saved after its end'
     # names are text, never HTML
     p.click('#open'); p.edit(one, 'name', '<b>Lake</b> "1"')
     assert p.page.locator('.caption b', has_text='<b>Lake</b> "1"').count() == 1, 'the name was not kept as typed'
