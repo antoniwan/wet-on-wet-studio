@@ -141,7 +141,12 @@ def check_guide():
     table = lambda id: re.findall(r'<tr><td>(.*?)</td><td>(.*?)</td>', re.search(rf'<table id="{id}">.*?</table>', guide, re.S)[0])
     assert table('tool-table') == keys, f'the table of tools in guide.html differs from TOOL_GROUPS: {set(table("tool-table")) ^ set(keys) or "another order"}'
     lessons = [re.search(r"\bid: '\w+',\n  name: '([^']+)'", f.read_text())[1] for f in sorted((ROOT / 'site/src/data/lessons').glob('*.ts')) if f.stem not in ('common', 'index')]
-    for name in lessons + re.findall(r"name: '([^']+)'", data('paints.ts')) + re.findall(r"label: '([^']+)'", data('canvas.ts')): assert name.lower() in guide.lower(), f'guide.html does not mention {name}'
+    for name in lessons + re.findall(r"label: '([^']+)'", data('canvas.ts')): assert name.lower() in guide.lower(), f'guide.html does not mention {name}'
+    paints = {key: one or two for key, one, two in re.findall(r'''^  (\w+): \{name: (?:'([^']+)'|"([^"]+)"), hex''', data('paints.ts'), re.M)}; assert len(paints) > 60, 'the paints in data/paints.ts were not found'
+    shelves = [(name, ', '.join(paints[key] for key in re.findall(r"'(\w+)'", keys))) for name, keys in re.findall(r"name: '([^']+)',\s*paints: \[([^\]]+)\]", data('paints.ts'))]
+    assert table('paint-table') == shelves, f'the table of paints in guide.html differs from SHELVES: {set(table("paint-table")) ^ set(shelves) or "another order"}'
+    sets = re.findall(r"name: '([^']+)',\s*note: '([^']+)'", data('palette.ts')); assert table('palette-table') == sets, f'the table of palettes in guide.html differs from PAINT_SETS: {set(table("palette-table")) ^ set(sets) or "another order"}'
+    assert f'There are {len(paints)} paints' in guide and f'There are {len(paints)} paints' in faq, f'the pages give another number of paints than {len(paints)}'
     known = ' '.join(key for key, _ in table('key-table')).lower().replace('esc', 'escape').replace('↑', 'arrowup').replace('↓', 'arrowdown').split()
     pressed = [a or b for keys in re.findall(r'\{keys: \{([^}]*)\}', data('keys.ts')) for a, b in re.findall(r"(?:'([^']+)'|(\w+)): '", keys)]; assert len(pressed) > 5
     for key in pressed: assert key in known, f'the table of keys in guide.html has no {key}'
@@ -373,6 +378,10 @@ def check_saves(b, url):
     p.click('#open'); p.click(f'[data-act="open"][data-id="{two}"]'); p.wait(900); assert p.pixels() == second, 'switching did not bring the second painting back'
     p.go(); assert p.pixels() == second, 'reload did not open the last painting'
     p.click('#open'); p.click(f'[data-act="open"][data-id="{one}"]'); p.wait(900); assert p.pixels() == first, 'a late stroke was lost in the switch'
+    # an autosave that falls due in the middle of a stroke waits for its end
+    updated = lambda: max(r['updated'] for r in p.js(RECORDS)); before, r, m = updated(), p.page.locator('#cv').bounding_box(), p.page.mouse
+    p.stroke(120); m.move(r['x'] + 200, r['y'] + 420); m.down(); m.move(r['x'] + 260, r['y'] + 430, steps=4); p.wait(SETTLE); assert updated() == before, 'saved in the middle of a stroke'
+    m.up(); p.wait(SETTLE); assert updated() > before, 'the stroke was not saved after its end'
     # names are text, never HTML
     p.click('#open'); p.edit(one, 'name', '<b>Lake</b> "1"')
     assert p.page.locator('.caption b', has_text='<b>Lake</b> "1"').count() == 1, 'the name was not kept as typed'
@@ -388,20 +397,27 @@ def check_saves(b, url):
 def check_paints(b, url):
     """The paints on the palette are chosen in a dialog, also for a lesson, and are there again after a reload."""
     p = Page(b, url); set_out = lambda: (p.click('#dpaints [value="set"]'), p.wait(300)); out = lambda: p.js("[...document.querySelectorAll('#names button')].map(e => e.dataset.c)"); standard = out(); assert len(standard) == 16 and 'ultra' not in standard, standard
-    p.dip('one', 'red'); p.click('#paints'); assert p.page.is_disabled('#dpaints [name="ultra"]') and '13 of 13' in p.page.inner_text('#dpaints legend'), 'more paints can be chosen than there is room for'
-    for c in ('prus', 'sienna'): p.page.uncheck(f'#dpaints [name="{c}"]')
-    for c in ('ultra', 'bsienna'): p.page.check(f'#dpaints [name="{c}"]')
-    p.page.screenshot(path=OUT / 'paints-dialog.png'); p.click('#dpaints .icon-button'); assert out() == standard, 'closing the dialog changed the palette'
-    p.click('#paints'); p.click('#dpaints .presets button:first-child'); [p.page.uncheck(f'#dpaints [name="{c}"]') for c in ('prus', 'sienna')]; [p.page.check(f'#dpaints [name="{c}"]') for c in ('ultra', 'bsienna')]; set_out()
+    every = lambda: (p.click('#paints'), p.click('[data-view="paints"]')); clear = lambda *keys: [p.page.uncheck(f'#dpaints [name="{c}"]') for c in keys]; choose = lambda *keys: [p.page.check(f'#dpaints [name="{c}"]') for c in keys]
+    p.dip('one', 'red'); every(); assert p.page.is_disabled('#dpaints [name="ultra"]') and '13 of 13' in p.page.inner_text('#chosen'), 'more paints can be chosen than there is room for'
+    clear('prus', 'sienna'); choose('ultra', 'bsienna'); p.page.screenshot(path=OUT / 'paints-dialog.png'); p.click('#dpaints .icon-button'); assert out() == standard, 'closing the dialog changed the palette'
+    every(); clear('prus', 'sienna'); choose('ultra', 'bsienna'); set_out()
     chosen = out(); assert len(chosen) == 16 and {'ultra', 'bsienna'} < set(chosen) and 'prus' not in chosen, chosen
     p.click('#scrape'); assert out() == standard, 'the previous paints did not come back'
-    p.click('#paints'); p.page.uncheck('#dpaints [name="prus"]'); p.page.check('#dpaints [name="ultra"]'); set_out()
+    every(); clear('prus'); choose('ultra'); set_out()
     p.click('#wash'); p.click('[data-c="ultra"]'); p.wait(100); assert p.page.get_attribute('#mix', 'aria-description') == 'Ultramarine Blue 100%'; p.stroke(); p.wait(100)
-    p.click('#paints'); [p.page.uncheck(f'#dpaints [name="{c}"]') for c in out() if c not in ('liquid', 'medium', 'impasto', 'white', 'red')]; p.page.check('#dpaints [name="magenta"]'); set_out(); few = out(); assert few == ['white', 'red', 'magenta', 'liquid', 'medium', 'impasto'], few
+    every(); clear(*(c for c in out() if c not in ('liquid', 'medium', 'impasto', 'white', 'red'))); choose('magenta'); set_out(); few = out(); assert few == ['white', 'red', 'magenta', 'liquid', 'medium', 'impasto'], few
     p.wait(SETTLE); p.go(); assert out() == few, 'the choice was not kept'; p.click('#wash'); p.click('[data-c="magenta"]'); p.wait(100); assert p.page.get_attribute('#mix', 'aria-description') == 'Quinacridone Magenta 100%', 'the piles were not kept'
     # a lesson says which paint is missing, and can set out its own
     p.click('[data-l="lake"]'); p.click('#next'); p.click('#own'); p.page.mouse.move(5, 5); p.wait(100); assert 'Phthalo Blue' in p.page.inner_text('#reading'), p.page.inner_text('#reading')
-    p.click('#paints'); p.click('#dpaints .presets button:last-child'); set_out(); p.wait(100); assert 'pblue' in out() and 'Not set out' not in p.page.inner_text('#reading'); p.close()
+    p.click('#paints'); p.click('#ready-palettes li:first-child button'); set_out(); p.wait(100); assert 'pblue' in out() and 'Not set out' not in p.page.inner_text('#reading')
+    # a ready-made palette is changed and saved by name, used again after a reload, replaced, deleted and brought back
+    own = lambda: p.page.locator('#own-palettes b').all_inner_texts()
+    def save(name): p.click('#dpaints footer button:first-of-type'); p.page.fill('#dpaints [name="name"]', name); p.page.press('#dpaints [name="name"]', 'Enter'); p.wait(100)
+    p.click('#paints'); p.click('#ready-palettes li:has-text("Seascape") button'); p.click('[data-view="paints"]'); clear('payne'); choose('cobgreen', 'peryleneb'); save('  Beach '); assert own() == ['Beach'] and p.page.is_visible('#dpaints'), own()
+    p.page.screenshot(path=OUT / 'palettes-dialog.png'); set_out(); beach = out(); assert {'cobgreen', 'peryleneb', 'cobteal'} < set(beach) and 'payne' not in beach, beach
+    p.click('#wash'); p.click('[data-c="cobteal"]'); p.stroke(); p.wait(SETTLE); p.go(); p.wait(500); assert out() == beach and p.page.get_attribute('#mix', 'aria-description').startswith('Cobalt Teal 9'), p.page.get_attribute('#mix', 'aria-description')
+    p.click('#paints'); p.click('#ready-palettes li:has-text("Zorn") button'); save('Beach'); set_out(); assert out() == ['white', 'ochre', 'cadrl', 'liquid', 'ivory', 'medium', 'impasto'], out()
+    p.click('#paints'); assert own() == ['Beach']; p.click('#own-palettes .icon-button'); p.wait(100); assert own() == []; p.click('.deleted button'); p.wait(100); assert own() == ['Beach']; p.close()
 
 
 def check_two_tabs(b, url):
@@ -450,6 +466,10 @@ LABEL = """() => { const l = document.getElementById('label'), r = l.getBounding
 MARK_ICONS = """() => { document.querySelectorAll('[data-icon]').forEach(e => delete e.dataset.icon); const top = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document; let n = 0;
   for (const e of top.querySelectorAll('button, a')) { const w = e.querySelector(':scope > span'); if (e.checkVisibility() && getComputedStyle(e).pointerEvents !== 'none' && (!e.innerText.trim() || w && w.offsetWidth <= 1)) e.dataset.icon = n++ } return n }"""
 
+# the neighbours of a control that its label covers
+COVERED = """e => { const a = document.getElementById('label').getBoundingClientRect(), group = e.closest('#tools, .kits, .nav, #care, #partrow, #strip, #names, .actions, header');
+  return !group ? [] : [...group.querySelectorAll('button')].filter(o => { if (o === e || !o.checkVisibility()) return false; const r = o.getBoundingClientRect(); return Math.min(a.right, r.right) - Math.max(a.left, r.left) > 1 && Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) > 1 }).map(o => o.id || o.ariaLabel || o.innerText) }"""
+
 
 def check_labels(b, url):
     """Every icon and tool has a label the moment the pointer is over it, inside the window and beside the control."""
@@ -460,7 +480,9 @@ def check_labels(b, url):
             p.page.mouse.move(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2); l = p.js(LABEL); w, h = p.page.viewport_size.values()
             assert l and l['text'].strip(), f'{what}: {name} has no label'
             assert l['x'] >= 0 and l['y'] >= 0 and l['right'] <= w and l['bottom'] <= h, f'{what}: the label of {name} is not all in the window: {l}'
-            assert l['bottom'] <= r['y'] or l['y'] >= r['y'] + r['height'], f'{what}: the label covers {name}: {l}, {r}'
+            assert l['bottom'] <= r['y'] or l['y'] >= r['y'] + r['height'] or l['x'] >= r['x'] + r['width'] or l['right'] <= r['x'], f'{what}: the label covers {name}: {l}, {r}'
+            assert l['x'] < r['x'] + r['width'] and l['right'] > r['x'] or l['y'] < r['y'] + r['height'] and l['bottom'] > r['y'], f'{what}: the label of {name} is not in line with it: {l}, {r}'
+            assert not (over := control.evaluate(COVERED)), f'{what}: the label of {name} covers {over} beside it'
             seen.append(l['text'])
         assert not p.js("document.querySelectorAll('button[title], a[title], [role=slider][title]').length"), f'{what}: a control has a title, so the browser shows a second label'
         return seen
@@ -468,6 +490,19 @@ def check_labels(b, url):
         p = Page(b, url, viewport={'width': w, 'height': h}); at = f'{w}x{h}'; p.click('[data-l="lake"]'); p.click('#next'); sweep(p, f'lesson at {at}')
         if w <= 820: p.click('[data-view=brush]'); sweep(p, f'brush at {at}'); p.click('[data-view=palette]'); sweep(p, f'palette at {at}')
         p.click('#zen'); sweep(p, f'zen at {at}'); p.click('#zen'); p.click('#new'); assert 'Close' in sweep(p, f'dialog at {at}'); p.close()
+    # the colours of a step are a list, and the label of one stays off the others
+    for w, h in ((1512, 860), (1280, 680)):
+        p = Page(b, url, viewport={'width': w, 'height': h})
+        for i, lesson in enumerate(('lake', 'dusk', 'cabin', 'falls', 'wave')):
+            if i: p.click('#chg')
+            p.click(f'[data-l="{lesson}"]')
+            while True:
+                for kit in p.page.locator('.kit').all():
+                    kit.scroll_into_view_if_needed(); p.page.mouse.move(2, 2); kit.hover(); assert p.js(LABEL), f'{lesson}: a colour has no label'
+                    assert not (over := kit.evaluate(COVERED)), f'{lesson}, {p.page.inner_text("#steps b")}, at {w}x{h}: the label covers {over}'
+                if p.page.is_disabled('#next'): break
+                p.click('#next')
+        p.close()
     p = Page(b, url); m = p.page.mouse; tool = p.page.locator('[data-t="two"]'); beside = p.page.locator('[data-t="blend"]'); shown = lambda: p.js(LABEL)
     # from one tool to the next, the label is never see-through
     tool.hover(); assert '2-inch' in shown()['text'] and 'in wide' in shown()['text'], shown(); p.page.screenshot(path=OUT / 'label-tool.png'); p.wait(150)
@@ -548,6 +583,17 @@ def check_screens(b, url):
             assert t['y'] + (min(t['height'], 44) if tab == 'lesson' else t['height']) <= end + 1, f'{tab} at {w}x{h} needs scrolling: {t}'
             assert p.js('document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight'), f'the page scrolls at {w}x{h}'
         p.close()
+    # the brush can be washed and reloaded in the Brush tab, and in zen mode washed, with the whole row on one line
+    row = "() => [...document.querySelectorAll('#partrow button')].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [e.innerText.trim(), r.left, r.right, r.top + r.height / 2, r.bottom] })"
+    for w, h in ((390, 664), (375, 553), (360, 640), (320, 568), (430, 760), (750, 342), (667, 320)):
+        p = Page(b, url, viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=2); load = lambda: float(p.page.get_attribute('#hand', 'data-load')); fill = lambda: (p.page.tap('[data-view=palette]'), p.page.tap('[data-c="red"]'), p.page.tap('[data-view=brush]'), p.wait(100))
+        def fits(*last):
+            parts = p.js(row); assert [n[0] for n in parts] == ['Full', 'Corner', 'Edge', 'Handle', *last], f'below the brush drawings at {w}x{h}: {parts}'
+            for one, two in zip(parts, parts[1:]): assert one[2] <= two[1] + 1 and abs(one[3] - two[3]) < 2, f'{one} and {two} are not side by side at {w}x{h}'
+            assert parts[0][1] >= 0 and parts[-1][2] <= w and parts[0][4] <= h, f'the row is not fully on screen at {w}x{h}: {parts}'
+        fill(); fits('Wash', 'Reload'); full = load(); p.page.tap('#partrow .care button'); assert load() == 0 < full, 'Wash in the Brush tab did not wash'
+        p.page.tap('#partrow .care button + button'); assert load() == full, 'Reload in the Brush tab did not reload'
+        p.page.tap('#zen'); p.wait(100); p.page.tap('#toBrush'); p.wait(100); fits(*(['Close'] if w > h else ['Wash', 'Close'])); p.close()
     # on a phone, every step shows its demo button and the first two brushes to load
     p = Page(b, url, viewport={'width': 390, 'height': 664}, has_touch=True, is_mobile=True, device_scale_factor=2)
     for i, lesson in enumerate(('lake', 'dusk', 'cabin', 'falls', 'wave')):
@@ -945,7 +991,7 @@ def check_next_visit(b, url):
     p.wait(SETTLE + 1200); p.go(); p.wait(400); p.click('#redo'); assert p.pixels() == twice, 'what was undone was not kept'
     p.click('[data-t="one"]'); assert load() > 0, 'the other brush lost its paint'
     # brushes as older versions stored them, and a tool of a newer version. Changed from another page, because the studio stores them when it is left
-    edit = "change => new Promise(ok => { const r = indexedDB.open('wow-session'); r.onsuccess = () => { const t = r.result.transaction('state', 'readwrite'), s = t.objectStore('state'), q = s.get('now'); q.onsuccess = () => { const {holding, hand = holding, ...rest} = q.result; s.put(change === 'old' ? {...rest, hand} : {...rest, holding: {...hand, tool: 'gone', brushes: [{...hand.brushes[0], tool: 'gone'}, ...hand.brushes]}}, 'now') }; t.oncomplete = () => { r.result.close(); ok() } } })"
+    edit = "change => new Promise(ok => { const r = indexedDB.open('wow-session'); r.onsuccess = () => { const t = r.result.transaction('state', 'readwrite'), s = t.objectStore('state'), q = s.get('now'); q.onsuccess = () => { const {inHand, hand = inHand, ...rest} = q.result; s.put(change === 'old' ? {...rest, hand} : {...rest, inHand: {...hand, tool: 'gone', brushes: [{...hand.brushes[0], tool: 'gone'}, ...hand.brushes]}}, 'now') }; t.oncomplete = () => { r.result.close(); ok() } } })"
     p.wait(SETTLE + 1200); held = load(); p.go('/privacy.html'); p.js(edit, 'old'); p.go(); p.wait(400); assert p.page.get_attribute('[data-t="one"]', 'aria-pressed') == 'true' and abs(load() - held) < 1e-6, 'brushes stored by an older version were lost'
     p.wait(SETTLE + 1200); p.go('/privacy.html'); p.js(edit, 'new'); p.go(); p.wait(400); assert p.page.get_attribute('[data-t="two"]', 'aria-pressed') == 'true', 'a tool of a newer version was not skipped'
     p.click('[data-t="one"]'); assert load() > 0, 'the other brushes were not kept beside an unknown one'

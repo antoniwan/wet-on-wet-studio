@@ -113,7 +113,7 @@ export function PalettePanel({values, onValues, onPaints}: PanelProps) {
   const onBrush = () => {
     if (isCloth(hand.tool)) return 'The rag holds no paint.';
     const colour = hand.brush.averageColour();
-    return colour ? 'On the brush: ' + mixInWords({parts: hand.brush.averageParts(), colour}) : 'The brush is clean.';
+    return colour ? 'On the brush: ' + mixInWords({...hand.brush.averageParts(), colour}) : 'The brush is clean.';
   };
   const at = stage.pointer?.surface === surface ? surface.locate(stage.pointer.x, stage.pointer.y) : null,
     paint = at && palette.at(Math.round(at[0]), Math.round(at[1])),

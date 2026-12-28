@@ -16,6 +16,8 @@ A lesson step shows one of four texts at a time, because the space is small and 
 
 The media query for compact screens is in `css/layout.css`, `css/bench.css` and `css/lesson.css`, and the opposite of it in `css/focus.css` and `ui/use-wide.ts`. They are quintuplets: change them all together.
 
+**Wash and Reload** (`ui/care-buttons.tsx`) are on the page twice, and only one pair shows at a time. On phones the brush settings take the place of the brush summary, which used to take the buttons down with it. A painter without a wash is a painter with one colour, and it is brown. So a second pair stands beside Full, Corner, Edge and Handle, on one line down to 320 px wide. In zen mode, Close needs the room: there is only Wash, and with the phone held sideways neither, until Close brings the summary back.
+
 ## The header
 
 Paintings and New canvas come first, and a line separates them from the buttons for the current canvas (`check_header` in `tests/check.py`). The Paintings button is always there, because it is the way back from a lesson.
@@ -87,10 +89,16 @@ A brush runs dry quietly, and its owner is usually the last to notice. So `ui/lo
 
 ## Choosing the paints
 
-**Paints**, below the palette, opens `ui/paints-dialog.tsx`: every paint with a swatch, alone and with white, because half of them are nearly black alone.
+**Paints**, below the palette, opens `ui/paints-dialog.tsx`, which has two views:
 
-- Up to 13 can be chosen. Then the others cannot be ticked until one is cleared, and the text above the list says so.
-- "Standard paints" and "Paints of this lesson" tick a whole set. Nothing on the palette changes before "Set out", and Restore palette takes it back until the palette is used.
+- **Palettes** comes first, because seventy tubes are a lot to meet at once: the visitor's own palettes, the paints of the open lesson, and the ready-made ones. A press chooses all paints of a palette.
+- **All paints** is the library, shelf by shelf. Every paint has a swatch, alone and with white, because half of them are nearly black alone.
+
+Some manners:
+
+- What is chosen stands at the bottom in both views, as dots and a number. At 13, the others cannot be ticked until one is cleared.
+- Nothing on the palette changes before "Set out", and Restore palette takes it back until the palette is used.
+- "Save palette" asks for a name in the same place. A name that exists already turns Save into Replace. A deleted palette can be brought back until the dialog closes.
 - A lesson step loads its mix whatever is on the palette. With "Mix it yourself" on, the line below the palette names a paint of the step that is not set out.
 
 The row of buttons below the palette is as wide as the space for the palette, not as wide as the palette, or a small phone would have no room for the words.
@@ -102,6 +110,7 @@ Put the pointer on an icon or a tool and its name appears at once. No waiting, n
 - **A new button gets its label by itself.** The label says what a screen reader gets: `aria-label` (the `label` of an `IconButton`) is the name, `aria-description` says what it does, and `aria-keyshortcuts` shows the key. Words already readable on the button are not repeated. Words that the style sheet hides are shown.
 - **Do not use `title` on a control.** The browser would add its own label, late and on top of ours. `check_labels` in `tests/check.py` fails if it finds one, or an icon or tool without a label.
 - The browser does the rest: the Popover API puts the label above everything, also above dialogs, and CSS anchor positioning (`#label` in `css/base.css`) puts it below the control, or above it where there is no room.
+- **A label does not sit on the neighbours.** A group of controls that stand close together sets `anchor-name` and the same name in `--label-group`, and its labels stay outside the whole group: the tools, the paint names, Wash and Reload, the steps. A list also sets `--label-place: beside`, and its labels go to the right or left: the colours of a step. A new tight group needs those lines in `css/`, and its place in `COVERED` in `tests/check.py`.
 - It opens for a mouse, a touchpad, a pen that hovers, and the keyboard focus. It closes when you press, type or leave. A finger never opens it.
 - Browsers without anchor positioning (before Chrome 129, Safari 26 or Firefox 147) get a normal `title` instead, with the browser's usual wait.
 

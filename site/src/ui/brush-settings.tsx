@@ -8,6 +8,7 @@ import type {Hand} from '../studio/hand.ts';
 import {keysOf} from '../typed.ts';
 import {aimOf, degreesOf, halfTurn} from './aim.ts';
 import {drawBrush, drawContact, drawPressure, prepare} from './brush-drawing.ts';
+import {CareButtons} from './care-buttons.tsx';
 import {SliderCanvas} from './components/slider-canvas.tsx';
 import {ToolIcon} from './components/tool-icon.tsx';
 import {useStudio} from './context.ts';
@@ -152,6 +153,9 @@ export function BrushSettings({onPalette}: {onPalette: () => void}) {
               {names[part]}
             </button>
           ))}
+        </div>
+        <div className="care">
+          <CareButtons />
         </div>
         {/* only in zen mode, which has no tabs for the views */}
         <button className="toPalette" onClick={onPalette}>

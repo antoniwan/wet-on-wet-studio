@@ -262,8 +262,10 @@ def palette(b, url):
     p.shoot('palette', '#palbox', 10); p.click('#next'); p.click('#own'); p.click('#wash'); p.click('[data-c="pblue"]'); p.click('[data-c="white"]'); m.move(5, 795); p.wait(4500); p.shoot('match', '#hand', 4); p.close()
 
 def paints(b, url):
-    """The window that chooses the paints."""
-    p = Still(b, url); p.click('#paints'); p.page.wait_for_selector('#dpaints[open]'); p.js('() => document.activeElement.blur()'); p.wait(400); p.shoot('paints', '#dpaints'); p.close()
+    """The window that chooses the paints: all paints, and the palettes with one that was saved."""
+    p = Still(b, url); p.click('#paints'); p.click('[data-view="paints"]'); p.js('() => document.activeElement.blur()'); p.wait(400); p.shoot('paints', '#dpaints')
+    p.click('[data-view="palettes"]'); p.click('#ready-palettes li:has-text("Seascape") button'); p.click('[data-view="paints"]'); p.page.uncheck('#dpaints [name="payne"]'); p.page.check('#dpaints [name="cobgreen"]')
+    p.click('#dpaints footer button:first-of-type'); p.page.fill('#dpaints [name="name"]', 'Beach'); p.page.press('#dpaints [name="name"]', 'Enter'); p.js('() => document.activeElement.blur()'); p.wait(400); p.shoot('palettes', '#dpaints'); p.close()
 
 def feedback(b, url):
     """The Send feedback window with an example."""
@@ -282,7 +284,7 @@ def impasto(b, url):
 
 def area(b, url):
     """The pointer is on a colour of a step, and the canvas shows where it goes."""
-    p = Still(b, url); p.click('#next'); p.page.hover('[data-k="0"]'); p.wait(900); p.shoot('area', ['#cv', '#pLesson'], 12); p.close()
+    p = Still(b, url); p.click('#next'); p.page.hover('[data-k="0"]'); p.wait(900); p.page.add_style_tag(content='#label { display: none !important }'); p.shoot('area', ['#cv', '#pLesson'], 12); p.close()
 
 def phone(b, url):
     """The three views on a phone."""

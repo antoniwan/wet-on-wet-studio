@@ -2,13 +2,49 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
-## 3.12.0 (2026-12-27)
+## 3.13.0 (2026-12-28)
 
 New:
 
 - User guide: every tool, technique and button, with pictures and twelve short videos
-- Questions and problems: what to do when paint turns grey, a key selects another tool, Handle leaves no line, a painting is missing, how to send feedback, and about 65 other cases
+- Questions and problems: what to do when paint turns grey, a key selects another tool, Handle leaves no line, a painting is missing, how to send feedback, and more than 70 other cases
 - Help links to both. They open in a new tab, so your painting stays open
+
+## 3.12.0 (2026-12-28)
+
+New:
+
+- A library of 70 paints in Paints, in eight groups from whites to blacks. Each one shows its colour alone and mixed with white, the codes of its usual pigments, and whether the real paint is opaque or transparent
+- 14 ready-made palettes, for example Portrait, Seascape, Autumn, Earth colours and the Zorn palette. Choose one and set it out, or change it first
+- Save palette keeps the chosen paints under a name, in this browser. Saved palettes stand above the ready-made ones and can be replaced or deleted
+
+Unchanged:
+
+- The palette starts with the same 13 paints, up to 13 can be set out at once, and the lessons use the same paints
+
+Saved paintings:
+
+- Every older painting opens as before, and the paint on the palette and the brushes is kept
+
+## 3.11.3 (2026-12-28)
+
+Repaired:
+
+- The label of a control no longer covers the controls next to it. For the colours of a lesson step it is beside the list, and for the tools it is below both rows
+
+## 3.11.2 (2026-12-28)
+
+Repaired:
+
+- On most phones, the Brush tab had no Wash and Reload. They are now beside Full, Corner, Edge and Handle. In zen mode on a phone held upright, Wash is there too
+
+## 3.11.1 (2026-12-27)
+
+Repaired:
+
+- Fast strokes with the wide brushes fell behind the hand, most of all when blending wet paint. The canvas now draws only the area that the brush touched
+- A long stroke could stop for a moment while the painting was saved. Saving now waits for the end of the stroke
+- Undo steps take less memory, so more of them are kept
 
 ## 3.11.0 (2026-12-27)
 
