@@ -15,8 +15,9 @@ const keyOf = (action: Action) =>
 export function LoadReminder() {
   const {studio, stage} = useStudio(),
     {hand, player} = studio,
-    box = useRef<HTMLDivElement>(null);
-  useWatch(stage.drawn); // the paint, and the place of the brush
+    box = useRef<HTMLDivElement>(null),
+    isLow = () => hand.ranLow && !hand.live && !player.playing;
+  useWatch(stage.drawn, () => (isLow() ? `${stage.touched} ${Object.values(stage.brushPlace ?? {})}` : '')); // the paint, and the place of the brush
   useWatch(hand);
   useWatch(player);
 
@@ -32,7 +33,7 @@ export function LoadReminder() {
     tip.style.translate = `${Math.max(APART, Math.min(most, x + APART))}px ${fits ? below : y - reach - APART - tip.offsetHeight}px`;
   });
 
-  if (!hand.ranLow || hand.live || player.playing) return null;
+  if (!isLow()) return null;
   if (stage.touched)
     return (
       <div id="low" className="tap">

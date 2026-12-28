@@ -62,7 +62,7 @@ const COUNT = PARTS.length,
 export class Palette {
   readonly surface: ReliefSurface;
   touched = false; // has it been used? Also true if the paint is from an earlier visit
-  revision = 0; // goes up when the paint has changed, once for each stroke, tap or reset
+  revision = 0; // goes up when the paint has changed, once for each stroke, tap or reset, or another palette was loaded
   onChange = () => {}; // one listener, called at the same moments
   piles!: Pile[];
   #paints!: readonly PaintKey[];
@@ -121,6 +121,7 @@ export class Palette {
   /** Shows the paint of an earlier visit. If other paints were chosen since, they are set out. */
   load(state: PaletteState) {
     const wanted = this.#paints;
+    this.revision++;
     this.#show(state);
     if (!same(wanted, this.#paints)) this.#exchange(wanted);
   }
