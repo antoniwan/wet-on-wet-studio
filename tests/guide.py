@@ -265,6 +265,11 @@ def paints(b, url):
     """The window that chooses the paints."""
     p = Still(b, url); p.click('#paints'); p.page.wait_for_selector('#dpaints[open]'); p.js('() => document.activeElement.blur()'); p.wait(400); p.shoot('paints', '#dpaints'); p.close()
 
+def feedback(b, url):
+    """The Send feedback window with an example."""
+    p = Still(b, url, user_agent=b.new_page().evaluate('navigator.userAgent').replace('Headless', '')); p.click('#feedback'); p.page.check('#kind [value="idea"]'); p.page.fill('#dfeedback textarea', 'A lesson with birch trees.\nI would like to practise white bark and yellow leaves, for example beside a lake in autumn.')
+    p.js('() => document.activeElement.blur()'); p.wait(400); p.shoot('feedback', '#dfeedback'); p.close()
+
 def impasto(b, url):
     """The same strokes without and with impasto medium, under gloss varnish."""
     p = Still(b, url); p.new_canvas('brown'); r = p.page.locator('#cv').bounding_box(); m = p.page.mouse; at = lambda x, y: (r['x'] + x / 1200 * r['width'], r['y'] + y / 900 * r['height'])
@@ -293,7 +298,7 @@ def paintings(b, url):
         p.paint_to(step); p.wait(1500)
     p.click('#open'); p.page.set_viewport_size({'width': 1280, 'height': 440}); p.wait(1000); p.shoot('paintings'); p.close()
 
-SCENES = [studio, paintings, paints, impasto, area, shapes, scratch, load, mix, blend, phone, demo, pressure, taps, dry, glaze, palette, keys, charcoal]
+SCENES = [studio, paintings, paints, feedback, impasto, area, shapes, scratch, load, mix, blend, phone, demo, pressure, taps, dry, glaze, palette, keys, charcoal]
 
 
 def main():

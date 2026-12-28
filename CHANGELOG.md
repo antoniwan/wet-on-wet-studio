@@ -7,7 +7,7 @@ What changed for people who use the studio, newest first. How versions are numbe
 New:
 
 - User guide: every tool, technique and button, with pictures and twelve short videos
-- Questions and problems: what to do when paint turns grey, a key selects another tool, Handle leaves no line, a painting is missing, and about 60 other cases
+- Questions and problems: what to do when paint turns grey, a key selects another tool, Handle leaves no line, a painting is missing, how to send feedback, and about 65 other cases
 - Help links to both. They open in a new tab, so your painting stays open
 
 ## 3.11.0 (2026-12-27)
