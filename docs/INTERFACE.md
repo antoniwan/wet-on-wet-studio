@@ -104,6 +104,7 @@ Put the pointer on an icon or a tool and its name appears at once. No waiting, n
 - **A new button gets its label by itself.** The label says what a screen reader gets: `aria-label` (the `label` of an `IconButton`) is the name, `aria-description` says what it does, and `aria-keyshortcuts` shows the key. Words already readable on the button are not repeated. Words that the style sheet hides are shown.
 - **Do not use `title` on a control.** The browser would add its own label, late and on top of ours. `check_labels` in `tests/check.py` fails if it finds one, or an icon or tool without a label.
 - The browser does the rest: the Popover API puts the label above everything, also above dialogs, and CSS anchor positioning (`#label` in `css/base.css`) puts it below the control, or above it where there is no room.
+- **A label does not sit on the neighbours.** A group of controls that stand close together sets `anchor-name` and the same name in `--label-group`, and its labels stay outside the whole group: the tools, the paint names, Wash and Reload, the steps. A list also sets `--label-place: beside`, and its labels go to the right or left: the colours of a step. A new tight group needs those lines in `css/`, and its place in `COVERED` in `tests/check.py`.
 - It opens for a mouse, a touchpad, a pen that hovers, and the keyboard focus. It closes when you press, type or leave. A finger never opens it.
 - Browsers without anchor positioning (before Chrome 129, Safari 26 or Firefox 147) get a normal `title` instead, with the browser's usual wait.
 

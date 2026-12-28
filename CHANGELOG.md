@@ -6,8 +6,7 @@ What changed for people who use the studio, newest first. How versions are numbe
 
 Repaired:
 
-- Moving the pointer no longer draws the brush, the guides and the outline on the palette again when nothing about them has changed. This leaves more time for the paint and uses less battery
-- During a stroke, the drawings of the brush are updated ten times a second instead of on every frame, because they took about as long to draw as the paint
+- The label of a control no longer covers the controls next to it. For the colours of a lesson step it is beside the list, and for the tools it is below both rows
 
 ## 3.11.2 (2026-12-28)
 
