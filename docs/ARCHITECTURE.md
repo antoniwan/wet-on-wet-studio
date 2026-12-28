@@ -36,7 +36,8 @@ React tidies its buttons when it is over. Only the drawings of the brush and the
 
 | Place | Content |
 |---|---|
-| `site/*.html` | The pages. Each is an entry of the build |
+| `site/*.html` | The pages. Each is an entry of the build. `guide.html` and `faq.html` are the documentation for visitors |
+| `site/public/guide/` | The pictures and videos of those two. `tests/guide.py` makes them, nobody draws them |
 | `site/src/` | The code, in TypeScript |
 | `site/css/` | Styles: `tokens.css` has the fonts and colours of every page, six more files are for the studio, `print.css` for the print page, `pages.css` for the text pages |
 | `site/public/` | Files published as they are: pictures, font, licenses, `robots.txt`, `sitemap.xml`, `llms.txt` (a Markdown guide to the site for AI agents; change it with the pages) |
@@ -218,6 +219,12 @@ Nobody builds on this code, but people keep paintings made with it. So the numbe
       git grep -lI "Sky First Oil Painting" -- site tests '*.md' | xargs perl -pi -e 's/Sky First Oil Painting/NEW FULL NAME/g'
       git grep -lI "Sky First" -- site tests '*.md' | xargs perl -pi -e 's/Sky First/NEW SHORT NAME/g'
 
+- **Update the user guide:** when a tool, a paint, a key or a button changes, change `site/guide.html`, and `site/faq.html` if it can surprise somebody. A surprise that needs explaining belongs there on the day it is found. Then film it again:
+
+      python3 tests/guide.py              everything, about ten minutes
+      python3 tests/guide.py mix studio   only these scenes
+
+  The script paints in the real studio with a very patient simulated mouse, one frame at a time, so a slow computer makes the same video as a fast one. It needs `ffmpeg` besides what the tests need. Each scene is a function in `tests/guide.py`. Look at the results: no test can tell you that the arrow points at nothing. A key press is shown as a label in the video, because fingers were not in the budget.
 - **Add a page:** copy the head of `privacy.html`, change its text and address, and add the page to `site/public/sitemap.xml`. The build finds it by itself. A page that should not appear in search results gets `<meta name="robots" content="noindex">` instead, and stays out of the sitemap.
 
 ## Tests
@@ -227,6 +234,7 @@ The inspector. `tests/check.py` builds the site and then runs everything in Chro
 - types and build
 - that `package.json`, `package-lock.json` and `CHANGELOG.md` give the same version, and that Help shows it
 - that imports follow the layers, that only `ui/` uses React, and that the names of paints, tools and lessons, the canvas width and the `wow-` keys are not repeated in the code
+- the user guide: that it has every tool with its key, every paint, canvas size, surface, lesson and shortcut, and that every picture, video and link in it and in the questions exists. A new tool without a line in the guide fails here
 - titles, descriptions, addresses, icons, sitemap and structured data of every page
 - `unit.ts`: data (values only, complete, every demo joined to a step), engine, palette piles, lesson data, sorting and grouping, packing
 - lesson renders compared with `golden.json`, a coarse colour grid. This detects a change in the paint, not whether it looks right. After an intended change, look at the images and run `--accept`
