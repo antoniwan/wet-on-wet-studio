@@ -15,7 +15,7 @@ It is free, there is no account, and your paintings stay in your own browser.
 ## What is in the box
 
 - **1355 bristles**, shared among ten brushes and two knives. Each one remembers its own paint. [Meet them](docs/BRUSHES.md).
-- **18 paints and a pot of liquid white**. Up to 13 stand on the palette at a time, and you choose which. They mix like paint: blue and yellow make green, not grey sludge. [Here is how](docs/PAINT.md).
+- **70 paints and a pot of liquid white**. Up to 13 stand on the palette at a time: pick a ready-made palette, or choose your own and save it by name. They mix like paint: blue and yellow make green, not grey sludge. [Here is how](docs/PAINT.md).
 - **A palette** where piles stand up, shrink as you use them, and tell you what is in the mess you just made.
 - **Five guided paintings**: Mountain lake, Evening glow, Winter cabin, Forest waterfall and Ocean wave. The teacher paints on *your* canvas, with the same brushes you have. No video, no camera tricks. Point at a colour in a step and the canvas shows where it goes.
 - **A button that dries the paint**, so that you can paint over it without making mud. In real life this takes weeks.

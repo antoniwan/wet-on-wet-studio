@@ -49,8 +49,9 @@ export function HelpDialog({onClose}: {onClose: (answer: string) => void}) {
         <div>
           <dt>Paints</dt>
           <dd>
-            The Paints button below the palette lists all paints. Choose up to {MOST_PAINTS} to set out. With fewer paints, the piles stand
-            further apart. Lesson steps load their mixes also when a paint is not set out.
+            The Paints button below the palette has ready-made palettes and a list of all paints. Choose up to {MOST_PAINTS} paints to set
+            out. Save palette keeps your choice under a name. With fewer paints, the piles stand further apart. Lesson steps load their
+            mixes also when a paint is not set out.
           </dd>
         </div>
         <div>

@@ -1,7 +1,7 @@
-import {PARTS} from './colour.ts';
+import {SLOTS} from './slots.ts';
 import type {Surface} from './surface.ts';
 
-const COUNT = PARTS.length;
+const COUNT = SLOTS;
 const RIDGE = 1.8, // px: how wide the pushed paint lies around the point
   SOFT = 0.5, // px over which the wall of the groove rises
   BEHIND = 3, // how fast the paint left beside the point ends behind it

@@ -89,10 +89,16 @@ A brush runs dry quietly, and its owner is usually the last to notice. So `ui/lo
 
 ## Choosing the paints
 
-**Paints**, below the palette, opens `ui/paints-dialog.tsx`: every paint with a swatch, alone and with white, because half of them are nearly black alone.
+**Paints**, below the palette, opens `ui/paints-dialog.tsx`, which has two views:
 
-- Up to 13 can be chosen. Then the others cannot be ticked until one is cleared, and the text above the list says so.
-- "Standard paints" and "Paints of this lesson" tick a whole set. Nothing on the palette changes before "Set out", and Restore palette takes it back until the palette is used.
+- **Palettes** comes first, because seventy tubes are a lot to meet at once: the visitor's own palettes, the paints of the open lesson, and the ready-made ones. A press chooses all paints of a palette.
+- **All paints** is the library, shelf by shelf. Every paint has a swatch, alone and with white, because half of them are nearly black alone.
+
+Some manners:
+
+- What is chosen stands at the bottom in both views, as dots and a number. At 13, the others cannot be ticked until one is cleared.
+- Nothing on the palette changes before "Set out", and Restore palette takes it back until the palette is used.
+- "Save palette" asks for a name in the same place. A name that exists already turns Save into Replace. A deleted palette can be brought back until the dialog closes.
 - A lesson step loads its mix whatever is on the palette. With "Mix it yourself" on, the line below the palette names a paint of the step that is not set out.
 
 The row of buttons below the palette is as wide as the space for the palette, not as wide as the palette, or a small phone would have no room for the words.

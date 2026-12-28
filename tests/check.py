@@ -373,20 +373,27 @@ def check_saves(b, url):
 def check_paints(b, url):
     """The paints on the palette are chosen in a dialog, also for a lesson, and are there again after a reload."""
     p = Page(b, url); set_out = lambda: (p.click('#dpaints [value="set"]'), p.wait(300)); out = lambda: p.js("[...document.querySelectorAll('#names button')].map(e => e.dataset.c)"); standard = out(); assert len(standard) == 16 and 'ultra' not in standard, standard
-    p.dip('one', 'red'); p.click('#paints'); assert p.page.is_disabled('#dpaints [name="ultra"]') and '13 of 13' in p.page.inner_text('#dpaints legend'), 'more paints can be chosen than there is room for'
-    for c in ('prus', 'sienna'): p.page.uncheck(f'#dpaints [name="{c}"]')
-    for c in ('ultra', 'bsienna'): p.page.check(f'#dpaints [name="{c}"]')
-    p.page.screenshot(path=OUT / 'paints-dialog.png'); p.click('#dpaints .icon-button'); assert out() == standard, 'closing the dialog changed the palette'
-    p.click('#paints'); p.click('#dpaints .presets button:first-child'); [p.page.uncheck(f'#dpaints [name="{c}"]') for c in ('prus', 'sienna')]; [p.page.check(f'#dpaints [name="{c}"]') for c in ('ultra', 'bsienna')]; set_out()
+    every = lambda: (p.click('#paints'), p.click('[data-view="paints"]')); clear = lambda *keys: [p.page.uncheck(f'#dpaints [name="{c}"]') for c in keys]; choose = lambda *keys: [p.page.check(f'#dpaints [name="{c}"]') for c in keys]
+    p.dip('one', 'red'); every(); assert p.page.is_disabled('#dpaints [name="ultra"]') and '13 of 13' in p.page.inner_text('#chosen'), 'more paints can be chosen than there is room for'
+    clear('prus', 'sienna'); choose('ultra', 'bsienna'); p.page.screenshot(path=OUT / 'paints-dialog.png'); p.click('#dpaints .icon-button'); assert out() == standard, 'closing the dialog changed the palette'
+    every(); clear('prus', 'sienna'); choose('ultra', 'bsienna'); set_out()
     chosen = out(); assert len(chosen) == 16 and {'ultra', 'bsienna'} < set(chosen) and 'prus' not in chosen, chosen
     p.click('#scrape'); assert out() == standard, 'the previous paints did not come back'
-    p.click('#paints'); p.page.uncheck('#dpaints [name="prus"]'); p.page.check('#dpaints [name="ultra"]'); set_out()
+    every(); clear('prus'); choose('ultra'); set_out()
     p.click('#wash'); p.click('[data-c="ultra"]'); p.wait(100); assert p.page.get_attribute('#mix', 'aria-description') == 'Ultramarine Blue 100%'; p.stroke(); p.wait(100)
-    p.click('#paints'); [p.page.uncheck(f'#dpaints [name="{c}"]') for c in out() if c not in ('liquid', 'medium', 'impasto', 'white', 'red')]; p.page.check('#dpaints [name="magenta"]'); set_out(); few = out(); assert few == ['white', 'red', 'magenta', 'liquid', 'medium', 'impasto'], few
+    every(); clear(*(c for c in out() if c not in ('liquid', 'medium', 'impasto', 'white', 'red'))); choose('magenta'); set_out(); few = out(); assert few == ['white', 'red', 'magenta', 'liquid', 'medium', 'impasto'], few
     p.wait(SETTLE); p.go(); assert out() == few, 'the choice was not kept'; p.click('#wash'); p.click('[data-c="magenta"]'); p.wait(100); assert p.page.get_attribute('#mix', 'aria-description') == 'Quinacridone Magenta 100%', 'the piles were not kept'
     # a lesson says which paint is missing, and can set out its own
     p.click('[data-l="lake"]'); p.click('#next'); p.click('#own'); p.page.mouse.move(5, 5); p.wait(100); assert 'Phthalo Blue' in p.page.inner_text('#reading'), p.page.inner_text('#reading')
-    p.click('#paints'); p.click('#dpaints .presets button:last-child'); set_out(); p.wait(100); assert 'pblue' in out() and 'Not set out' not in p.page.inner_text('#reading'); p.close()
+    p.click('#paints'); p.click('#ready-palettes li:first-child button'); set_out(); p.wait(100); assert 'pblue' in out() and 'Not set out' not in p.page.inner_text('#reading')
+    # a ready-made palette is changed and saved by name, used again after a reload, replaced, deleted and brought back
+    own = lambda: p.page.locator('#own-palettes b').all_inner_texts()
+    def save(name): p.click('#dpaints footer button:first-of-type'); p.page.fill('#dpaints [name="name"]', name); p.page.press('#dpaints [name="name"]', 'Enter'); p.wait(100)
+    p.click('#paints'); p.click('#ready-palettes li:has-text("Seascape") button'); p.click('[data-view="paints"]'); clear('payne'); choose('cobgreen', 'peryleneb'); save('  Beach '); assert own() == ['Beach'] and p.page.is_visible('#dpaints'), own()
+    p.page.screenshot(path=OUT / 'palettes-dialog.png'); set_out(); beach = out(); assert {'cobgreen', 'peryleneb', 'cobteal'} < set(beach) and 'payne' not in beach, beach
+    p.click('#wash'); p.click('[data-c="cobteal"]'); p.stroke(); p.wait(SETTLE); p.go(); p.wait(500); assert out() == beach and p.page.get_attribute('#mix', 'aria-description').startswith('Cobalt Teal 9'), p.page.get_attribute('#mix', 'aria-description')
+    p.click('#paints'); p.click('#ready-palettes li:has-text("Zorn") button'); save('Beach'); set_out(); assert out() == ['white', 'ochre', 'cadrl', 'liquid', 'ivory', 'medium', 'impasto'], out()
+    p.click('#paints'); assert own() == ['Beach']; p.click('#own-palettes .icon-button'); p.wait(100); assert own() == []; p.click('.deleted button'); p.wait(100); assert own() == ['Beach']; p.close()
 
 
 def check_two_tabs(b, url):
@@ -960,7 +967,7 @@ def check_next_visit(b, url):
     p.wait(SETTLE + 1200); p.go(); p.wait(400); p.click('#redo'); assert p.pixels() == twice, 'what was undone was not kept'
     p.click('[data-t="one"]'); assert load() > 0, 'the other brush lost its paint'
     # brushes as older versions stored them, and a tool of a newer version. Changed from another page, because the studio stores them when it is left
-    edit = "change => new Promise(ok => { const r = indexedDB.open('wow-session'); r.onsuccess = () => { const t = r.result.transaction('state', 'readwrite'), s = t.objectStore('state'), q = s.get('now'); q.onsuccess = () => { const {holding, hand = holding, ...rest} = q.result; s.put(change === 'old' ? {...rest, hand} : {...rest, holding: {...hand, tool: 'gone', brushes: [{...hand.brushes[0], tool: 'gone'}, ...hand.brushes]}}, 'now') }; t.oncomplete = () => { r.result.close(); ok() } } })"
+    edit = "change => new Promise(ok => { const r = indexedDB.open('wow-session'); r.onsuccess = () => { const t = r.result.transaction('state', 'readwrite'), s = t.objectStore('state'), q = s.get('now'); q.onsuccess = () => { const {inHand, hand = inHand, ...rest} = q.result; s.put(change === 'old' ? {...rest, hand} : {...rest, inHand: {...hand, tool: 'gone', brushes: [{...hand.brushes[0], tool: 'gone'}, ...hand.brushes]}}, 'now') }; t.oncomplete = () => { r.result.close(); ok() } } })"
     p.wait(SETTLE + 1200); held = load(); p.go('/privacy.html'); p.js(edit, 'old'); p.go(); p.wait(400); assert p.page.get_attribute('[data-t="one"]', 'aria-pressed') == 'true' and abs(load() - held) < 1e-6, 'brushes stored by an older version were lost'
     p.wait(SETTLE + 1200); p.go('/privacy.html'); p.js(edit, 'new'); p.go(); p.wait(400); assert p.page.get_attribute('[data-t="two"]', 'aria-pressed') == 'true', 'a tool of a newer version was not skipped'
     p.click('[data-t="one"]'); assert load() > 0, 'the other brushes were not kept beside an unknown one'

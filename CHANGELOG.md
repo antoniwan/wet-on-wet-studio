@@ -2,6 +2,22 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
+## 3.12.0 (2026-12-28)
+
+New:
+
+- A library of 70 paints in Paints, in eight groups from whites to blacks. Each one shows its colour alone and mixed with white, the codes of its usual pigments, and whether the real paint is opaque or transparent
+- 14 ready-made palettes, for example Portrait, Seascape, Autumn, Earth colours and the Zorn palette. Choose one and set it out, or change it first
+- Save palette keeps the chosen paints under a name, in this browser. Saved palettes stand above the ready-made ones and can be replaced or deleted
+
+Unchanged:
+
+- The palette starts with the same 13 paints, up to 13 can be set out at once, and the lessons use the same paints
+
+Saved paintings:
+
+- Every older painting opens as before, and the paint on the palette and the brushes is kept
+
 ## 3.11.3 (2026-12-28)
 
 Repaired:

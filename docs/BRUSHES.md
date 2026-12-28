@@ -197,16 +197,18 @@ To add a tool, also give it a seat in `TOOL_GROUPS`: the right group, and its pl
 
 ## The paints
 
-Eighteen tubes and a pot:
+Seventy tubes and a pot. The pot is **liquid white**, the slippery coat that makes all of this possible. The tubes stand on eight shelves in **Paints**, below the palette: whites, yellows, oranges and reds, pinks and violets, blues, turquoises and greens, earths, and greys and blacks. `site/src/data/paints.ts` has them all.
 
-Titanium White, Phthalo Blue, Prussian Blue, Midnight Black, Van Dyke Brown, Dark Sienna, Alizarin Crimson, Bright Red, Indian Yellow, Cadmium Yellow, Yellow Ochre, Sap Green, Phthalo Green, Ultramarine Blue, Burnt Sienna, Burnt Umber, Quinacridone Magenta, Cerulean Blue, and **liquid white**, which is the slippery coat that makes all of this possible.
+Thirteen fit on the palette at once. The starter palette is what the lessons use: Titanium White, Cadmium Yellow, Indian Yellow, Yellow Ochre, Bright Red, Alizarin Crimson, Dark Sienna, Sap Green, Phthalo Green, Phthalo Blue, Prussian Blue, Van Dyke Brown and Midnight Black. Nobody is made to choose thirteen from seventy before breakfast, so there are 14 ready-made palettes too, and you can save your own by name.
 
-Thirteen of them fit on the palette at once, so **Paints**, below it, asks which. The first thirteen are set out until you say otherwise, because the lessons use them. The five newcomers wait in the drawer:
+A few worth meeting:
 
 - **Ultramarine Blue** is a warmer blue, on its way to violet, for skies and shadows.
 - **Burnt Sienna** and ultramarine cancel each other out politely. With white, equal parts make a quiet grey.
-- **Burnt Umber** is a plain brown for underpainting.
-- **Quinacridone Magenta** makes the clean purples and pinks that crimson only promises.
+- **Quinacridone Rose** and **Quinacridone Magenta** make the clean purples and pinks that crimson only promises.
 - **Cerulean Blue** is light and mild, for the sky near the horizon.
+- **Zinc White** and **Titanium White** differ a lot on a real canvas and very little here: see "Opaque and transparent are only labels" in [Decisions](DECISIONS.md).
+
+Each tube shows the codes of its usual pigments, such as PB29. They were compared with two makers' charts. The colours are estimates, tuned by eye, and not measured from tubes.
 
 White barely whispers. Yellow Ochre is mild. Nearly all the dark ones shout, and Midnight Black shouts loudest: use Corner, take a little, and then take less than that. Why they win every argument is in [How the paint paints](PAINT.md#why-blue-and-yellow-make-green).
