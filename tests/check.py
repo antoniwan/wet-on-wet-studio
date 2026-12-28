@@ -354,6 +354,10 @@ def check_saves(b, url):
     p.click('#open'); p.click(f'[data-act="open"][data-id="{two}"]'); p.wait(900); assert p.pixels() == second, 'switching did not bring the second painting back'
     p.go(); assert p.pixels() == second, 'reload did not open the last painting'
     p.click('#open'); p.click(f'[data-act="open"][data-id="{one}"]'); p.wait(900); assert p.pixels() == first, 'a late stroke was lost in the switch'
+    # an autosave that falls due in the middle of a stroke waits for its end
+    updated = lambda: max(r['updated'] for r in p.js(RECORDS)); before, r, m = updated(), p.page.locator('#cv').bounding_box(), p.page.mouse
+    p.stroke(120); m.move(r['x'] + 200, r['y'] + 420); m.down(); m.move(r['x'] + 260, r['y'] + 430, steps=4); p.wait(SETTLE); assert updated() == before, 'saved in the middle of a stroke'
+    m.up(); p.wait(SETTLE); assert updated() > before, 'the stroke was not saved after its end'
     # names are text, never HTML
     p.click('#open'); p.edit(one, 'name', '<b>Lake</b> "1"')
     assert p.page.locator('.caption b', has_text='<b>Lake</b> "1"').count() == 1, 'the name was not kept as typed'
@@ -432,7 +436,7 @@ MARK_ICONS = """() => { document.querySelectorAll('[data-icon]').forEach(e => de
   for (const e of top.querySelectorAll('button, a')) { const w = e.querySelector(':scope > span'); if (e.checkVisibility() && getComputedStyle(e).pointerEvents !== 'none' && (!e.innerText.trim() || w && w.offsetWidth <= 1)) e.dataset.icon = n++ } return n }"""
 
 # the neighbours of a control that its label covers
-COVERED = """e => { const a = document.getElementById('label').getBoundingClientRect(), group = e.closest('#tools, .kits, .nav, #care, #strip, #names, .actions, header');
+COVERED = """e => { const a = document.getElementById('label').getBoundingClientRect(), group = e.closest('#tools, .kits, .nav, #care, #partrow, #strip, #names, .actions, header');
   return !group ? [] : [...group.querySelectorAll('button')].filter(o => { if (o === e || !o.checkVisibility()) return false; const r = o.getBoundingClientRect(); return Math.min(a.right, r.right) - Math.max(a.left, r.left) > 1 && Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) > 1 }).map(o => o.id || o.ariaLabel || o.innerText) }"""
 
 
@@ -548,6 +552,17 @@ def check_screens(b, url):
             assert t['y'] + (min(t['height'], 44) if tab == 'lesson' else t['height']) <= end + 1, f'{tab} at {w}x{h} needs scrolling: {t}'
             assert p.js('document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight'), f'the page scrolls at {w}x{h}'
         p.close()
+    # the brush can be washed and reloaded in the Brush tab, and in zen mode washed, with the whole row on one line
+    row = "() => [...document.querySelectorAll('#partrow button')].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [e.innerText.trim(), r.left, r.right, r.top + r.height / 2, r.bottom] })"
+    for w, h in ((390, 664), (375, 553), (360, 640), (320, 568), (430, 760), (750, 342), (667, 320)):
+        p = Page(b, url, viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True, device_scale_factor=2); load = lambda: float(p.page.get_attribute('#hand', 'data-load')); fill = lambda: (p.page.tap('[data-view=palette]'), p.page.tap('[data-c="red"]'), p.page.tap('[data-view=brush]'), p.wait(100))
+        def fits(*last):
+            parts = p.js(row); assert [n[0] for n in parts] == ['Full', 'Corner', 'Edge', 'Handle', *last], f'below the brush drawings at {w}x{h}: {parts}'
+            for one, two in zip(parts, parts[1:]): assert one[2] <= two[1] + 1 and abs(one[3] - two[3]) < 2, f'{one} and {two} are not side by side at {w}x{h}'
+            assert parts[0][1] >= 0 and parts[-1][2] <= w and parts[0][4] <= h, f'the row is not fully on screen at {w}x{h}: {parts}'
+        fill(); fits('Wash', 'Reload'); full = load(); p.page.tap('#partrow .care button'); assert load() == 0 < full, 'Wash in the Brush tab did not wash'
+        p.page.tap('#partrow .care button + button'); assert load() == full, 'Reload in the Brush tab did not reload'
+        p.page.tap('#zen'); p.wait(100); p.page.tap('#toBrush'); p.wait(100); fits(*(['Close'] if w > h else ['Wash', 'Close'])); p.close()
     # on a phone, every step shows its demo button and the first two brushes to load
     p = Page(b, url, viewport={'width': 390, 'height': 664}, has_touch=True, is_mobile=True, device_scale_factor=2)
     for i, lesson in enumerate(('lake', 'dusk', 'cabin', 'falls', 'wave')):

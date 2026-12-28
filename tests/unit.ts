@@ -655,6 +655,35 @@ export const tests = {
       'the pictures differ',
     );
   },
+  'a tool marks every pixel that it changes, and not much more'() {
+    const S = new Surface(document.createElement('canvas'), 300, 300, canvas.CANVAS.ground, canvas.CANVAS.weave, 2);
+    for (const id of TOOL_ORDER)
+      for (const part of ['full', 'corner', 'edge'] as const)
+        for (const tap of [false, true]) {
+          S.clear();
+          S.coat({liquid: 1}, 0.06);
+          const brush = new Brush(id),
+            colour = S.colour.slice(),
+            thick = S.thick.slice(),
+            stroke = new Stroke(S, brush, {part, angle: 0.4});
+          brush.fill({crimson: 1});
+          S.span = null;
+          stroke.to(150, 150, 0.7);
+          if (tap) stroke.dab();
+          else stroke.to(170, 158, 0.7);
+          const [x0, y0, x1, y1] = S.span ?? [0, 0, 0, 0],
+            what = `${id}, ${part}, ${tap ? 'tap' : 'stroke'}`;
+          let changed = 0;
+          for (let i = 0; i < thick.length; i++) {
+            if (S.thick[i] === thick[i] && [0, 1, 2].every(k => S.colour[i * 3 + k] === colour[i * 3 + k])) continue;
+            const x = i % S.columns,
+              y = (i / S.columns) | 0;
+            ok(x >= x0 && x < x1 && y >= y0 && y < y1, `${what}: a changed pixel is not marked`);
+            changed++;
+          }
+          if (id === 'two' && part === 'edge') ok(changed && (x1 - x0) * (y1 - y0) < 80000, `${what}: marks far more than it changes`);
+        }
+  },
   'a canvas that changes size is lit over its whole new area'() {
     const s = new Surface(document.createElement('canvas'), 100, 80, '#ffffff', 0);
     s.render();
