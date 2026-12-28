@@ -168,7 +168,7 @@ localStorage: `wow-lesson`, `wow-step`, `wow-press`, `wow-mix` (mix it yourself)
 - `wow-palettes` is a list of `{name, paints}`. Paints that a version does not know are skipped when it is read, and so are damaged entries.
 - A version before 3.12.0 cannot read the brushes and the palette stored since. It starts with clean brushes, a new palette and no undo steps. Paintings are not affected.
 - Version 1 held one painting in store `s`, key `cv`. The upgrade in `database.ts` moves it in as the first painting, in one transaction.
-- `Keeper` saves 0.9 s after the last change, when the page is hidden, and before switching. If a save fails, it shows a message and does not switch. If a painting cannot be opened, the one on the canvas stays open.
+- `Keeper` saves 0.9 s after the last change (and waits for the end of a stroke, because saving holds up the page and the hand notices), when the page is hidden, and before switching. If a save fails, it shows a message and does not switch. If a painting cannot be opened, the one on the canvas stays open.
 - While `Keeper.busy` is true, paintings are being switched, and `Studio` ignores undo, demos and changes of lesson or step.
 - A change of lesson or step without a stroke is saved in the painting's record, but the date of the painting stays. At the start of a visit the painting's own lesson is used, because another tab may have chosen a different one.
 - The open painting is stored unpacked so that saving is fast. It is packed after you switch away from it.

@@ -38,7 +38,7 @@ interface SessionRecord {
   /** what the hand holds. Older versions stop at brushes that they cannot read. They look for the names below, so they do not
       find this, and start with clean brushes. */
   inHand: HandState;
-  /** the same, as versions from 3.1.0 to 3.11.0 stored it, and those before them */
+  /** the same, as versions from 3.1.0 to 3.11.1 stored it, and those before them */
   holding?: HandState;
   hand?: HandState;
   /** keys in the store STEPS, the oldest first */

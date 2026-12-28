@@ -2,7 +2,7 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
-## 3.12.0 (2026-12-27)
+## 3.12.0 (2026-12-28)
 
 New:
 
@@ -17,6 +17,14 @@ Unchanged:
 Saved paintings:
 
 - Every older painting opens as before, and the paint on the palette and the brushes is kept
+
+## 3.11.1 (2026-12-27)
+
+Repaired:
+
+- Fast strokes with the wide brushes fell behind the hand, most of all when blending wet paint. The canvas now draws only the area that the brush touched
+- A long stroke could stop for a moment while the painting was saved. Saving now waits for the end of the stroke
+- Undo steps take less memory, so more of them are kept
 
 ## 3.11.0 (2026-12-27)
 

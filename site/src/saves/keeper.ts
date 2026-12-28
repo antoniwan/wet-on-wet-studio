@@ -112,8 +112,12 @@ export class Keeper extends Observable implements PaintingKeeper {
     if (this.#loading) return;
     this.#dirty = true;
     this.#place = this.#placeNow; // now, not at save time: the lesson may change first
+    this.#later();
+  }
+  /** Saving stops the page for a moment, which would be felt in the middle of a stroke, so it waits for the end of one. */
+  #later() {
     clearTimeout(this.#timer);
-    this.#timer = setTimeout(() => this.save(), SAVE_AFTER);
+    this.#timer = setTimeout(() => (this.painting.unsettled ? this.#later() : this.save()), SAVE_AFTER);
   }
 
   /** The lesson or step changed, but not the paint. The date it was painted stays. */
