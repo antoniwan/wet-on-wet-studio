@@ -20,6 +20,7 @@ It is meant for a MacBook touchpad, a mouse on Windows 11, and a finger on an iP
 - **A reminder to reload** on the canvas when the brush is almost empty: beside the brush for a mouse, a button after a finger or pen. When it appears was tuned on scripted strokes, so the owner's hand has the last word.
 - **Pens:** pressure, palm rejection, and an eraser end that is a clean brush. Read "Not verified" before promising this to anyone.
 - **Paperwork:** privacy, legal and credits pages (**not reviewed by a lawyer**), an MIT license, Send feedback through GitHub, versions and a changelog.
+- **Documentation for visitors:** a user guide with pictures and twelve videos, and a page of questions and problems. `tests/guide.py` films them again after a change.
 - **Search:** titles, descriptions, link previews, structured data, sitemap and `robots.txt`. The site has not been registered with Google Search Console or Bing Webmaster Tools.
 
 How it got here, and why it is the way it is: [docs/DECISIONS.md](docs/DECISIONS.md).

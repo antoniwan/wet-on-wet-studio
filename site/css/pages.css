@@ -1,5 +1,5 @@
 @import './tokens.css';
-/* Shared by privacy.html, legal.html and credits.html. Colours match index.html. */
+/* Shared by the text pages: guide.html, faq.html, privacy.html, legal.html and credits.html. Colours match index.html. */
 * {
   box-sizing: border-box;
 }
@@ -79,4 +79,77 @@ footer {
   border-top: 1px solid var(--line);
   padding-top: 12px;
   padding-bottom: 28px;
+}
+
+/* the guide and the questions */
+h2,
+h3 {
+  scroll-margin-top: 16px;
+}
+h3 {
+  font-size: 18px;
+  line-height: 1.35;
+  margin: 24px 0 4px;
+}
+ol {
+  margin: 0 0 14px;
+  padding-left: 26px;
+}
+.contents {
+  gap: 0 20px;
+  margin: 0 0 14px;
+  border-block: 1px solid var(--line);
+}
+figure {
+  margin: 18px 0 22px;
+}
+figure img,
+figure video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+figcaption {
+  margin-top: 8px;
+  color: var(--dim);
+  font-size: 15px;
+  line-height: 1.5;
+}
+/* wider than the text, where there is room: the pictures of the whole studio have small words */
+.wide {
+  width: min(960px, 100vw - 40px);
+  margin-left: 50%;
+  transform: translateX(-50%);
+}
+.small {
+  max-width: 300px;
+}
+.pair,
+.trio {
+  display: grid;
+  gap: 0 16px;
+  grid-template-columns: repeat(2, 1fr);
+}
+.trio {
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+table {
+  width: 100%;
+  margin: 0 0 18px;
+  border-collapse: collapse;
+  font-size: 16px;
+  line-height: 1.4;
+}
+th,
+td {
+  padding: 7px 12px 7px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+@media (max-width: 480px) {
+  .pair {
+    grid-template-columns: 1fr;
+  }
 }
