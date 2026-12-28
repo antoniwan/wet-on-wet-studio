@@ -68,6 +68,7 @@
   min-height: 16px;
 }
 .bar .kits {
+  --label-place: outside; /* here they are a row */
   display: flex;
 }
 .bar .kit {

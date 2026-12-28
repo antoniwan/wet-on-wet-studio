@@ -18,6 +18,18 @@ Saved paintings:
 
 - Every older painting opens as before, and the paint on the palette and the brushes is kept
 
+## 3.11.3 (2026-12-28)
+
+Repaired:
+
+- The label of a control no longer covers the controls next to it. For the colours of a lesson step it is beside the list, and for the tools it is below both rows
+
+## 3.11.2 (2026-12-28)
+
+Repaired:
+
+- On most phones, the Brush tab had no Wash and Reload. They are now beside Full, Corner, Edge and Handle. In zen mode on a phone held upright, Wash is there too
+
 ## 3.11.1 (2026-12-27)
 
 Repaired:

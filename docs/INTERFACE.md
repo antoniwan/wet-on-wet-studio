@@ -16,6 +16,8 @@ A lesson step shows one of four texts at a time, because the space is small and 
 
 The media query for compact screens is in `css/layout.css`, `css/bench.css` and `css/lesson.css`, and the opposite of it in `css/focus.css` and `ui/use-wide.ts`. They are quintuplets: change them all together.
 
+**Wash and Reload** (`ui/care-buttons.tsx`) are on the page twice, and only one pair shows at a time. On phones the brush settings take the place of the brush summary, which used to take the buttons down with it. A painter without a wash is a painter with one colour, and it is brown. So a second pair stands beside Full, Corner, Edge and Handle, on one line down to 320 px wide. In zen mode, Close needs the room: there is only Wash, and with the phone held sideways neither, until Close brings the summary back.
+
 ## The header
 
 Paintings and New canvas come first, and a line separates them from the buttons for the current canvas (`check_header` in `tests/check.py`). The Paintings button is always there, because it is the way back from a lesson.
@@ -108,6 +110,7 @@ Put the pointer on an icon or a tool and its name appears at once. No waiting, n
 - **A new button gets its label by itself.** The label says what a screen reader gets: `aria-label` (the `label` of an `IconButton`) is the name, `aria-description` says what it does, and `aria-keyshortcuts` shows the key. Words already readable on the button are not repeated. Words that the style sheet hides are shown.
 - **Do not use `title` on a control.** The browser would add its own label, late and on top of ours. `check_labels` in `tests/check.py` fails if it finds one, or an icon or tool without a label.
 - The browser does the rest: the Popover API puts the label above everything, also above dialogs, and CSS anchor positioning (`#label` in `css/base.css`) puts it below the control, or above it where there is no room.
+- **A label does not sit on the neighbours.** A group of controls that stand close together sets `anchor-name` and the same name in `--label-group`, and its labels stay outside the whole group: the tools, the paint names, Wash and Reload, the steps. A list also sets `--label-place: beside`, and its labels go to the right or left: the colours of a step. A new tight group needs those lines in `css/`, and its place in `COVERED` in `tests/check.py`.
 - It opens for a mouse, a touchpad, a pen that hovers, and the keyboard focus. It closes when you press, type or leave. A finger never opens it.
 - Browsers without anchor positioning (before Chrome 129, Safari 26 or Firefox 147) get a normal `title` instead, with the browser's usual wait.
 
