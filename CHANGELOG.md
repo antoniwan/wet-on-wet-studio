@@ -2,6 +2,12 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
+## 3.11.2 (2026-12-28)
+
+Repaired:
+
+- On most phones, the Brush tab had no Wash and Reload. They are now beside Full, Corner, Edge and Handle. In zen mode on a phone held upright, Wash is there too
+
 ## 3.11.1 (2026-12-27)
 
 Repaired:

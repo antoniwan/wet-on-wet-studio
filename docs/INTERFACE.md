@@ -16,6 +16,8 @@ A lesson step shows one of four texts at a time, because the space is small and 
 
 The media query for compact screens is in `css/layout.css`, `css/bench.css` and `css/lesson.css`, and the opposite of it in `css/focus.css` and `ui/use-wide.ts`. They are quintuplets: change them all together.
 
+**Wash and Reload** (`ui/care-buttons.tsx`) are on the page twice, and only one pair shows at a time. On phones the brush settings take the place of the brush summary, which used to take the buttons down with it. A painter without a wash is a painter with one colour, and it is brown. So a second pair stands beside Full, Corner, Edge and Handle, on one line down to 320 px wide. In zen mode, Close needs the room: there is only Wash, and with the phone held sideways neither, until Close brings the summary back.
+
 ## The header
 
 Paintings and New canvas come first, and a line separates them from the buttons for the current canvas (`check_header` in `tests/check.py`). The Paintings button is always there, because it is the way back from a lesson.
