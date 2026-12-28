@@ -2,7 +2,7 @@
 
 What changed for people who use the studio, newest first. How versions are numbered: [Versions](docs/ARCHITECTURE.md#versions).
 
-## 3.13.0 (2026-12-28)
+## 3.14.0 (2026-12-28)
 
 New:
 
@@ -13,6 +13,14 @@ New:
 Unchanged:
 
 - The studio starts with the same 15 tools, and the lessons use the same tools
+
+## 3.13.0 (2026-12-28)
+
+New:
+
+- User guide: every tool, technique and button, with pictures and twelve short videos
+- Questions and problems: what to do when paint turns grey, a key selects another tool, Handle leaves no line, a painting is missing, how to send feedback, and more than 70 other cases
+- Help links to both. They open in a new tab, so your painting stays open
 
 ## 3.12.0 (2026-12-28)
 

@@ -20,6 +20,7 @@ It is meant for a MacBook touchpad, a mouse on Windows 11, and a finger on an iP
 - **A reminder to reload** on the canvas when the brush is almost empty: beside the brush for a mouse, a button after a finger or pen. When it appears was tuned on scripted strokes, so the owner's hand has the last word.
 - **Pens:** pressure, palm rejection, and an eraser end that is a clean brush. Read "Not verified" before promising this to anyone.
 - **Paperwork:** privacy, legal and credits pages (**not reviewed by a lawyer**), an MIT license, Send feedback through GitHub, versions and a changelog.
+- **Documentation for visitors:** a user guide with pictures and twelve videos, and a page of questions and problems. `tests/guide.py` films them again after a change.
 - **Search:** titles, descriptions, link previews, structured data, sitemap and `robots.txt`. The site has not been registered with Google Search Console or Bing Webmaster Tools.
 
 How it got here, and why it is the way it is: [docs/DECISIONS.md](docs/DECISIONS.md).
@@ -36,7 +37,7 @@ How it got here, and why it is the way it is: [docs/DECISIONS.md](docs/DECISIONS
 - **Next in the jar:** a bristle flat, an angled brush and a rigger, and one number key per group of tools instead of one per tool, in version 3.7.0. Their marks were tuned by eye on scripted strokes.
 - **Paint can come off again:** a cotton rag, and scratching with the handle of any brush, in version 3.9.0. How much the rag leaves behind and how wide the scratches are was tuned by eye on scripted strokes. Nothing new is stored, so going back a version is safe.
 - **The whole shop:** 52 more paints, 14 ready-made palettes and palettes saved by name, in version 3.12.0. The pigment codes were compared with two makers' charts. The colours were tuned by numbers and by eye, not measured from tubes.
-- **Newest of all, the other half of the shop:** 14 more sizes of brushes, knives and sponges, 7 ready-made sets of tools, and a set of one's own, in version 3.13.0. The new sizes are the old tools with other measures, looked at on scripted strokes. No hand has held them yet. Going back a version is safe: a tool that it does not know is skipped.
+- **Newest of all, the other half of the shop:** 14 more sizes of brushes, knives and sponges, 7 ready-made sets of tools, and a set of one's own, in version 3.14.0. The new sizes are the old tools with other measures, looked at on scripted strokes. No hand has held them yet. Going back a version is safe: a tool that it does not know is skipped.
 - **Planned, rules not decided:** two modes with the same paint behaviour and different consequences, for example no undo.
 - **Not started:** everything under "Known weak spots".
 

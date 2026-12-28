@@ -19,6 +19,12 @@ import type {Picture} from './save-picture.ts';
 const LINKS = (
   <>
     <nav aria-label="About this site">
+      <a href="guide.html" target="_blank">
+        User guide
+      </a>
+      <a href="faq.html" target="_blank">
+        Questions
+      </a>
       <a href="privacy.html">Privacy</a>
       <a href="legal.html">Legal</a>
       <a href="credits.html">Credits</a>
