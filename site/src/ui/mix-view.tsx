@@ -21,7 +21,7 @@ function together(list: MixPart[]): Shown {
 export function CompareView({brush, target}: {brush: Brush; target: Mix}) {
   const wanted = mix(target),
     held = brush.averageColour(),
-    colour = held && laidColour(held, brush.averageParts());
+    colour = held && laidColour(held, brush.averageParts().parts);
   return (
     <div className="compare">
       <span style={{background: cssColour(wanted)}} />

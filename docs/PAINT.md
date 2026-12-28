@@ -141,7 +141,8 @@ Welcome backstage. The jokes thin out here, because the numbers bite. The code i
 - Absorption is the square root of K/S from the Kubelka-Munk theory, `(1 - R) / sqrt(2R)` for a linear reflectance R. Mixing is an average of it weighted by thickness.
 - The square root was chosen by comparing powers of K/S with spectral.js 3.0.0 on 14 pairs of paints: the mean difference in hue path is 1.4 (OKLab x 100), against 2.6 for the absorbance used before. That reference is a calculation too, not a measurement of these paints. Averaging K/S itself would make dark paints far too strong.
 - To draw, `DEPTH` turns absorption into absorbance, the light is added, and `LUT` gives the screen value.
-- What a mix is made of is stored as one share per paint (`PARTS` in `colour.ts`: the 18 paints, liquid white, one entry for paint lifted from the canvas, clear medium and impasto medium). Shares are averaged with the same weights as the colour, so they agree with it. Every bristle has them. A surface has them only after `recordParts()`, which the palette calls and the canvas does not, because of the memory. They never change the paint itself.
+- What a mix is made of is stored as `SLOTS` shares, 24, and a list that says which paint each slot stands for (`engine/slots.ts`). The first slots are always paint lifted from the canvas, liquid white, clear medium and impasto medium. Shares are averaged with the same weights as the colour, so they agree with it. Every bristle has them. A surface has them only after `recordParts()`, which the palette calls and the canvas does not, because of the memory. They never change the paint itself.
+- Each brush and the palette have their own list. A list is never changed in place, only replaced by another (`withPaints`, `moveParts`). When a brush touches the palette, both get the same one. When all 24 are taken, the smallest amounts leave and count as canvas paint, so the shares still add up.
 - `describeMix` turns shares into amount and effect. Effect is a paint's share of the absorption of the mix: this is how the studio shows colour strength.
 
 ### Surfaces and sizes
@@ -166,7 +167,7 @@ Welcome backstage. The jokes thin out here, because the numbers bite. The code i
 - What shows is `under x (1 - cover x (1 - medium)) + colour x cover`. Without medium this is ordinary hiding. With only medium it is `under`. `flat` and `render` both use it, so drying a glaze does not change it.
 - A bristle needs no extra number: its share is in `Brush.parts`. Paint lifted from the canvas counts as canvas paint, except for the medium in it.
 - On the palette and in the drawings of the tools nothing shows through, so it is drawn in its own colour (`GEL`, `inBulk`). That is only for show.
-- New entries of `PARTS` go at the end, whatever their place in `PAINTS`, or a stored brush would wake up holding another colour. `currentParts` widens brushes and palettes stored with fewer.
+- Shares are stored together with their list. Those from before the lists are read with `OLD_SLOTS`, which must not change, or a stored brush would wake up holding another colour.
 
 ### Impasto medium
 

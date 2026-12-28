@@ -67,7 +67,7 @@ function readingOf(studio: Studio, stage: Stage) {
   if (!palette.touched) return HINT;
   if (isCloth(hand.tool)) return 'The rag holds no paint.';
   const colour = hand.brush.averageColour();
-  return colour ? 'On the brush: ' + mixInWords({parts: hand.brush.averageParts(), colour}) : 'The brush is clean.';
+  return colour ? 'On the brush: ' + mixInWords({...hand.brush.averageParts(), colour}) : 'The brush is clean.';
 }
 
 interface PanelProps {

@@ -80,7 +80,7 @@ export function BrushSummary({settingsShown, onSettings, closed, onToggle}: Summ
         id="mix"
         role="group"
         aria-label="Paint on the brush"
-        aria-description={stick ? undefined : mixInWords({parts: brush.averageParts(), colour: brush.averageColour() ?? [0, 0, 0]})}
+        aria-description={stick ? undefined : mixInWords({...brush.averageParts(), colour: brush.averageColour() ?? [0, 0, 0]})}
       >
         {target && <CompareView brush={brush} target={target} />}
         {!stick && <MixView brush={brush} />}

@@ -519,22 +519,114 @@ input.folder:focus {
     flex-wrap: wrap;
   }
 }
-/* ui/paints-dialog.tsx: a list of paints with a swatch */
-.presets {
+/* ui/paints-dialog.tsx: palettes, and a list of paints with a swatch */
+.views {
+  position: sticky;
+  top: -4px; /* the space above, in .body */
+  z-index: 1;
+  padding: 4px 0;
+  background: var(--panel);
+}
+.dialog h3 {
+  margin: 4px 0 8px;
+  font: 600 16px/1.25 var(--text);
+}
+.sets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sets li {
+  position: relative;
+  display: grid;
+}
+.sets li > button:first-child {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 16px;
+  line-height: 1.25;
+  text-align: left;
+}
+.sets li > button:first-child:hover {
+  background: var(--raised);
+}
+.sets li > button[aria-pressed='true']:first-child {
+  background: var(--selected);
+  box-shadow: inset 0 0 0 2px var(--on);
+}
+.sets b {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.sets .icon-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+.sets li:has(.icon-button) b {
+  padding-right: 32px;
+}
+.sets small {
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--dim);
+}
+.dabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 3px;
+}
+.dabs i {
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--paint-edge);
+  border-radius: 50%;
+}
+.deleted {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.chosen {
+  flex: 1 1 240px;
+  display: grid;
+  gap: 4px;
+  align-content: center;
+  font-size: 15px;
+}
+#dpaints footer button {
+  flex: none;
+}
+#dpaints footer input {
+  flex: 1 1 170px;
+  min-width: 0;
 }
 .options.paints {
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
 }
 .options.paints label {
   gap: 10px;
+  align-content: center;
   min-height: 48px;
 }
 .options label:has(input:disabled) {
   opacity: 0.5;
   cursor: default;
+}
+/* a swatch keeps its colour, also when no more paints can be chosen */
+.options.paints label:has(input:disabled) {
+  opacity: 1;
+}
+.options.paints label:has(input:disabled) > span {
+  opacity: 0.6;
 }
 .swatch {
   display: flex;

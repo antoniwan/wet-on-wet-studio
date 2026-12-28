@@ -304,6 +304,12 @@
   justify-items: center;
   gap: 3px;
 }
+/* on a phone the longest words, such as Quinacridone, are as wide as the space for a pile */
+@container (max-width: 420px) {
+  #names button {
+    font-stretch: 75%;
+  }
+}
 #names button:hover {
   background: #0001;
 }
